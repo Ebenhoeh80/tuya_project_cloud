@@ -31,15 +31,19 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 # Home Assistant's Tuya camera (and Xtend Tuya, which inherits from it) asks
-# for a fresh RTSP allocation on every stream start. A live probe on 2026-11-28
-# decoded 884 frames in 60 s that way for the pan/tilt camera, while the
+# for a fresh RTSP allocation on every stream start. A 60 s live probe on
+# 2026-11-28 decoded 884 frames that way for the pan/tilt camera, while the
 # battery-powered door viewer stayed asleep on RTSP (one packet in 30 s) and
-# delivered 911 frames in 61 s over HLS. Select the stream type from the
-# low-power DPS codes instead of guessing per device. A single
+# delivered 911 frames in 61 s over HLS. An 8-minute UI soak on 2026-11-28
+# then showed the limit of the direct path: the signed RTSP URL expires after
+# roughly five minutes, the frontend player disappears while HA still reports
+# `streaming`, and go2rtc keeps its own copy of the dead URL. `update_source()`
+# cannot replace that copy. Both cameras therefore stream through the stable
+# local HLS proxy, which keeps one local URL and renews the upstream session
+# behind it. Still images and the fallback without a proxy keep the direct
+# allocation, selected from the low-power DPS codes as before. A single
 # `wireless_powermode`/`wireless_awake` code can also occur on mains-powered
 # cameras, so require both unless `wireless_lowpower` is explicitly true.
-# Direct HLS still stopped after a few packets in HA playback on 2026-11-28,
-# so battery-powered cameras stream through the stable local proxy (0.4.1).
 STREAM_TYPE_PRIMARY = "rtsp"
 STREAM_TYPE_FALLBACK = "hls"
 LOW_POWER_DPS_CODE = "wireless_lowpower"
@@ -158,18 +162,20 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
     def _uses_proxy_for_stream(self) -> bool:
         """Return whether video must use the stable local HLS playlist.
 
-        A direct HLS allocation decodes correctly in a standalone probe, but
-        HA's stream worker stopped after a few packets during live playback
-        (2026-11-28). The proxy was verified over two 10-minute soaks in 0.3.0
-        and hides signed URLs, keys and segments from the worker. Mains-powered
-        cameras keep their fresh RTSP allocation.
+        A direct RTSP allocation decodes correctly in a short probe, but its
+        signed URL expires after roughly five minutes. The worker then retries
+        a dead URL while go2rtc keeps its own copy; `update_source()` cannot
+        replace it, and the frontend player disappears (8-minute UI soak on
+        2026-11-28). The proxy hides signed URLs, keys and segments from the
+        worker and renews the allocation behind one stable local URL. It was
+        verified over two 10-minute soaks in 0.3.0 and is therefore used for
+        every camera, not only battery-powered ones.
         """
         device = self._tuya_device
         return bool(
             device
             and device.online
             and device.last_update_success
-            and self._prefers_hls(device)
             and self._proxy_token
             and self._proxy is not None
         )

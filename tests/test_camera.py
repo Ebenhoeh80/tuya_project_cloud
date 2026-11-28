@@ -76,16 +76,34 @@ async def _camera_with_stream(entry: MagicMock, stream: MagicMock) -> MagicMock:
 
 
 @pytest.mark.asyncio
-async def test_camera_uses_fresh_rtsp_url() -> None:
-    """Every stream start gets a fresh RTSP URL; signed URLs stay out of state."""
+async def test_camera_uses_stable_proxy_for_stream() -> None:
+    """Every stream uses the local proxy; signed URLs stay out of state.
+
+    A direct RTSP allocation expires after roughly five minutes and go2rtc
+    keeps its own copy of the dead URL, so even mains-powered cameras need the
+    stable local playlist (8-minute UI soak on 2026-11-28).
+    """
     entry = _entry()
     camera = await _setup_camera(entry)
     assert CameraEntityFeature.STREAM in camera.supported_features
     source = await camera.stream_source()
+    assert source is not None
+    assert f"{PLAYLIST_PATH}/" in source
+    assert source.endswith("/index.m3u8")
+    entry.runtime_data.client.async_allocate_stream.assert_not_awaited()
+    assert DIRECT_URL not in str(camera.state_attributes)
+    assert DIRECT_URL not in str(camera.extra_state_attributes)
+
+
+@pytest.mark.asyncio
+async def test_camera_without_proxy_uses_fresh_rtsp_url() -> None:
+    """Without a proxy route a stream still allocates a fresh RTSP URL."""
+    entry = _entry()
+    coordinator = entry.runtime_data
+    camera = TuyaCamera(coordinator, coordinator.data["cam1"])
+    source = await camera.stream_source()
     assert source == DIRECT_URL
-    entry.runtime_data.client.async_allocate_stream.assert_awaited_once_with(
-        "cam1", "rtsp"
-    )
+    coordinator.client.async_allocate_stream.assert_awaited_once_with("cam1", "rtsp")
     assert DIRECT_URL not in str(camera.state_attributes)
     assert DIRECT_URL not in str(camera.extra_state_attributes)
 
@@ -96,7 +114,11 @@ async def test_unavailable_stream_is_stopped_before_a_fresh_one_is_requested() -
     entry = _entry()
     old = _stream(available=False)
     camera = await _camera_with_stream(entry, old)
-    assert await camera.stream_source() == DIRECT_URL
+    with patch.object(camera._proxy, "invalidate") as invalidate:
+        source = await camera.stream_source()
+    assert source is not None
+    assert f"{PLAYLIST_PATH}/" in source
+    invalidate.assert_called_once_with(camera._proxy_token)
     old.stop.assert_awaited_once_with()
     assert camera.stream is None
 
@@ -112,9 +134,13 @@ async def test_blocked_stream_stop_cannot_stall_a_new_stream() -> None:
     old = _stream(available=False)
     old.stop = AsyncMock(side_effect=never_finishes)
     camera = await _camera_with_stream(entry, old)
-    with patch("custom_components.tuya_project_cloud.camera.STREAM_STOP_TIMEOUT", 0.01):
+    with (
+        patch("custom_components.tuya_project_cloud.camera.STREAM_STOP_TIMEOUT", 0.01),
+        patch.object(camera._proxy, "invalidate"),
+    ):
         source = await asyncio.wait_for(camera.stream_source(), timeout=1)
-    assert source == DIRECT_URL
+    assert source is not None
+    assert f"{PLAYLIST_PATH}/" in source
     assert camera.stream is None
 
 
@@ -173,28 +199,30 @@ async def test_low_power_without_proxy_uses_direct_hls() -> None:
 
 
 @pytest.mark.asyncio
-async def test_single_power_code_keeps_rtsp() -> None:
+async def test_single_power_code_keeps_rtsp_for_still_images() -> None:
     """A lone power-mode code must not misclassify a mains-powered camera."""
     entry = _entry(dps_codes=("wireless_powermode",))
     camera = await _setup_camera(entry)
-    assert await camera.stream_source() == DIRECT_URL
-    entry.runtime_data.client.async_allocate_stream.assert_awaited_once_with(
-        "cam1", "rtsp"
-    )
+    assert camera._prefers_hls(camera._tuya_device) is False
+    source = await camera.stream_source()
+    assert source is not None
+    assert f"{PLAYLIST_PATH}/" in source
+    entry.runtime_data.client.async_allocate_stream.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_explicit_non_lowpower_value_keeps_rtsp() -> None:
+async def test_explicit_non_lowpower_value_keeps_rtsp_for_still_images() -> None:
     """An explicit false low-power flag wins over the pair heuristic."""
     entry = _entry(
         dps_codes=("wireless_lowpower", "wireless_awake", "wireless_powermode")
     )
     camera = await _setup_camera(entry)
     camera.coordinator.data["cam1"].status["wireless_lowpower"] = False
-    assert await camera.stream_source() == DIRECT_URL
-    entry.runtime_data.client.async_allocate_stream.assert_awaited_once_with(
-        "cam1", "rtsp"
-    )
+    assert camera._prefers_hls(camera._tuya_device) is False
+    source = await camera.stream_source()
+    assert source is not None
+    assert f"{PLAYLIST_PATH}/" in source
+    entry.runtime_data.client.async_allocate_stream.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -213,8 +241,8 @@ async def test_rtsp_failure_falls_back_to_direct_hls() -> None:
 
 
 @pytest.mark.asyncio
-async def test_camera_uses_proxy_when_rtsp_fails() -> None:
-    """A proxy-equipped camera falls back to its stable local playlist URL."""
+async def test_camera_uses_proxy_even_when_allocation_would_fail() -> None:
+    """A proxy route keeps the stable URL instead of asking Tuya for a source."""
     entry = _entry()
     coordinator = entry.runtime_data
     coordinator.client.async_allocate_stream = AsyncMock(
@@ -225,9 +253,7 @@ async def test_camera_uses_proxy_when_rtsp_fails() -> None:
     assert source is not None
     assert f"{PLAYLIST_PATH}/" in source
     assert source.endswith("/index.m3u8")
-    coordinator.client.async_allocate_stream.assert_has_awaits(
-        [call("cam1", "rtsp"), call("cam1", "hls")]
-    )
+    coordinator.client.async_allocate_stream.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -273,16 +299,18 @@ async def test_fallback_allocation_error_is_not_fatal() -> None:
 
 
 @pytest.mark.asyncio
-async def test_expired_stream_source_is_renewed() -> None:
-    """A failed worker gets a freshly allocated RTSP source."""
+async def test_expired_stream_source_is_renewed_via_proxy() -> None:
+    """A failed worker reconnects to the same local URL with a fresh playlist."""
     entry = _entry()
     stream = _stream()
     camera = await _camera_with_stream(entry, stream)
-    await camera._async_renew_stream_source()
-    stream.update_source.assert_called_once_with(DIRECT_URL)
-    entry.runtime_data.client.async_allocate_stream.assert_awaited_once_with(
-        "cam1", "rtsp"
+    with patch.object(camera._proxy, "invalidate") as invalidate:
+        await camera._async_renew_stream_source()
+    invalidate.assert_called_once_with(camera._proxy_token)
+    stream.update_source.assert_called_once_with(
+        camera._proxy.source_url(camera._proxy_token)
     )
+    entry.runtime_data.client.async_allocate_stream.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -325,21 +353,25 @@ async def test_available_stream_is_not_renewed() -> None:
 
 @pytest.mark.asyncio
 async def test_renewal_is_throttled_and_recovers_after_interval() -> None:
-    """Repeated failures do not hammer the API, but still renew later."""
+    """Repeated failures do not churn the proxy, but still renew later."""
     entry = _entry()
     stream = _stream()
     camera = await _camera_with_stream(entry, stream)
     clock = {"now": 0.0}
-    with patch(
-        "custom_components.tuya_project_cloud.camera.time.monotonic",
-        side_effect=lambda: clock["now"],
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.camera.time.monotonic",
+            side_effect=lambda: clock["now"],
+        ),
+        patch.object(camera._proxy, "invalidate") as invalidate,
     ):
         await camera._async_renew_stream_source()
         await camera._async_renew_stream_source()
         clock["now"] = 100.0
         await camera._async_renew_stream_source()
-    assert entry.runtime_data.client.async_allocate_stream.await_count == 2
+    assert invalidate.call_count == 2
     assert stream.update_source.call_count == 2
+    entry.runtime_data.client.async_allocate_stream.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -378,10 +410,13 @@ async def test_stream_state_callback_triggers_renewal() -> None:
     camera.async_write_ha_state = MagicMock()
     tasks: list = []
     camera.hass.async_create_task = lambda coro: tasks.append(coro)
-    with patch(
-        "homeassistant.components.camera.Camera.async_create_stream",
-        new_callable=AsyncMock,
-        return_value=stream,
+    with (
+        patch(
+            "homeassistant.components.camera.Camera.async_create_stream",
+            new_callable=AsyncMock,
+            return_value=stream,
+        ),
+        patch.object(camera._proxy, "invalidate"),
     ):
         assert await camera.async_create_stream() is stream
         stream.set_update_callback.assert_called_once()
@@ -390,7 +425,9 @@ async def test_stream_state_callback_triggers_renewal() -> None:
         camera.async_write_ha_state.assert_called_once()
         assert len(tasks) == 1
         await tasks[0]
-    stream.update_source.assert_called_once_with(DIRECT_URL)
+    stream.update_source.assert_called_once_with(
+        camera._proxy.source_url(camera._proxy_token)
+    )
 
 
 @pytest.mark.asyncio
@@ -408,9 +445,12 @@ async def test_callback_is_reinstalled_on_repeated_stream_creation() -> None:
         stream.set_update_callback(MagicMock())
         return stream
 
-    with patch(
-        "homeassistant.components.camera.Camera.async_create_stream",
-        new=create_stream,
+    with (
+        patch(
+            "homeassistant.components.camera.Camera.async_create_stream",
+            new=create_stream,
+        ),
+        patch.object(camera._proxy, "invalidate"),
     ):
         await camera.async_create_stream()
         await camera.async_create_stream()
@@ -419,7 +459,9 @@ async def test_callback_is_reinstalled_on_repeated_stream_creation() -> None:
     callback()
     assert len(tasks) == 1
     await tasks[0]
-    stream.update_source.assert_called_once_with(DIRECT_URL)
+    stream.update_source.assert_called_once_with(
+        camera._proxy.source_url(camera._proxy_token)
+    )
 
 
 @pytest.mark.asyncio
@@ -444,6 +486,9 @@ async def test_renewal_does_not_touch_a_replaced_stream() -> None:
     entry = _entry()
     stream = _stream()
     camera = await _camera_with_stream(entry, stream)
+    # Without a proxy route the direct allocator is exercised.
+    camera._proxy = None
+    camera._proxy_token = None
 
     async def allocate() -> str:
         camera.stream = _stream()
