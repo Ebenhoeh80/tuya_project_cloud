@@ -31,6 +31,7 @@ from .hls_ts import (
     encrypt,
     encrypt_segment,
     is_later,
+    pes_timestamps,
     shift,
     strip_audio,
     timestamps,
@@ -69,6 +70,10 @@ PLAYLIST_WINDOW = 4
 PLAYLIST_STALE_TIMEOUT = 30.0
 # One video frame at 25 fps, used to connect consecutive segments.
 FRAME_TICKS = 90000 // 25
+# A freshly allocated segment can be fetched before its first video PES
+# packet exists. Retry briefly instead of caching a PCR-only fragment.
+SEGMENT_RETRIES = 6
+SEGMENT_RETRY_DELAY = 0.4
 _KEY_URI_RE = re.compile(r'(URI=")([^"]+)(")')
 _KEY_METHOD_RE = re.compile(r"(?:^|[:,])METHOD=([A-Z0-9-]+)")
 _KEY_IV_RE = re.compile(r"(?:^|,)IV=(0[xX][0-9A-Fa-f]+)")
@@ -685,39 +690,51 @@ class TuyaStreamProxy:
 
     async def _rebase_segment(
         self, token: str, encrypted: bytes, meta: _SegmentMeta, cache_key: str
-    ) -> tuple[bytes, bool]:
-        """Shift a segment onto the previous timeline; report if cacheable."""
+    ) -> tuple[bytes, bool, bool]:
+        """Shift a segment onto the previous timeline.
+
+        Returns the body, whether it may be cached and whether it contains
+        usable video timestamps. An incomplete segment must be retried so a
+        PCR-only fragment cannot define the offset for the whole allocation.
+        """
         state = self._playlist_state.get(token)
         if state is None:
-            return encrypted, False
+            return encrypted, False, True
         if (
             meta.generation < state.rebased_generation
             and meta.generation not in state.offsets
         ):
             _LOGGER.debug("Skipping HLS timestamp rebase for an older generation")
-            return encrypted, False
+            return encrypted, False, True
         key_resource = await self._fetch(meta.key_url)
         if key_resource is None:
             _LOGGER.debug("Cannot fetch HLS key for timestamp rebasing")
-            return encrypted, False
+            return encrypted, False, True
         key = key_resource[0]
         clear = decrypt(encrypted, key, meta.iv)
         if clear is None:
             _LOGGER.debug("Cannot decrypt HLS segment for timestamp rebasing")
-            return encrypted, False
+            return encrypted, False, True
         # Tuya's mains-powered camera sends ADTS audio that HA's
         # `aac_adtstoasc` filter cannot parse. Drop it before rebasing so the
         # worker muxes video only; null packets preserve AES-CBC alignment.
         clear = strip_audio(clear)
-        first, last = timestamps(clear)
-        if first is None or last is None:
-            _LOGGER.debug("Cannot read HLS timestamps for rebasing")
-            return encrypted, False
+        # Only PES DTS values may define the timeline. A PCR-only fragment
+        # from a still-growing segment would shift the completed video by
+        # the PCR-to-DTS gap and poison every following segment.
+        pes_first, _ = pes_timestamps(clear)
+        if pes_first is None:
+            _LOGGER.debug("HLS segment has no video timestamps yet; retrying")
+            return encrypted, False, False
+        # `timestamps()` may take the first value from PCR when a segment
+        # starts with a PCR-only packet. Rebase from the first video DTS so a
+        # later completed segment cannot inherit a too-small shift.
+        first = pes_first
         lock = self._rebase_locks.setdefault(token, asyncio.Lock())
         async with lock:
             state = self._playlist_state.get(token)
             if state is None:
-                return encrypted, False
+                return encrypted, False, True
             position = next(
                 (
                     index
@@ -736,7 +753,7 @@ class TuyaStreamProxy:
                 reference = state.next_dts
             if (offset := state.offsets.get(meta.generation)) is None:
                 if meta.generation < state.rebased_generation:
-                    return encrypted, False
+                    return encrypted, False, True
                 # The reference derived from the playlist can be behind DTS
                 # values already served from other positions of the window:
                 # Home Assistant skips segments, so the advertised predecessor
@@ -790,8 +807,8 @@ class TuyaStreamProxy:
                 )
         rewritten = encrypt(patched, key, meta.iv)
         if rewritten is None:
-            return encrypted, False
-        return rewritten, True
+            return encrypted, False, True
+        return rewritten, True, True
 
     async def resource(
         self, token: str, kind: str, resource_id: str
@@ -832,7 +849,25 @@ class TuyaStreamProxy:
         # A real encrypted TS segment has many packets; tiny fixtures are left
         # untouched so the proxy keeps working with opaque test data.
         if kind == "segment" and meta is not None and len(body) >= 188 * 2:
-            body, cacheable = await self._rebase_segment(token, body, meta, cache_key)
+            cacheable = False
+            complete = True
+            for attempt in range(SEGMENT_RETRIES):
+                body, cacheable, complete = await self._rebase_segment(
+                    token, body, meta, cache_key
+                )
+                if complete or attempt == SEGMENT_RETRIES - 1:
+                    break
+                await asyncio.sleep(SEGMENT_RETRY_DELAY)
+                retry = await self._fetch(resource.url)
+                if retry is None:
+                    break
+                body, headers = retry
+                if _is_mpeg_ts(body):
+                    body = strip_audio(body)
+                else:
+                    body = await self._without_audio(token, cache_key, body, meta)
+            if not complete:
+                _LOGGER.debug("HLS segment still has no video timestamps")
         # A concurrent unload or invalidation must not resurrect old state.
         if token not in self._routes or cache_key not in self._resources:
             return None

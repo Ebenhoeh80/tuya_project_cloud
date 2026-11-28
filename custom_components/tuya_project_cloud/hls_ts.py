@@ -136,8 +136,10 @@ def is_later(value: int, previous: int) -> bool:
     return ((value - previous) % _PTS_MODULO) < (_PTS_MODULO // 2)
 
 
-def timestamps(data: bytes) -> tuple[int | None, int | None]:
-    """Return the first DTS and the last timestamp of a clear segment."""
+def _scan_timestamps(
+    data: bytes,
+) -> tuple[int | None, int | None, int | None, int | None]:
+    """Collect PES DTS and PCR bounds from a clear MPEG-TS segment."""
     first_dts: int | None = None
     last_dts: int | None = None
     first_pcr: int | None = None
@@ -145,14 +147,14 @@ def timestamps(data: bytes) -> tuple[int | None, int | None]:
     for start in range(0, len(data) - _PACKET_SIZE + 1, _PACKET_SIZE):
         packet = data[start : start + _PACKET_SIZE]
         if packet[0] != 0x47:
-            return None, None
+            return None, None, None, None
         has_adaptation = bool(packet[3] & 0x20)
         has_payload = bool(packet[3] & 0x10)
         index = 4
         if has_adaptation:
             length = packet[4]
             if 5 + length > _PACKET_SIZE:
-                return None, None
+                return None, None, None, None
             if length >= 7 and packet[5] & 0x10:
                 value = _read_pcr(packet, 6)
                 if value is not None:
@@ -173,6 +175,24 @@ def timestamps(data: bytes) -> tuple[int | None, int | None]:
         if first_dts is None:
             first_dts = value
         last_dts = value
+    return first_dts, last_dts, first_pcr, last_pcr
+
+
+def pes_timestamps(data: bytes) -> tuple[int | None, int | None]:
+    """Return PES DTS bounds only, without falling back to PCR values.
+
+    Tuya sometimes serves the first part of a freshly allocated segment with
+    PCR but before any video PES packet exists. A PCR fallback would make the
+    rebasing code shift that incomplete segment by a small offset and cache
+    it; the completed segment then starts at raw DTS zero and regresses.
+    """
+    first_dts, last_dts, _, _ = _scan_timestamps(data)
+    return first_dts, last_dts
+
+
+def timestamps(data: bytes) -> tuple[int | None, int | None]:
+    """Return the first DTS and the last timestamp of a clear segment."""
+    first_dts, last_dts, first_pcr, last_pcr = _scan_timestamps(data)
     first = first_dts if first_dts is not None else first_pcr
     last = last_dts
     if last_pcr is not None and (last is None or is_later(last_pcr, last)):

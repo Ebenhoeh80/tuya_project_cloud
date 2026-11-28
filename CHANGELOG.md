@@ -1,5 +1,23 @@
 # Changelog / Änderungen
 
+## [0.4.20] - 2026-11-28
+
+### Deutsch
+
+- Die Live-Forensek nach 0.4.19 zeigte den eigentlichen Auslöser der DTS-Rücksprünge: Der Offset einer neuen Allokation wurde aus dem **ersten angeforderten Segment** berechnet. Tuya liefert dieses Segment oft als unvollständiges Fragment mit PCR, aber noch ohne Video-PES (`first=137520`), während die vollständigen Videosegmente derselben Allokation roh bei DTS `0` beginnen. Der gecachte Offset verschob das fertige Segment deshalb um genau `137520` Ticks zu tief; HA zählte pro 90 s zwei Rücksprünge und der PAN-Player blieb ohne stabiles Bild.
+- Lösung: `pes_timestamps()` trennt echte PES-DTS-Werte vom PCR-Fallback. Der Rebase-Offset wird ausschließlich aus dem ersten Video-DTS berechnet; PCR-only-Fragmente werden bis zu sechsmal im Abstand von 0,4 s erneut geholt und nie gecacht. Die Prüfung des gepatchten Segments bleibt bei `timestamps()`, damit die ausgelieferte Timeline weiterhin monotonic ist. Token-Routen, Verschlüsselung, Audioentfernung, Entity-/Unique-IDs und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Risiko: Ein unvollständiges Segment verzögert die Antwort um maximal 2,4 s; enthält es nach allen Versuchen weiterhin kein Video-PES, bleibt es ungepatcht und wird nicht gecacht. Das ist besser als ein dauerhaft falscher Offset für die gesamte Allokation.
+- Qualität: Neue Regressionstests `test_pes_timestamps_ignores_pcr_only_fragments` und `test_rebase_retries_pcr_only_segment_before_setting_offset`. 239 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+
+### English
+
+- Live forensics after 0.4.19 identified the real trigger of the DTS regressions: the offset of a new allocation was derived from the **first requested segment**. Tuya often serves that fragment with PCR but before any video PES exists (`first=137520`), while the completed video segments of the same allocation start at raw DTS `0`. The cached offset therefore shifted the finished segment exactly `137520` ticks too low; HA measured two regressions per 90 s and the pan player never became stable.
+- Fix: `pes_timestamps()` separates real PES DTS values from the PCR fallback. The rebase offset is now calculated only from the first video DTS; PCR-only fragments are refetched up to six times at 0.4 s intervals and are never cached. Verification of the patched segment still uses `timestamps()` so the delivered timeline remains monotonic. Token routes, encryption, audio removal, entity/unique IDs and automations are unchanged; the wallbox stays read-only.
+- Risk: an incomplete segment delays the response by at most 2.4 s; if it still has no video PES after all attempts it stays unpatched and uncached. That is preferable to a permanently wrong offset for the whole allocation.
+- Quality: new regression tests `test_pes_timestamps_ignores_pcr_only_fragments` and `test_rebase_retries_pcr_only_segment_before_setting_offset`. 239 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, stream and soak results are documented in the release notes after installation.
+
+---
+
 ## [0.4.19] - 2026-11-28
 
 ### Deutsch
@@ -7,12 +25,14 @@
 - Der 0.4.18-Clamp gegen `state.next_dts` griff live nie: Der Zähler blieb hinter den DTS zurück, die bereits aus anderen Positionen des vier Segmente breiten Fensters ausgeliefert worden waren. Der neue DEBUG-Nachweis zeigte `reference` stets unterhalb der tatsächlich geservten DTS; die Demux-Messung fand weiterhin drei Rücksprünge von ~1,45 s pro 90 s.
 - Lösung: Der Offset einer neuen Allokation wird jetzt gegen das **Maximum aller im Fenster gemessenen DTS** plus ein Frame abgesichert (`first_dts`, `last_dts` und `next_dts`, 33-Bit-vergleichbar). Die Playlist-Referenz wird nur übernommen, wenn sie höher liegt. Der DEBUG-Eintrag enthält nun zusätzlich `next_dts` und `highest` – weiterhin reine Zahlen ohne URLs oder Tokens.
 - Qualität: Neuer Regressionstest `test_rebase_uses_sibling_window_dts_not_only_counter`. 237 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
+- Live-Ergebnis: ❌ Der Demux zählte weiterhin zwei Rücksprünge pro 90 s (`~(28.83|59.84)s`, Differenz `1_463_280` Ticks). Der PAN-Player erreichte nur `readyState=2` bei `currentTime≈6 s`, danach `hls:false` und WebRTC ohne Video. Die Forensik wies den Offset-Fehler um genau `137520` Ticks nach; daraus entstand 0.4.20.
 
 ### English
 
 - The 0.4.18 clamp against `state.next_dts` never fired live: that counter lagged behind DTS already served from other positions of the four-segment window. The new DEBUG evidence showed `reference` consistently below actually served DTS, and the demux measurement still found three ~1.45 s regressions per 90 s.
 - Fix: the offset of a new allocation is now clamped against the **maximum of all DTS measured in the window** plus one frame (`first_dts`, `last_dts` and `next_dts`, compared across the 33-bit wrap). The playlist reference is only used when it is higher. The DEBUG record now also reports `next_dts` and `highest` — still numbers only, no URLs or tokens.
 - Quality: new regression test `test_rebase_uses_sibling_window_dts_not_only_counter`. 237 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
+- Live result: ❌ the demux still counted two regressions per 90 s (`~(28.83|59.84)s`, delta `1_463_280` ticks). The pan player only reached `readyState=2` at `currentTime≈6 s`, then `hls:false` and WebRTC without video. Forensics traced the offset error to exactly `137520` ticks; this led to 0.4.20.
 
 ---
 
@@ -22,13 +42,15 @@
 
 - Die Messung der live ausgelieferten Segmente zeigte, dass 0.4.17 die DTS-Rücksprünge nicht beseitigt: An jeder Allokationsgrenze startete das erste Segment der neuen Generation 1,5–7,5 s zu tief, alle folgenden liefen dann von diesem zu tiefen Wert weiter. Ursache: Der Offset wird pro Generation nur einmal aus der Playlist-Referenz des ersten Segments berechnet. Diese Referenz kann hinter dem global bereits an HA ausgelieferten Maximal-DTS zurückbleiben, weil HA Segmente überspringt und deren `last_dts` daher nie gemessen wird.
 - Lösung: Bevor ein neuer generationsweiser Offset berechnet wird, wird die Referenz gegen `state.next_dts` (höchster tatsächlich ausgelieferter DTS plus ein Frame) abgesichert. Liegt die Playlist-Referenz dahinter, gewinnt das globale Maximum; liegt die Roh-DTS des Segments bereits darüber, bleibt der Offset null. Ein neuer DEBUG-Eintrag dokumentiert Generation, Position, Referenz, Roh-DTS, Ziel und Offset – ausschließlich Zahlen, ohne URLs oder Tokens.
-- Qualität: Neuer Regressionstest `test_rebase_never_drops_below_served_maximum` für eine hinter dem Maximum liegende Referenz. 236 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Stream- und Soak-Prüfung folgen nach Installation in den Release Notes.
+- Qualität: Neuer Regressionstest `test_rebase_never_drops_below_served_maximum` für eine hinter dem Maximum liegende Referenz. 236 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
+- Live-Ergebnis: ❌ Der Clamp gegen `state.next_dts` griff nicht; die Demux-Messung fand drei Rücksprünge von etwa 1,45 s pro 90 s. Der PAN-Player blieb ohne stabiles HLS-Bild.
 
 ### English
 
 - Measuring the live served segments showed that 0.4.17 did not remove the DTS regressions: at every allocation boundary the first segment of the new generation started 1.5–7.5 s too low and all following segments continued from that value. Cause: the offset is computed once per generation from the playlist reference of the first segment. That reference can trail the global maximum DTS already delivered to HA because HA skips segments, so their `last_dts` is never measured.
 - Fix: before computing a new per-generation offset, the reference is clamped against `state.next_dts` (highest actually served DTS plus one frame). A lagging playlist reference is replaced by that global maximum; a segment whose raw DTS is already ahead keeps an offset of zero. A new DEBUG record reports generation, position, reference, raw DTS, target and offset — numbers only, no URLs or tokens.
-- Quality: new regression test `test_rebase_never_drops_below_served_maximum` covers a reference behind the maximum. 236 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, stream and soak verification follow after installation in the release notes.
+- Quality: new regression test `test_rebase_never_drops_below_served_maximum` covers a reference behind the maximum. 236 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
+- Live result: ❌ the clamp against `state.next_dts` never fired; the demux measurement found three ~1.45 s regressions per 90 s. The pan player never obtained a stable HLS picture.
 
 ---
 
@@ -38,13 +60,15 @@
 
 - Die Live-Prüfung von 0.4.16 zeigte, dass der Ansatz nicht greift: Die Proxy-Playlist lief zwar sauber (`MEDIA-SEQUENCE` 7 → 36), aber die DTS-Messung über 90 s fand weiterhin drei Rücksprünge an den Diskontinuitätsgrenzen (dseq 4→5, 5→6, 6→7), und der PAN-Player wechselte nach ~40 s von HLS zu WebRTC ohne Video. Ursache: Der 0.4.16-Referenzwert wurde beim Erzeugen der Playlist aus Segmenten gelesen, die der Client noch nie abgerufen hatte. Ihr `last_dts` war `None`, sodass die Referenz von einem älteren, bereits abgerufenen Segment stammte und hinter der sichtbaren Playlist zurückblieb.
 - Lösung: Jedes Segment trägt jetzt eine Referenz aus der **Playlist-Reihenfolge**: gemessener letzter DTS des vorherigen Segments plus ein Frame, andernfalls die aus `#EXTINF` vorhergesagte DTS-Position. Beim Rebase wird zusätzlich der gemessene DTS des direkt vorangehenden Segments bevorzugt. Damit ist die Referenz unabhängig davon, ob der Client Segmente überspringt, cacht oder nie abruft; produzierte Lücken sind harmlos, Rücksprünge ausgeschlossen. Token-Routen, Verschlüsselung, Audioentfernung und Entity-/Device-Identitäten bleiben unverändert; die Wallbox bleibt read-only.
-- Qualität: Zwei Regressionstests decken den übersprungenen Segmentblock und ein nie abgerufenes Segment ab. 235 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI- und Dauerstream-Prüfung nach Installation werden in den Release Notes dokumentiert.
+- Qualität: Zwei Regressionstests decken den übersprungenen Segmentblock und ein nie abgerufenes Segment ab. 235 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
+- Live-Ergebnis: ❌ Die Playlist lief sauber (`MEDIA-SEQUENCE` 7 → 36), aber die 90-s-DTS-Messung fand drei Rücksprünge an allen Diskontinuitäten (1,5–7,5 s); der PAN-Player wechselte nach ~40 s zu WebRTC ohne Video.
 
 ### English
 
 - Live verification of 0.4.16 showed the approach did not work: the proxy playlist advanced cleanly (`MEDIA-SEQUENCE` 7 → 36), but a 90 s DTS measurement still found three backwards jumps at discontinuity boundaries (dseq 4→5, 5→6, 6→7) and the pan player switched from HLS to WebRTC without video after ~40 s. Cause: the 0.4.16 reference was read at playlist generation time from segments the client had never fetched. Their `last_dts` was `None`, so the reference came from an older, already fetched segment and lagged behind the visible playlist.
 - Fix: every segment now carries a reference derived from **playlist order**: the previous segment's measured last DTS plus one frame, otherwise the position predicted from `#EXTINF`. During rebase the measured DTS of the immediately preceding segment takes precedence. The reference is therefore independent of whether the client skips, caches or never fetches segments; small gaps are harmless while backwards jumps are excluded. Token routes, encryption, audio removal and entity/device identities are unchanged; the wallbox stays read-only.
-- Quality: two regression tests cover the skipped segment block and a never-fetched segment. 235 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI and long-running stream verification after installation is documented in the release notes.
+- Quality: two regression tests cover the skipped segment block and a never-fetched segment. 235 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
+- Live result: ❌ the playlist advanced cleanly (`MEDIA-SEQUENCE` 7 → 36), but the 90 s DTS measurement found three regressions at every discontinuity (1.5–7.5 s); the pan player switched to WebRTC without video after ~40 s.
 
 ---
 

@@ -19,6 +19,7 @@ from custom_components.tuya_project_cloud.hls_ts import (
     decrypt_segment,
     encrypt,
     encrypt_segment,
+    pes_timestamps,
     timestamps,
 )
 from custom_components.tuya_project_cloud.stream_proxy import (
@@ -732,6 +733,7 @@ def _ts_packet(pcr: int, dts: int | None) -> bytes:
     if dts is not None:
         packet[12:15] = b"\x00\x00\x01"
         packet[15] = 0xE0
+        packet[18] = 0x80
         packet[19] = 0xC0
         packet[20] = 10
         _write_timestamp(packet, 21, dts)
@@ -1008,6 +1010,87 @@ async def test_rebase_uses_sibling_window_dts_not_only_counter() -> None:
 
 
 @pytest.mark.asyncio
+async def test_rebase_retries_pcr_only_segment_before_setting_offset() -> None:
+    """A PCR-only fragment must not define the offset of a whole allocation."""
+    proxy, token, _ = _proxy()
+    rebase_playlist = PLAYLIST.replace(
+        "IV=0x1234", "IV=0x101112131415161718191a1b1c1d1e1f"
+    )
+    first_playlist = rebase_playlist.replace("segment1.ts", "old.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    second_playlist = rebase_playlist.replace("segment1.ts", "new.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    key = bytes(range(16))
+    iv = bytes(range(16, 32))
+    polls = 0
+    new_fetches = 0
+
+    def encrypted(clear: bytes) -> bytes:
+        result = encrypt(clear, key, iv)
+        assert result is not None
+        return result
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        nonlocal polls, new_fetches
+        if url == UPSTREAM:
+            polls += 1
+            return (first_playlist if polls == 1 else second_playlist).encode(), {}
+        if "key.bin" in url:
+            return key, {}
+        if "old.ts" in url:
+            return _encrypted_segment(31.5), {}
+        if "new.ts" in url:
+            new_fetches += 1
+            if new_fetches == 1:
+                clear = b"".join(
+                    _ts_packet(137520 + index * 3600, None) for index in range(4)
+                )
+            else:
+                clear = b"".join(
+                    _ts_packet(137520 + index * 3600, index * 3600)
+                    for index in range(4)
+                )
+            return encrypted(clear), {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first_text = await proxy.playlist(token)
+        assert first_text is not None
+        old_id = _segment_paths(first_text)[0].rsplit("/", 1)[-1].removesuffix(".ts")
+        old_body = await proxy.resource(token, "segment", old_id)
+        assert old_body is not None
+        old_clear = decrypt(old_body[0], key, iv)
+        assert old_clear is not None
+        _, old_last = timestamps(old_clear)
+        assert old_last is not None
+        floor = old_last + 2 * 90000
+        proxy._playlist_state[token].next_dts = floor
+
+        proxy.invalidate(token)
+        second_text = await proxy.playlist(token)
+        assert second_text is not None
+        new_id = _segment_paths(second_text)[-1].rsplit("/", 1)[-1].removesuffix(".ts")
+        new_body = await proxy.resource(token, "segment", new_id)
+        assert new_body is not None
+        new_clear = decrypt_segment(new_body[0], key, iv)
+        assert new_clear is not None
+        new_first, _ = pes_timestamps(new_clear)
+
+    assert new_fetches == 2
+    assert new_first is not None
+    assert new_first >= floor
+    assert new_first - floor < 90000
+
+
+@pytest.mark.asyncio
 async def test_rebase_reference_advances_over_unfetched_segments() -> None:
     """A never-fetched segment must still advance the playlist reference."""
     proxy, token, _ = _proxy()
@@ -1072,7 +1155,7 @@ async def test_next_dts_wraps_across_33_bits() -> None:
         state = proxy._playlist_state[token]
         state.next_dts = 1000
         state.rebased_generation = 0
-        _, cacheable = await proxy._rebase_segment(
+        _, cacheable, _ = await proxy._rebase_segment(
             token, segment, meta, f"{token}:segment:test"
         )
 
@@ -1148,7 +1231,7 @@ async def test_failed_rebase_is_not_cached() -> None:
 
     with (
         patch.object(proxy, "_fetch", side_effect=fake_fetch),
-        patch.object(proxy, "_rebase_segment", return_value=(segment, False)),
+        patch.object(proxy, "_rebase_segment", return_value=(segment, False, True)),
         patch(
             "custom_components.tuya_project_cloud.stream_proxy.get_url",
             return_value="http://ha.invalid:8123",
@@ -1180,9 +1263,9 @@ async def test_resource_is_not_stored_after_unload() -> None:
         encrypted: bytes,
         meta: object,
         current_cache_key: str,
-    ) -> tuple[bytes, bool]:
+    ) -> tuple[bytes, bool, bool]:
         proxy._forget(current_token)
-        return encrypted, True
+        return encrypted, True, True
 
     with (
         patch.object(proxy, "_fetch", side_effect=fake_fetch),

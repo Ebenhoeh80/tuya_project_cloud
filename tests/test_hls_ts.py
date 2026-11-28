@@ -13,6 +13,7 @@ from custom_components.tuya_project_cloud.hls_ts import (
     decrypt_segment,
     encrypt,
     encrypt_segment,
+    pes_timestamps,
     shift,
     strip_audio,
     timestamps,
@@ -57,6 +58,15 @@ def test_timestamps_reads_first_and_last_dts() -> None:
         _packet(pcr=2 * _TICK, dts=2 * _TICK, pusi=False)
     )
     assert timestamps(data) == (1 * _TICK, 2 * _TICK)
+
+
+def test_pes_timestamps_ignores_pcr_only_fragments() -> None:
+    data = bytes(_packet(pcr=137520, dts=None))
+    assert pes_timestamps(data) == (None, None)
+    assert timestamps(data) == (137520, 137520)
+
+    complete = data + bytes(_packet(pcr=0, dts=0))
+    assert pes_timestamps(complete) == (0, 0)
 
 
 def test_shift_updates_timestamps_without_packet_changes() -> None:
