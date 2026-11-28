@@ -26,6 +26,7 @@ from custom_components.tuya_project_cloud.stream_proxy import (
     TuyaPlaylistView,
     TuyaSegmentView,
     TuyaStreamProxy,
+    _PlaylistState,
     _SegmentMeta,
     async_register_stream_proxy,
 )
@@ -934,6 +935,91 @@ async def test_resource_is_not_stored_after_unload() -> None:
         assert await proxy.resource(token, "segment", resource_id) is None
 
     assert f"{token}:segment:{resource_id}" not in proxy._resources
+
+
+@pytest.mark.asyncio
+def _tuya_audio_segment() -> bytes:
+    """Return a short TS segment with Tuya's broken-CRC PAT/PMT and audio."""
+    pat = bytes.fromhex("00b00d0001c100000001f0002ab104b2")
+    pmt = bytes.fromhex(
+        "02b01d0001c10000e100f0001be100f0000fe101f0060a04756e6400087de877"
+    )
+
+    def psi(pid: int, section: bytes) -> bytes:
+        header = bytes((0x47, 0x40 | ((pid >> 8) & 0x1F), pid & 0xFF, 0x10))
+        return (
+            header
+            + b"\x00"
+            + section
+            + b"\xff" * (188 - len(header) - 1 - len(section))
+        )
+
+    return (
+        psi(0x0000, pat)
+        + psi(0x1000, pmt)
+        + b"\x47\x41\x00\x10"
+        + b"\xff" * 184
+        + b"\x47\x41\x01\x10"
+        + b"\xff" * 184
+    )
+
+
+async def _audio_free_resource(proxy, token, *, clear_meta: bool) -> bytes | None:
+    """Fetch one encrypted segment through the proxy and return its plaintext."""
+    key = b"0123456789abcdef"
+    iv = bytes(range(16))
+    encrypted = encrypt(_tuya_audio_segment(), key, iv)
+    assert encrypted is not None
+    playlist = PLAYLIST.replace("IV=0x1234", f"IV=0x{iv.hex()}")
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        if url == UPSTREAM:
+            return playlist.encode(), {}
+        if "key.bin" in url:
+            return key, {}
+        if "segment1.ts" in url:
+            return encrypted, {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        text = await proxy.playlist(token)
+        assert text is not None
+        resource_id = _segment_paths(text)[0].rsplit("/", 1)[-1].removesuffix(".ts")
+        if clear_meta:
+            proxy._segment_meta.clear()
+        fetched = await proxy.resource(token, "segment", resource_id)
+    if fetched is None:
+        return None
+    body, _headers = fetched
+    assert len(body) == len(encrypted)
+    return decrypt(body, key, iv)
+
+
+@pytest.mark.asyncio
+async def test_encrypted_segment_loses_audio_when_rebase_skips_it() -> None:
+    """Audio removal must not depend on timestamp rebasing."""
+    proxy, token, _ = _proxy()
+    proxy._playlist_state[token] = _PlaylistState(rebased_generation=99)
+    plain = await _audio_free_resource(proxy, token, clear_meta=False)
+    assert plain is not None
+    assert b"\x0f\xe1\x01" not in plain
+    assert plain[188 * 3 : 188 * 4] == b"\x47\x1f\xff\x10" + b"\xff" * 184
+
+
+@pytest.mark.asyncio
+async def test_encrypted_segment_loses_audio_without_segment_metadata() -> None:
+    """The local key line still allows stripping after metadata was pruned."""
+    proxy, token, _ = _proxy()
+    plain = await _audio_free_resource(proxy, token, clear_meta=True)
+    assert plain is not None
+    assert b"\x0f\xe1\x01" not in plain
+    assert plain[188 * 3 : 188 * 4] == b"\x47\x1f\xff\x10" + b"\xff" * 184
 
 
 @pytest.mark.asyncio

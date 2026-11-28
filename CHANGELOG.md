@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.10] - 2026-11-28
+
+### Deutsch
+
+- 0.4.9 bereinigte die PMT dank PAT-Zuordnung, blieb im laufenden PAN-Stream aber weiterhin wirkungslos: Ein frischer Proxy-Auszug (19:15 Uhr) enthielt noch immer Audiopakete und eine PMT mit Audioeintrag. Die Ursache war die Kopplung der Audioentfernung an den Timestamp-Rebase: Segmente aus älteren Allokationen werden vom Rebase bewusst übersprungen und behielten dadurch ihre Audiospur. HA meldete weiterhin `ADTS AAC detected`, `Packet corrupt` und `Error muxing stream (Invalid argument)`; der More-info-Dialog blieb ohne Player.
+- Lösung: Der Proxy entfernt Audio jetzt beim Ausliefern **jedes** verschlüsselten Segments, unabhängig vom Rebase. Er entschlüsselt mit dem zugehörigen Schlüssel, wendet die PAT-gestützte PMT-Bereinigung an und verschlüsselt mit demselben Schlüssel neu; fällt die Allokationsmetadaten aus, nutzt er die lokale Key-Zeile der Playlist. Paketanzahl, AES-CBC-Ausrichtung und Rebasing bleiben unverändert. Zwei neue Regressionstests sichern das Überspringen des Rebase und das Fehlen von Segmentmetadaten. 223 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+### English
+
+- 0.4.9 rewrote the PMT using the PAT mapping but still had no effect on the running pan stream: a fresh proxy excerpt (19:15) still contained audio packets and a PMT with an audio entry. The cause was coupling audio removal to timestamp rebasing: segments from older allocations are intentionally skipped by the rebase and therefore kept their audio track. HA kept reporting `ADTS AAC detected`, `Packet corrupt` and `Error muxing stream (Invalid argument)`; the more-info dialog stayed without a player.
+- Fix: the proxy now removes audio when serving **every** encrypted segment, independent of rebasing. It decrypts with the matching key, applies the PAT-based PMT cleanup and re-encrypts with the same key; if allocation metadata is missing, it uses the playlist's local key line instead. Packet count, AES-CBC alignment and rebasing remain unchanged. Two new regression tests cover skipped rebasing and missing segment metadata. 223 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI and long-running stream verification after installation is documented in the release notes.
+- Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
+
+---
+
 ## [0.4.9] - 2026-11-28
 
 ### Deutsch

@@ -515,6 +515,63 @@ class TuyaStreamProxy:
         state.text = "\n".join(lines) + "\n"
         return state.text
 
+    async def _without_audio(
+        self, token: str, cache_key: str, encrypted: bytes, meta: _SegmentMeta | None
+    ) -> bytes:
+        """Remove audio from an encrypted segment without changing its length.
+
+        Audio removal used to live inside `_rebase_segment`. Segments from an
+        older allocation are deliberately skipped there, which also skipped
+        audio removal and left HA's `aac_adtstoasc` filter with broken ADTS
+        frames. Keeping the two steps independent makes every served segment
+        video-only. AES-CBC alignment stays intact because packets are only
+        replaced by null packets of the same size.
+        """
+        key: bytes | None = None
+        iv: bytes | None = None
+        if meta is not None:
+            key_resource = await self._fetch(meta.key_url)
+            if key_resource is not None:
+                key, iv = key_resource[0], meta.iv
+        if key is None or iv is None:
+            # The advertised local key line is enough when the allocation
+            # metadata was pruned before a client replayed an older segment.
+            state = self._playlist_state.get(token)
+            segment = next(
+                (
+                    item
+                    for item in (state.segments if state is not None else ())
+                    if f"{token}:segment:{item.resource_id}" == cache_key
+                ),
+                None,
+            )
+            if segment is None:
+                return encrypted
+            key_match = _KEY_URI_RE.search(segment.key_line)
+            iv_match = _KEY_IV_RE.search(segment.key_line)
+            if key_match is None or iv_match is None:
+                return encrypted
+            key_id = key_match.group(2).rsplit("/", 1)[-1].removesuffix(".key")
+            key_resource = await self.resource(token, "key", key_id)
+            if key_resource is None:
+                return encrypted
+            key = key_resource[0]
+            try:
+                iv = bytes.fromhex(iv_match.group(1)[2:].rjust(32, "0"))
+            except ValueError:
+                return encrypted
+        clear = decrypt(encrypted, key, iv)
+        if clear is None:
+            return encrypted
+        stripped = strip_audio(clear)
+        if stripped == clear:
+            return encrypted
+        rewritten = encrypt(stripped, key, iv)
+        if rewritten is None:
+            return encrypted
+        _LOGGER.debug("Removed audio from an HLS segment")
+        return rewritten
+
     async def _rebase_segment(
         self, token: str, encrypted: bytes, meta: _SegmentMeta
     ) -> tuple[bytes, bool]:
@@ -586,16 +643,18 @@ class TuyaStreamProxy:
             return None
         body, headers = fetched
         cacheable = True
-        if kind == "segment":
-            # Clear segments have no rebase pass; still remove broken audio.
-            body = strip_audio(body)
+        meta = self._segment_meta.get(cache_key) if kind == "segment" else None
+        if kind == "segment" and len(body) >= 188 * 2:
+            if body[0] == 0x47:
+                # Clear segments have no rebase pass; still remove broken audio.
+                body = strip_audio(body)
+            else:
+                # Encrypted segments must be stripped even when the rebase
+                # skips them because they belong to an older allocation.
+                body = await self._without_audio(token, cache_key, body, meta)
         # A real encrypted TS segment has many packets; tiny fixtures are left
         # untouched so the proxy keeps working with opaque test data.
-        if (
-            kind == "segment"
-            and (meta := self._segment_meta.get(cache_key)) is not None
-            and len(body) >= 188 * 2
-        ):
+        if kind == "segment" and meta is not None and len(body) >= 188 * 2:
             body, cacheable = await self._rebase_segment(token, body, meta)
         # A concurrent unload or invalidation must not resurrect old state.
         if token not in self._routes or cache_key not in self._resources:
