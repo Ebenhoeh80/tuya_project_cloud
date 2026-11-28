@@ -948,6 +948,66 @@ async def test_rebase_never_drops_below_served_maximum() -> None:
 
 
 @pytest.mark.asyncio
+async def test_rebase_uses_sibling_window_dts_not_only_counter() -> None:
+    """A measured sibling segment must win over a stale global counter."""
+    proxy, token, _ = _proxy()
+    rebase_playlist = PLAYLIST.replace(
+        "IV=0x1234", "IV=0x101112131415161718191a1b1c1d1e1f"
+    )
+    first_playlist = rebase_playlist.replace("segment1.ts", "old.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    second_playlist = rebase_playlist.replace("segment1.ts", "a.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", "b.ts?token=SEGTOKENB"
+    )
+    polls = 0
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        nonlocal polls
+        if url == UPSTREAM:
+            polls += 1
+            return (first_playlist if polls == 1 else second_playlist).encode(), {}
+        if "key.bin" in url:
+            return bytes(range(16)), {}
+        if "old.ts" in url:
+            return _encrypted_segment(31.5), {}
+        if "a.ts" in url:
+            return _encrypted_segment(2.2), {}
+        if "b.ts" in url:
+            return _encrypted_segment(1.5), {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first_text = await proxy.playlist(token)
+        assert first_text is not None
+        old_id = _segment_paths(first_text)[0].rsplit("/", 1)[-1].removesuffix(".ts")
+        assert await proxy.resource(token, "segment", old_id) is not None
+        proxy.invalidate(token)
+        assert await proxy.playlist(token) is not None
+        state = proxy._playlist_state[token]
+        sibling = state.segments[0]
+        state.segments[0] = replace(sibling, last_dts=5_000_000)
+        state.next_dts = 1000
+        second_text = await proxy.playlist(token)
+        assert second_text is not None
+        new_id = _segment_paths(second_text)[-1].rsplit("/", 1)[-1].removesuffix(".ts")
+        new_body = await proxy.resource(token, "segment", new_id)
+        assert new_body is not None
+        new_clear = decrypt(new_body[0], bytes(range(16)), bytes(range(16, 32)))
+        assert new_clear is not None
+        new_first, _ = timestamps(new_clear)
+
+    assert new_first is not None
+    assert new_first >= 5_000_000
+
+
+@pytest.mark.asyncio
 async def test_rebase_reference_advances_over_unfetched_segments() -> None:
     """A never-fetched segment must still advance the playlist reference."""
     proxy, token, _ = _proxy()

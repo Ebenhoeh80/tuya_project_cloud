@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.19] - 2026-11-28
+
+### Deutsch
+
+- Der 0.4.18-Clamp gegen `state.next_dts` griff live nie: Der Zähler blieb hinter den DTS zurück, die bereits aus anderen Positionen des vier Segmente breiten Fensters ausgeliefert worden waren. Der neue DEBUG-Nachweis zeigte `reference` stets unterhalb der tatsächlich geservten DTS; die Demux-Messung fand weiterhin drei Rücksprünge von ~1,45 s pro 90 s.
+- Lösung: Der Offset einer neuen Allokation wird jetzt gegen das **Maximum aller im Fenster gemessenen DTS** plus ein Frame abgesichert (`first_dts`, `last_dts` und `next_dts`, 33-Bit-vergleichbar). Die Playlist-Referenz wird nur übernommen, wenn sie höher liegt. Der DEBUG-Eintrag enthält nun zusätzlich `next_dts` und `highest` – weiterhin reine Zahlen ohne URLs oder Tokens.
+- Qualität: Neuer Regressionstest `test_rebase_uses_sibling_window_dts_not_only_counter`. 237 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
+
+### English
+
+- The 0.4.18 clamp against `state.next_dts` never fired live: that counter lagged behind DTS already served from other positions of the four-segment window. The new DEBUG evidence showed `reference` consistently below actually served DTS, and the demux measurement still found three ~1.45 s regressions per 90 s.
+- Fix: the offset of a new allocation is now clamped against the **maximum of all DTS measured in the window** plus one frame (`first_dts`, `last_dts` and `next_dts`, compared across the 33-bit wrap). The playlist reference is only used when it is higher. The DEBUG record now also reports `next_dts` and `highest` — still numbers only, no URLs or tokens.
+- Quality: new regression test `test_rebase_uses_sibling_window_dts_not_only_counter`. 237 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
+
+---
+
 ## [0.4.18] - 2026-11-28
 
 ### Deutsch
