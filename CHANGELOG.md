@@ -1,5 +1,19 @@
 # Changelog / Änderungen
 
+## [0.4.13] - 2026-11-28
+
+### Deutsch
+
+- Die Live-Diagnose aus 0.4.12 zeigte `HLS audio cleanup: no audio found`, obwohl frische PAN-Segmente nachweislich Audio enthalten. Der Proxy entschlüsselte mit dem Key/IV der Allokationsmetadaten, während der Client die Key-Zeile der gerade ausgelieferten Playlist verwendet. Weicht die allokierte Signatur ab, entschlüsselt der Proxy Müll und `strip_audio()` erkennt keine TS-Struktur.
+- Lösung: Die lokale Key-Zeile des Segments hat jetzt Vorrang; Allokationsmetadaten dienen nur noch als Fallback. Zusätzlich protokolliert der Proxy bei DEBUG die entschlüsselte Sync-Byte- und Paketausrichtung. Keine Änderung an Entity-IDs, Unique-IDs, Automationen, Device-Identifiers oder Schreibpfaden; die Wallbox bleibt read-only. 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI-Prüfung nach Installation wird in den Release Notes dokumentiert.
+
+### English
+
+- The live diagnostics from 0.4.12 showed `HLS audio cleanup: no audio found` although fresh pan segments demonstrably contain audio. The proxy decrypted with the key/IV from allocation metadata while the client uses the key line of the playlist it is currently reading. When the allocated signature differs, the proxy decrypts garbage and `strip_audio()` sees no TS structure.
+- Fix: the segment's local key line now takes priority; allocation metadata is only a fallback. DEBUG logging additionally reports the decrypted sync byte and packet alignment. No change to entity IDs, unique IDs, automations, device identifiers or write paths; the wallbox stays read-only. 230 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI verification after installation is documented in the release notes.
+
+---
+
 ## [0.4.12] - 2026-11-28
 
 ### Deutsch

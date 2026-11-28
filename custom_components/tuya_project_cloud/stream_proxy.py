@@ -554,41 +554,49 @@ class TuyaStreamProxy:
         """
         key: bytes | None = None
         iv: bytes | None = None
-        if meta is not None:
-            key_resource = await self._fetch(meta.key_url)
-            if key_resource is not None:
-                key, iv = key_resource[0], meta.iv
-        if key is None or iv is None:
-            # The advertised local key line is enough when the allocation
-            # metadata was pruned before a client replayed an older segment.
-            state = self._playlist_state.get(token)
-            segment = next(
-                (
-                    item
-                    for item in (state.segments if state is not None else ())
-                    if f"{token}:segment:{item.resource_id}" == cache_key
-                ),
-                None,
-            )
-            if segment is None:
-                return encrypted
+        # The key line in the playlist belongs to the exact window the client
+        # is reading. Allocation metadata can reference a key URL from an
+        # older signed session, so prefer the local line and use the metadata
+        # only when that line cannot be resolved.
+        state = self._playlist_state.get(token)
+        segment = next(
+            (
+                item
+                for item in (state.segments if state is not None else ())
+                if f"{token}:segment:{item.resource_id}" == cache_key
+            ),
+            None,
+        )
+        if segment is not None:
             key_match = _KEY_URI_RE.search(segment.key_line)
             iv_match = _KEY_IV_RE.search(segment.key_line)
-            if key_match is None or iv_match is None:
+            if key_match is not None and iv_match is not None:
+                key_id = key_match.group(2).rsplit("/", 1)[-1].removesuffix(".key")
+                key_resource = await self.resource(token, "key", key_id)
+                if key_resource is not None:
+                    key = key_resource[0]
+                    try:
+                        iv = bytes.fromhex(iv_match.group(1)[2:].rjust(32, "0"))
+                    except ValueError:
+                        iv = None
+        if key is None or iv is None:
+            if meta is None:
+                _LOGGER.debug("HLS audio cleanup: no key for segment")
                 return encrypted
-            key_id = key_match.group(2).rsplit("/", 1)[-1].removesuffix(".key")
-            key_resource = await self.resource(token, "key", key_id)
+            key_resource = await self._fetch(meta.key_url)
             if key_resource is None:
+                _LOGGER.debug("HLS audio cleanup: cannot fetch metadata key")
                 return encrypted
-            key = key_resource[0]
-            try:
-                iv = bytes.fromhex(iv_match.group(1)[2:].rjust(32, "0"))
-            except ValueError:
-                return encrypted
+            key, iv = key_resource[0], meta.iv
         clear = decrypt_segment(encrypted, key, iv)
         if clear is None:
             _LOGGER.debug("HLS audio cleanup: decryption failed")
             return encrypted
+        _LOGGER.debug(
+            "HLS audio cleanup: sync=%s, packet_aligned=%s",
+            clear[:1].hex(),
+            len(clear) % 188 == 0,
+        )
         stripped = strip_audio(clear)
         if stripped == clear:
             _LOGGER.debug("HLS audio cleanup: no audio found")
