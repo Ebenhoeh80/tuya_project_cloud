@@ -23,7 +23,7 @@ Home-Assistant-Custom-Integration, die **ausschließlich die Tuya OpenAPI** mit 
 | Diagnostics mit Redaction | Tokens, Secrets und personenbezogene DPS-Werte dürfen nie in Diagnostics erscheinen. |
 | IoT-Core-Shadow für Laderdaten | Die klassischen `/status`, `/functions` und `/specifications` liefern beim Charger keine Werte; nur der Thing-Shadow ist autorisiert und liefert 23 DPS. |
 | Flache Sensoren statt JSON-Attribute | `x_metrics` und `x_charger_info` werden in `shadow.py` zerlegt, skaliert und als eigene Sensoren mit `device_class`/Einheit/`state_class` abgebildet. |
-| Kamera mit frischer RTSP- und HLS-Allokation | `stream_source()` allokiert pro Streamstart eine neue Quelle: RTSP für die Pan/Tilt-Kamera, HLS für Kameras mit `wireless_lowpower=true` oder dem Paar `wireless_awake` + `wireless_powermode`. Bei Fehlern wird der andere Typ und anschließend der lokale HLS-Re-Proxy mit opakem Token versucht. Der Proxy hält signed URLs, AES-Keys und Segmente nur im Speicher und liefert seit 0.4.2 ein gleitendes Vier-Segment-Fenster mit steigender `EXT-X-MEDIA-SEQUENCE`, stabilen lokalen Segment-URIs, Version 6 mit `EXT-X-DISCONTINUITY-SEQUENCE`, genau einer `EXT-X-DISCONTINUITY` beim Allokationswechsel und 30-s-Reallokation bei erstarrter Playlist. Seit 0.4.3 rebasiert er PCR/PTS/DTS neu allokierter Segmente, weil FFmpeg den HLS-Offset nicht anwendet. Meldet der Worker eine unbrauchbare Quelle, setzt `Stream.update_source()` eine neu allokierte Quelle ein (Mindestabstand 10 s). Keine Stream-URL erscheint in State, Logs oder Diagnostics. Stillbilder rufen `ffmpeg.async_get_image()` über die Manifest-Abhängigkeit `ffmpeg` auf. |
+| Kamera mit frischer RTSP- und HLS-Allokation | `stream_source()` allokiert pro Streamstart eine neue Quelle: RTSP für die Pan/Tilt-Kamera, HLS für Kameras mit `wireless_lowpower=true` oder dem Paar `wireless_awake` + `wireless_powermode`. Seit 0.4.1 ist der lokale HLS-Re-Proxy mit opakem Token für batteriebetriebene Kameras der Hauptpfad; bei netzversorgten Kameras wird er erst nach dem anderen Typ als Ausweichpfad versucht. Der Proxy hält signed URLs, AES-Keys und Segmente nur im Speicher und liefert seit 0.4.2 ein gleitendes Vier-Segment-Fenster mit steigender `EXT-X-MEDIA-SEQUENCE`, stabilen lokalen Segment-URIs, Version 6 mit `EXT-X-DISCONTINUITY-SEQUENCE`, genau einer `EXT-X-DISCONTINUITY` beim Allokationswechsel und 30-s-Reallokation bei erstarrter Playlist. Seit 0.4.3 rebasiert er PCR/PTS/DTS neu allokierter Segmente, weil FFmpeg den HLS-Offset nicht anwendet. Meldet der Worker eine unbrauchbare Quelle, setzt `Stream.update_source()` eine neu allokierte Quelle ein (Mindestabstand 10 s). Keine Stream-URL erscheint in State, Logs oder Diagnostics. Stillbilder rufen `ffmpeg.async_get_image()` über die Manifest-Abhängigkeit `ffmpeg` auf. |
 | `OptionsFlowWithReload` | Shadow- und Kamera-Optionen erfordern einen Neuaufbau der Plattformen; HA lädt den Entry nach dem Speichern automatisch neu. |
 
 ## 3. Datenfluss
@@ -65,7 +65,7 @@ Config Flow (access_id, access_secret, region)
 | `coordinator.py` | `DataUpdateCoordinator[dict[str, TuyaDevice]]`, Geräte-Mapping, Shadow-Refresh alle 60 s, veraltete Geräte→unavailable, Fehler→Repairs/Reauth |
 | `entity.py` | `TuyaProjectCloudEntity` (DPS) und `TuyaShadowEntity` (Shadow): `device_info`, `unique_id`, `available` |
 | `switch.py`, `sensor.py`, `light.py`, `climate.py`, `cover.py`, `number.py`, `camera.py` | Dynamische Entitäten aus DPS- und Shadow-Codes bzw. RTSP-/HLS-Livestream |
-| `stream_proxy.py` | Letzter Fallback: lokaler HLS-Re-Proxy mit opaken Tokens, Rewrite von Key/Segment-URLs, TTL-Caches, HA-Views und Entfernung aller Token-Routen und Proxy-Zustände beim Unload |
+| `stream_proxy.py` | Hauptpfad für batteriebetriebene Kameras seit 0.4.1, Ausweichpfad für netzversorgte Kameras: lokaler HLS-Re-Proxy mit opaken Tokens, Rewrite von Key/Segment-URLs, TTL-Caches, HA-Views und Entfernung aller Token-Routen und Proxy-Zustände beim Unload |
 | `diagnostics.py` | Redaction von Token/Secret/`local_key`/Stream-URL/`m3u8`; nur Shadow-Codes, keine Werte |
 | `repairs.py` | Auth-, Region-, API- und IoT-Core-Autorisierungs-Issues |
 | `strings.json`, `translations/{de,en}.json` | UI-Texte und Repair-Beschreibungen |
@@ -125,11 +125,11 @@ Für die vier verifizierten DPS-Integer-Codes (`cur_power`, `cur_voltage`, `cur_
 | Fehler | Reaktion |
 |---|---|
 | `sign invalid`, `1004`, `1005`, 401 | `ConfigEntryAuthFailed` aus Setup **oder Coordinator** → Reauth-Flow |
-| `28841105` (API nicht autorisiert) | Repair-Issue „api_not_authorized", Entitäten trotzdem aus Status, keine Commands |
-| `28841105` auf Thing-Shadow | Repair-Issue „iot_core_not_authorized", übrige Sensoren bleiben verfügbar |
-| `1106 illegal permission` | Repair-Issue „command_not_authorized" und `ServiceValidationError` mit lokalisierter Meldung; weitere Befehle bleiben möglich |
+| `28841105` (API nicht autorisiert) | Repair-Issue „api_not_authorized“, Entitäten trotzdem aus Status, keine Commands |
+| `28841105` auf Thing-Shadow | Repair-Issue „iot_core_not_authorized“, übrige Sensoren bleiben verfügbar |
+| `1106 illegal permission` | Repair-Issue „command_not_authorized“ und `ServiceValidationError` mit lokalisierter Meldung; weitere Befehle bleiben möglich |
 | Timeout / 5xx / 429 | `ConfigEntryNotReady` beim Setup, `UpdateFailed` im Coordinator, Backoff |
-| Falsche Region → leere Liste | Repair-Issue „region_mismatch" |
+| Falsche Region → leere Liste | Repair-Issue „region_mismatch“ |
 | Stream-Allokation fehlgeschlagen | `stream_source()` liefert `None`; Setup und andere Entitäten bleiben gesund |
 | Quelle abgelaufen / ungültige Stream-Daten | Die Kamera allokiert erneut und ruft `stream.update_source()` mit der frischen Quelle auf (10 s Mindestabstand) |
 
@@ -145,7 +145,7 @@ Für die vier verifizierten DPS-Integer-Codes (`cur_power`, `cur_voltage`, `cur_
 - `tests/test_hls_ts.py`: PCR/PTS/DTS-Kodierung inklusive Präfix-Nibbles und Markerbits, 33-Bit-Wraparound, PES ohne optionalen Header und AES-128-Roundtrip mit PKCS7-Padding.
 - `tests/test_diagnostics.py`: Redaction inkl. Stream-URL/`m3u8`, nur Shadow-Codes im Output.
 
-Ist: 211 Tests grün, `ruff check` und `ruff format --check` sauber (Python 3.14). Mindestversion ist Home Assistant 2025.8.0, weil `OptionsFlowWithReload` dort eingeführt wurde. Die Geräte-Metadaten tragen seit 0.3.1 zusätzlich den Shared-Identifier `tuya`, damit HA Einträge aus `tuya_project_cloud`, `tuya` und Xtend Tuya unter „Verknüpfte Geräte“ gruppiert. `pytest.ini` setzt `asyncio_mode = auto`, `strict-markers` und `strict-config`; `validate.yml` nutzt Concurrency und Timeouts. Die Kamera-Tests benötigen zusätzlich `PyTurboJPEG` für `homeassistant.components.camera` und `ha-ffmpeg` für die `ffmpeg`-Manifest-Abhängigkeit.
+Ist: 213 Tests grün (0.4.5; 211 in 0.4.4), `ruff check` und `ruff format --check` sauber (Python 3.14). Mindestversion ist Home Assistant 2025.8.0, weil `OptionsFlowWithReload` dort eingeführt wurde. Die Geräte-Metadaten tragen seit 0.3.1 zusätzlich den Shared-Identifier `tuya`, damit HA Einträge aus `tuya_project_cloud`, `tuya` und Xtend Tuya unter „Verknüpfte Geräte“ gruppiert. `pytest.ini` setzt `asyncio_mode = auto`, `strict-markers` und `strict-config`; `validate.yml` nutzt Concurrency und Timeouts. Die Kamera-Tests benötigen zusätzlich `PyTurboJPEG` für `homeassistant.components.camera` und `ha-ffmpeg` für die `ffmpeg`-Manifest-Abhängigkeit.
 
 ## 9. Iterationsplan
 
@@ -162,5 +162,6 @@ Ist: 211 Tests grün, `ruff check` und `ruff format --check` sauber (Python 3.14
 11. **Iteration K (0.4.2):** Der lokale HLS-Re-Proxy des Türspions liefert eine konforme Live-Playlist mit gleitendem Vier-Segment-Fenster, monotoner `EXT-X-MEDIA-SEQUENCE`, stabilen lokalen Segment-URIs, einer Diskontinuität am Allokationswechsel und 30-s-Reallokation bei erstarrter Tuya-Playlist. RTSP und Stillbildpfad unverändert. ✅ abgeschlossen
 12. **Iteration L (0.4.3):** Der Proxy rebasiert PCR/PTS/DTS der entschlüsselten Segmente über Allokationswechsel hinweg, weil FFmpeg HLS-Diskontinuitäten nicht auf die Zeitstempel anwendet. Ein 91,7-s-Live-Soak mit HA-Validierung ergab 2734 Frames, 3 Allokationen und 0 Zeitstempel-Sprünge. RTSP- und Stillbildpfad unverändert. Code, Laborsoak und HA-Live-Verifikation abgeschlossen (140 s durchgehend `streaming`, 0 Zeitstempel-Sprünge und 0 Stream-Fehler). ✅ abgeschlossen
 13. **Iteration M (0.4.4):** UX-Excellence-Audit aller sichtbaren Entitäten und Übersetzungen. DPS-Aliase bekamen eigene Anzeigenamen, unbekannte Codes eine klare `Code:`-Kennzeichnung, funktional irreführende Namen (`humanoid_filter`, `sd_format`) wurden korrigiert bzw. mit Warnhinweis versehen, und Diagnostics nutzt eine verständliche Redaktionsbeschreibung. DE/EN bleiben key- und platzhaltergleich; vier neue Regressionstests sichern Eindeutigkeit und Sicherheitshinweise. Stream-, Entity-ID-, Unique-ID- und Schreibpfade unverändert. ✅ abgeschlossen
+14. **Iteration N (0.4.5):** Nach dem erweiterten Sonnet-5.5-Review: `sd_format` ist bei neuen Installationen deaktiviert, der letzte doppelte Anzeigename (`basic_device_volume`/`volume`) ist aufgelöst, die Proxy-Doku ist auf den Hauptpfad für batteriebetriebene Kameras korrigiert, und zwei weitere Regressionstests sichern SD-Default und Wallbox-Read-only. Stream-Code, Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade unverändert. ✅ abgeschlossen
 
 Nach jeder Iteration: Annahmen dokumentieren, Tests verifizieren, Architektur anpassen. Der Einsatz in der laufenden HA-Instanz ist für 0.2.4 verifiziert: HACS-Upgrade installiert, Config Entry `loaded`, 8 Geräte und 73/73 Entity-IDs unverändert (0 fehlend, 0 neu).

@@ -139,6 +139,7 @@
     "number": {
       "dps_countdown_1": { "name": "Countdown 1" },
       "dps_volume": { "name": "Volume" },
+      "dps_volume_basic": { "name": "Volume (basic setting)" },
       "dps_power_saving_value": { "name": "Power-saving mode (level)" },
       "dps_unknown_number": { "name": "Tuya value (code: {code})" }
     }

@@ -154,10 +154,17 @@ def _visible_keys(platform: str) -> set[str]:
 
 def test_visible_entity_names_are_unique() -> None:
     """No device shows two entities with exactly the same friendly name."""
+    descriptions = {
+        "sensor": list(dps.SENSOR_DESCRIPTIONS.values())
+        + list(CHARGER_SHADOW_SENSORS)
+        + list(INTERPRETATIONS.values()),
+        "switch": list(dps.SWITCH_DESCRIPTIONS.values()),
+        "number": list(dps.NUMBER_DESCRIPTIONS.values()),
+    }
     for language in ("strings", "de", "en"):
         entities = _load(language)["entity"]
-        for platform in ("sensor", "switch", "number"):
-            names = [entities[platform][key]["name"] for key in _visible_keys(platform)]
+        for platform, items in descriptions.items():
+            names = [entities[platform][item.translation_key]["name"] for item in items]
             assert len(names) == len(set(names)), (language, platform)
 
 
@@ -184,6 +191,21 @@ def test_safety_and_function_names_are_unambiguous() -> None:
     assert (
         en["sensor"]["dps_energy_value"]["name"] != en["sensor"]["energy_total"]["name"]
     )
+
+
+def test_destructive_sd_format_is_disabled_by_default() -> None:
+    """A fresh setup must not expose an immediate SD-card erase switch."""
+    description = dps.SWITCH_DESCRIPTIONS["sd_format"]
+    assert description.entity_registry_enabled_default is False
+
+
+def test_charger_shadow_codes_have_no_writable_entities() -> None:
+    """The wallbox remains read-only: shadow codes only create sensors."""
+    charger_codes = {item.code for item in CHARGER_SHADOW_SENSORS}
+    assert charger_codes
+    assert all(code.startswith("x_") for code in charger_codes)
+    writable = {**dps.SWITCH_DESCRIPTIONS, **dps.NUMBER_DESCRIPTIONS}
+    assert not charger_codes.intersection(writable)
 
 
 def test_diagnostics_redaction_label_is_plain_language() -> None:

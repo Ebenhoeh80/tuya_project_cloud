@@ -139,6 +139,7 @@
     "number": {
       "dps_countdown_1": { "name": "Countdown 1" },
       "dps_volume": { "name": "Lautstärke" },
+      "dps_volume_basic": { "name": "Lautstärke (Grundeinstellung)" },
       "dps_power_saving_value": { "name": "Energiesparmodus (Stufe)" },
       "dps_unknown_number": { "name": "Tuya-Wert (Code: {code})" }
     }

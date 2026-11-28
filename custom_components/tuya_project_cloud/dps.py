@@ -77,11 +77,20 @@ SWITCH_DESCRIPTIONS: dict[str, SwitchEntityDescription] = {
     )
 }
 
+# Formatting the SD card deletes all recordings. Keep the switch available for
+# existing installations, but hide it by default so neither Assist nor an
+# automation can trigger it accidentally on a fresh setup.
+SWITCH_DESCRIPTIONS["sd_format"] = SwitchEntityDescription(
+    key="sd_format",
+    translation_key="dps_sd_format",
+    entity_registry_enabled_default=False,
+)
+
 NUMBER_DESCRIPTIONS: dict[str, NumberEntityDescription] = {
     code: NumberEntityDescription(key=code, translation_key=translation_key)
     for code, translation_key in (
         ("countdown_1", "dps_countdown_1"),
-        ("basic_device_volume", "dps_volume"),
+        ("basic_device_volume", "dps_volume_basic"),
         ("volume", "dps_volume"),
         ("wireless_lowpower", "dps_power_saving_value"),
     )

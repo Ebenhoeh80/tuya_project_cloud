@@ -1,11 +1,31 @@
 # Changelog / Änderungen
 
+## [0.4.5] - 2026-11-28
+
+### Deutsch
+
+- Sicherheit: Der destruktive Schalter `sd_format` („Speicherkarte formatieren (löscht alle Daten)“) ist bei neuen Installationen standardmäßig deaktiviert (`entity_registry_enabled_default=False`). Bestehende Installationen behalten ihren Registry-Zustand; der Schalter bleibt manuell aktivierbar. Assist und Automationen können ihn frisch eingerichtete Systeme nicht versehentlich auslösen.
+- Eindeutigkeit: `basic_device_volume` und `volume` teilten den Anzeigenamen „Lautstärke“; ersterer heißt jetzt „Lautstärke (Grundeinstellung)“. Die Unique-IDs bleiben an den DPS-Code gebunden und sind unverändert.
+- Doku: Der lokale HLS-Re-Proxy wird in README und Architektur jetzt korrekt als Hauptpfad für batteriebetriebene Kameras beschrieben (seit 0.4.1), statt als letzter Fallback. Der deutsche Text benutzt durchgängig „Geräte-API“.
+- Qualität: Zwei weitere Regressionstests sichern das deaktivierte SD-Format-Default und die Read-only-Garantie der Wallbox; der Eindeutigkeitstest prüft jetzt die tatsächlichen Entity-Descriptions statt nur der Übersetzungsschlüssel. 213 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Stream-Code, Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade unverändert; die Wallbox bleibt read-only.
+- Evidenz: Die korrigierte Hash-Evidenz bezieht sich auf 0.4.4: Das veröffentlichte Release-Asset `tuya_project_cloud.zip` hat SHA-256 `1e3f64ed…b317092c`, das lokal gebaute ZIP mit `af250cd5…` ist dateiweise bytegleich und unterscheidet sich nur in den ZIP-Zeitstempeln. Der Wert `af250cd5…` wird nicht mehr als Release-Hash zitiert; der 0.4.5-Asset-Hash wird nach dem Release separat belegt.
+
+### English
+
+- Safety: the destructive `sd_format` switch ("Format SD card (erases all data)") is disabled by default for new installations (`entity_registry_enabled_default=False`). Existing installations keep their registry state and the switch can still be enabled manually. Assist and automations can no longer trigger it accidentally on a fresh setup.
+- Uniqueness: `basic_device_volume` and `volume` shared the display name "Volume"; the former is now "Volume (basic setting)". Unique IDs stay bound to the DPS code and are unchanged.
+- Docs: README and architecture now describe the local HLS reverse proxy correctly as the main path for battery-powered cameras (since 0.4.1) instead of the final fallback; the German text consistently uses "Geräte-API".
+- Quality: two further regression tests guard the disabled SD-format default and the wallbox read-only guarantee; the uniqueness test now checks actual entity descriptions instead of only translation keys. 213 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Stream code, entity IDs, unique IDs, automations, device identifiers and write paths unchanged; the wallbox stays read-only.
+- Evidence: the corrected hash evidence refers to 0.4.4: the published release asset `tuya_project_cloud.zip` has SHA-256 `1e3f64ed…b317092c`, while the locally built ZIP with `af250cd5…` is byte-identical file by file and differs only in ZIP timestamps. The value `af250cd5…` is no longer cited as the release hash; the 0.4.5 asset hash is recorded separately after the release.
+
+---
+
 ## [0.4.4] - 2026-11-28
 
 ### Deutsch
 
 - UX-Audit aller sichtbaren Entitäten und Texte: DPS-Aliase mit mehreren Codes pro Namen erhalten jetzt eigene Anzeigenamen (`Luftfeuchtigkeit (Rohwert 2)`, `Temperatur (Rohwert 2/3)`, `CO₂ (Rohwert 2)`, `PM2,5 (Rohwert 2)`, `Spannung (Rohwert 2)`, `Strom (Rohwert 2)`, `Energie (Rohwert 2)`). Damit zeigt kein Gerät zwei Entitäten mit identischem Namen mehr. Unbekannte DPS-Codes erscheinen nur noch klar als Code gekennzeichnet (`Tuya-Wert (Code: …)`) statt als nackter Rohwert.
-- Beschreibende Namen statt Fachchinesisch: `humanoid_filter` heißt jetzt „Nur-Personen-Filter" (ein Filter für erkannte Personen, kein Schalter für die Erkennung), `sd_format` warnt ausdrücklich vor dem Löschen aller Daten, `enable`/`record`/`pir_switch`/`doorbell_active` sind als Aktionen benannt. „Energie (Zählerstand)" unterscheidet sich jetzt vom Schatten-Sensor „Gesamtenergie"; „Gerätestatus (Rohwert)", „Heartbeat (Verbindungsüberwachung)", „Energiesparmodus (Stufe)" und „Livestreams bereitstellen (HLS)" sind für Normalnutzer sofort verständlich. Diagnostics ersetzt `sha256-prefix (12 chars)` durch `pseudonymized device ID`.
+- Beschreibende Namen statt Fachchinesisch: `humanoid_filter` heißt jetzt „Nur-Personen-Filter“ (ein Filter für erkannte Personen, kein Schalter für die Erkennung), `sd_format` warnt ausdrücklich vor dem Löschen aller Daten, `enable`/`record`/`pir_switch`/`doorbell_active` sind als Aktionen benannt. „Energie (Zählerstand)“ unterscheidet sich jetzt vom Schatten-Sensor „Gesamtenergie“; „Gerätestatus (Rohwert)“, „Heartbeat (Verbindungsüberwachung)“, „Energiesparmodus (Stufe)“ und „Livestreams bereitstellen (HLS)“ sind für Normalnutzer sofort verständlich. Diagnostics ersetzt `sha256-prefix (12 chars)` durch `pseudonymized device ID`.
 - DE und EN bleiben vollständig key- und platzhaltergleich, inklusive der neuen Regressionstests für eindeutige Namen, gekennzeichnete Codes und die Sicherheitshinweise. Entity-IDs, Unique-IDs, Automationen, Entity-Kategorien, Schreibpfade und Stream-Code sind unverändert; die Wallbox bleibt read-only.
 - Qualität: 211 Tests grün (vier neue UX-Regressionstests), `ruff check`, `ruff format --check` und `git diff --check` sauber. Nach dem Upgrade in Home Assistant: beide Kameras 140 s durchgehend `streaming`, Stillbilder beider Kameras erfolgreich, 0 Stream-Fehler beim Türspion. Die PAN-Kamera zeigte einen einzelnen initialen RTSP-404, den die bestehende Resilienz sofort durch `Stream.update_source()` mit frischer Allokation behob (`Started stream`, `Updating stream source`, danach 46 s ohne weitere Fehler). Keine DEBUG-Overrides aktiv.
 
@@ -153,7 +173,7 @@
 ### Deutsch
 
 - Die vier verifizierten DPS-Integer-Codes werden anhand der Geräte-Specifications ausgelegt: `Wert / 10**scale` mit dem `scale` des Geräts und fest hinterlegten, live bestätigten Einheiten sowie passenden Device-/State-Classes. Damit gleicht die Anzeige der Original-`tuya`-Integration, ohne einen geratenen festen Faktor.
-- Für das Balkonkraftwerk erscheinen `cur_power` in W (`power`/`measurement`), `cur_voltage` in V (`voltage`/`measurement`), `cur_current` in mA mit empfohlener Anzeige in A (`current`/`measurement`) und `add_ele` in kWh (`energy`/`total_increasing`). Diese Sensoren tragen lesbare Namen ohne „(Rohwert)" und behalten ihre bisherigen Entity-IDs.
+- Für das Balkonkraftwerk erscheinen `cur_power` in W (`power`/`measurement`), `cur_voltage` in V (`voltage`/`measurement`), `cur_current` in mA mit empfohlener Anzeige in A (`current`/`measurement`) und `add_ele` in kWh (`energy`/`total_increasing`). Diese Sensoren tragen lesbare Namen ohne „(Rohwert)“ und behalten ihre bisherigen Entity-IDs.
 - Unbekannte Codes, Kalibrierungswerte wie `power_coe`, Temperatur-, Feuchte- und Akku-Codes sowie fehlende oder ungültige Specifications bleiben unverändert roh. Die Auslegung wird beim Setup eingefroren; später eintreffende oder geänderte Specifications wirken erst nach einem Reload. Die Befehlspfade für Switch, Number, Light, Climate und Cover wurden nicht angefasst; die Wallbox bleibt read-only.
 - Alle bestehenden Unique-IDs, Entity-IDs und Automationen bleiben stabil. Neu hinzu kommt `add_ele`, sofern das Gerät den Code meldet – ohne gültige Specification als Rohwert, mit gültiger Specification als Messsensor. `cur_power`, `cur_voltage` und `cur_current` behalten ihre Entity-IDs und erhalten nur bei gültiger Specification Einheiten und Classes.
 - Diagnostics geben weiterhin keine Specifications-Metadaten aus; Redaction, Pseudonymisierung und die DE/EN-Übersetzungen wurden entsprechend erweitert und geprüft.
@@ -174,7 +194,7 @@
 
 ### Deutsch
 
-- Behebt einen Fehler, durch den der `dé EV Charger` trotz vorhandener IoT-Core-Shadow-Daten als unverfügbar angezeigt wurde. Tuya lehnt die klassischen Endpunkte `status`, `functions` und `specifications` für dieses Gerät mit den errno `2003`/`2009` („function not support" bzw. „not support this device") ab; die Werte liegen jedoch weiterhin frisch im Thing-Shadow vor.
+- Behebt einen Fehler, durch den der `dé EV Charger` trotz vorhandener IoT-Core-Shadow-Daten als unverfügbar angezeigt wurde. Tuya lehnt die klassischen Endpunkte `status`, `functions` und `specifications` für dieses Gerät mit den errno `2003`/`2009` („function not support“ bzw. „not support this device“) ab; die Werte liegen jedoch weiterhin frisch im Thing-Shadow vor.
 - Die Antwortcodes `2003`/`2009` werden nun als erwartetes Merkmal von IoT-Core-only-Geräten erkannt. Ein fehlgeschlagener Legacy-Status markiert das Gerät nicht mehr als Fehler, löst keine Repairs aus und verändert keine bestehenden Entity-IDs, Automationen oder Konfigurationen.
 - Sensoren aus dem Thing-Shadow richten ihre Verfügbarkeit nach den tatsächlich vorhandenen und erfolgreich aktualisierten Shadow-Daten statt nach dem Legacy-Status. Damit bleiben die 16 Lader-Sensoren verfügbar, sobald der Shadow Werte liefert; echte Shadow-Fehler und offline-Geräte bleiben weiterhin `unavailable`.
 - Ein fehlgeschlagener oder abgelehnter Shadow-Abruf markiert die Sensoren jetzt ausdrücklich als nicht aktuell; veraltete Werte bleiben nicht `available`. Wird der Legacy-Status nicht unterstützt, wird ein zuvor gespeicherter Status verworfen, damit keine alten DPS-Werte als aktuell erscheinen. Echte IoT-Core-Berechtigungsfehler lösen weiterhin einen Repair aus.
