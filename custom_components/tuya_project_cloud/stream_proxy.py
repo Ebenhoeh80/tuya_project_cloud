@@ -25,7 +25,16 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .api import TuyaApiError
 from .const import DOMAIN
-from .hls_ts import decrypt, encrypt, is_later, shift, strip_audio, timestamps
+from .hls_ts import (
+    decrypt,
+    decrypt_segment,
+    encrypt,
+    encrypt_segment,
+    is_later,
+    shift,
+    strip_audio,
+    timestamps,
+)
 from .utils import redact_identifier
 
 if TYPE_CHECKING:
@@ -56,6 +65,22 @@ FRAME_TICKS = 90000 // 25
 _KEY_URI_RE = re.compile(r'(URI=")([^"]+)(")')
 _KEY_METHOD_RE = re.compile(r"(?:^|[:,])METHOD=([A-Z0-9-]+)")
 _KEY_IV_RE = re.compile(r"(?:^|,)IV=(0[xX][0-9A-Fa-f]+)")
+
+
+def _is_mpeg_ts(data: bytes) -> bool:
+    """Return True when every 188-byte packet starts with a sync byte.
+
+    The first byte of an AES-CBC segment can also be 0x47 when the IV starts
+    with 0x00, so checking that byte alone misclassifies encrypted segments as
+    clear ones and skips audio removal.
+    """
+    return (
+        len(data) >= 188
+        and len(data) % 188 == 0
+        and all(data[offset] == 0x47 for offset in range(0, len(data), 188))
+    )
+
+
 _MEDIA_TYPE_RE = re.compile(r"[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+")
 
 
@@ -560,13 +585,13 @@ class TuyaStreamProxy:
                 iv = bytes.fromhex(iv_match.group(1)[2:].rjust(32, "0"))
             except ValueError:
                 return encrypted
-        clear = decrypt(encrypted, key, iv)
+        clear = decrypt_segment(encrypted, key, iv)
         if clear is None:
             return encrypted
         stripped = strip_audio(clear)
         if stripped == clear:
             return encrypted
-        rewritten = encrypt(stripped, key, iv)
+        rewritten = encrypt_segment(stripped, key, iv)
         if rewritten is None:
             return encrypted
         _LOGGER.debug("Removed audio from an HLS segment")
@@ -645,7 +670,7 @@ class TuyaStreamProxy:
         cacheable = True
         meta = self._segment_meta.get(cache_key) if kind == "segment" else None
         if kind == "segment" and len(body) >= 188 * 2:
-            if body[0] == 0x47:
+            if _is_mpeg_ts(body):
                 # Clear segments have no rebase pass; still remove broken audio.
                 body = strip_audio(body)
             else:

@@ -16,7 +16,9 @@ from custom_components.tuya_project_cloud.hls_ts import (
     _write_pcr,
     _write_timestamp,
     decrypt,
+    decrypt_segment,
     encrypt,
+    encrypt_segment,
     timestamps,
 )
 from custom_components.tuya_project_cloud.stream_proxy import (
@@ -937,7 +939,6 @@ async def test_resource_is_not_stored_after_unload() -> None:
     assert f"{token}:segment:{resource_id}" not in proxy._resources
 
 
-@pytest.mark.asyncio
 def _tuya_audio_segment() -> bytes:
     """Return a short TS segment with Tuya's broken-CRC PAT/PMT and audio."""
     pat = bytes.fromhex("00b00d00_01c10000_0001f000_2ab104b2".replace("_", ""))
@@ -965,11 +966,21 @@ def _tuya_audio_segment() -> bytes:
     )
 
 
-async def _audio_free_resource(proxy, token, *, clear_meta: bool) -> bytes | None:
+async def _audio_free_resource(
+    proxy,
+    token,
+    *,
+    clear_meta: bool,
+    iv: bytes | None = None,
+    packets: int = 4,
+) -> bytes | None:
     """Fetch one encrypted segment through the proxy and return its plaintext."""
     key = b"0123456789abcdef"
-    iv = bytes(range(16))
-    encrypted = encrypt(_tuya_audio_segment(), key, iv)
+    iv = bytes(range(16)) if iv is None else iv
+    clear = _tuya_audio_segment()
+    if packets > 4:
+        clear += b"\x47\x41\x02\x10" + b"\xff" * 184
+    encrypted = encrypt_segment(clear, key, iv)
     assert encrypted is not None
     playlist = PLAYLIST.replace("IV=0x1234", f"IV=0x{iv.hex()}")
 
@@ -999,7 +1010,7 @@ async def _audio_free_resource(proxy, token, *, clear_meta: bool) -> bytes | Non
         return None
     body, _headers = fetched
     assert len(body) == len(encrypted)
-    return decrypt(body, key, iv)
+    return decrypt_segment(body, key, iv)
 
 
 @pytest.mark.asyncio
@@ -1021,6 +1032,28 @@ async def test_encrypted_segment_loses_audio_without_segment_metadata() -> None:
     assert plain is not None
     assert b"\x0f\xe1\x01" not in plain
     assert plain[188 * 3 : 188 * 4] == b"\x47\x1f\xff\x10" + b"\xff" * 184
+
+
+@pytest.mark.asyncio
+async def test_encrypted_segment_with_zero_iv_is_stripped() -> None:
+    """A zero IV makes the ciphertext start with 0x47; sync must detect it."""
+    proxy, token, _ = _proxy()
+    plain = await _audio_free_resource(proxy, token, clear_meta=False, iv=b"\x00" * 16)
+    assert plain is not None
+    assert b"\x0f\xe1\x01" not in plain
+    assert plain[188 * 3 : 188 * 4] == b"\x47\x1f\xff\x10" + b"\xff" * 184
+
+
+@pytest.mark.asyncio
+async def test_non_block_aligned_encrypted_segment_is_stripped() -> None:
+    """Five TS packets are not AES-block aligned but still lose their audio."""
+    proxy, token, _ = _proxy()
+    plain = await _audio_free_resource(proxy, token, clear_meta=False, packets=5)
+    assert plain is not None
+    assert len(plain) == 188 * 5
+    assert b"\x0f\xe1\x01" not in plain
+    assert plain[188 * 3 : 188 * 4] == b"\x47\x1f\xff\x10" + b"\xff" * 184
+    assert plain[188 * 4 :] == b"\x47\x41\x02\x10" + b"\xff" * 184
 
 
 @pytest.mark.asyncio

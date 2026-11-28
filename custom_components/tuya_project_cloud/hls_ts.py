@@ -42,6 +42,31 @@ def encrypt(data: bytes, key: bytes, iv: bytes) -> bytes | None:
     return encryptor.update(data) + encryptor.finalize()
 
 
+def decrypt_segment(data: bytes, key: bytes, iv: bytes) -> bytes | None:
+    """Decrypt complete AES blocks and leave an incomplete tail untouched.
+
+    MPEG-TS packets are 188 bytes, so a segment only has a 16-byte aligned
+    length when its packet count is divisible by four. Tuya emits other lengths
+    too; a strict `decrypt()` returned None for those segments and silently
+    skipped audio removal. Keeping the last 4, 8 or 12 ciphertext bytes as-is
+    preserves length and lets the caller rewrite all aligned packets.
+    """
+    if len(key) != 16 or len(iv) != 16 or len(data) < 16:
+        return None
+    aligned = len(data) - len(data) % 16
+    decryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
+    return decryptor.update(data[:aligned]) + data[aligned:]
+
+
+def encrypt_segment(data: bytes, key: bytes, iv: bytes) -> bytes | None:
+    """Re-encrypt aligned packets, preserving the untouched ciphertext tail."""
+    if len(key) != 16 or len(iv) != 16 or len(data) < 16:
+        return None
+    aligned = len(data) - len(data) % 16
+    encryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+    return encryptor.update(data[:aligned]) + data[aligned:]
+
+
 def _read_timestamp(data: bytes, offset: int) -> int | None:
     """Decode a 33-bit MPEG-TS PTS/DTS field."""
     if offset + 5 > len(data):
@@ -303,10 +328,17 @@ def strip_audio(data: bytes) -> bytes:
     packets = [
         bytearray(data[i : i + _PACKET_SIZE]) for i in range(0, len(data), _PACKET_SIZE)
     ]
-    if any(packet[0] != 0x47 for packet in packets):
+    # A partially decrypted segment has an aligned clear prefix and a cipher
+    # tail without sync bytes. Rewrite only the aligned prefix and keep the
+    # tail byte-for-byte so AES-CBC stays consistent on re-encryption.
+    valid = next(
+        (index for index, packet in enumerate(packets) if packet[0] != 0x47),
+        len(packets),
+    )
+    if valid == 0:
         return data
     pmt_pids: set[int] = set()
-    for packet in packets:
+    for packet in packets[:valid]:
         parsed = _packet_section(packet)
         if parsed is None:
             continue
@@ -315,7 +347,7 @@ def strip_audio(data: bytes) -> bytes:
             pmt_pids.update(_pat_program_pids(section))
     audio_pids: set[int] = set()
     rewritten: dict[int, bytes] = {}
-    for index, packet in enumerate(packets):
+    for index, packet in enumerate(packets[:valid]):
         parsed = _packet_section(packet)
         if parsed is None:
             continue
@@ -332,7 +364,9 @@ def strip_audio(data: bytes) -> bytes:
         return data
     for index, section in rewritten.items():
         _replace_packet_section(packets[index], section)
-    for index, packet in enumerate(packets):
+    for index, packet in enumerate(packets[:valid]):
         if _packet_pid(packet) in audio_pids:
             packets[index] = bytearray(_NULL_PACKET)
-    return b"".join(bytes(packet) for packet in packets)
+    return b"".join(bytes(packet) for packet in packets[:valid]) + b"".join(
+        bytes(packet) for packet in packets[valid:]
+    )

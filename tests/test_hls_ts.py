@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import zlib
 
+import pytest
+
 from custom_components.tuya_project_cloud.hls_ts import (
     _write_pcr,
     _write_timestamp,
     decrypt,
+    decrypt_segment,
     encrypt,
+    encrypt_segment,
     shift,
     strip_audio,
     timestamps,
@@ -237,3 +241,28 @@ def test_strip_audio_handles_tuya_pat_and_pmt_with_broken_crc() -> None:
     assert (zlib.crc32(section[:-4]) & 0xFFFFFFFF) == int.from_bytes(
         section[-4:], "big"
     )
+
+
+@pytest.mark.parametrize("packets", [5, 829, 840, 862])
+def test_partial_aes_blocks_roundtrip(packets: int) -> None:
+    """Segments whose packet count is not divisible by four survive a rewrite."""
+    clear = bytes(_video_packet()) * packets
+    encrypted = encrypt_segment(clear, _KEY, _IV)
+    assert encrypted is not None
+    assert len(encrypted) == len(clear)
+    assert decrypt_segment(encrypted, _KEY, _IV) == clear
+
+
+def test_strip_audio_preserves_partially_decrypted_tail() -> None:
+    """A cipher tail without sync bytes must stay byte-for-byte unchanged."""
+    head = (
+        bytes(_psi_packet(0x1000, _pmt_section(audio=True)))
+        + bytes(_video_packet())
+        + b"\x47\x41\x01\x10"
+        + b"\xff" * 184
+    )
+    tail = b"\x3a" + b"\xff" * 187
+    result = strip_audio(head + tail)
+    assert len(result) == len(head) + len(tail)
+    assert result[-188:] == tail
+    assert result[188 * 2 : 188 * 3] == b"\x47\x1f\xff\x10" + b"\xff" * 184

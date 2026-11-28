@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.11] - 2026-11-28
+
+### Deutsch
+
+- 0.4.10 entfernte Audio zwar beim Ausliefern jedes verschlüsselten Segments, blieb im PAN-Livestream aber weiterhin wirkungslos. Ursache: Ein MPEG-TS-Paket ist 188 Byte und damit nur bei einer durch vier teilbaren Paketanzahl AES-Block-aligned. Die bisherige `decrypt()`-Prüfung lehnte alle anderen Längen ab, sodass genau die betroffenen Segmente unberührt blieben. Zusätzlich konnte ein führendes `0x47` im Ciphertext ein verschlüsseltes Segment als unverschlüsselt maskieren.
+- Lösung: Der Proxy erkennt Verschlüsselung jetzt über die vollständige 188-Byte-Paketsynchronisation. `decrypt_segment()`/`encrypt_segment()` verarbeiten alle vollständigen AES-Blöcke und lassen einen unvollständigen 4-, 8- oder 12-Byte-Rest bytegleich stehen; `strip_audio()` überspringt Pakete ohne Syncbyte und behält diesen Rest unverändert. Paketanzahl, Länge und AES-Kette bleiben erhalten; der PMT-Rewrite funktioniert jetzt auch bei 829- oder 862-Paket-Segmenten. Sieben neue Regressionstests sichern partielle Blöcke, Sync-Erkennung und den Cipher-Tail. 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+### English
+
+- 0.4.10 removed audio from every served encrypted segment but still had no effect on the live pan stream. Cause: an MPEG-TS packet is 188 bytes, so a segment is only AES-block aligned when its packet count is divisible by four. The old `decrypt()` guard rejected every other length, leaving exactly those segments untouched. A leading `0x47` in the ciphertext could additionally disguise an encrypted segment as clear.
+- Fix: the proxy now detects encryption via full 188-byte packet synchronisation. `decrypt_segment()`/`encrypt_segment()` process every complete AES block and keep an incomplete 4-, 8- or 12-byte tail byte-for-byte; `strip_audio()` skips packets without a sync byte and preserves that tail. Packet count, length and the AES chain stay intact; PMT rewriting now works for 829- and 862-packet segments as well. Seven new regression tests cover partial blocks, sync detection and the cipher tail. 230 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI and long-running stream verification after installation is documented in the release notes.
+- Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
+
+---
+
 ## [0.4.10] - 2026-11-28
 
 ### Deutsch
