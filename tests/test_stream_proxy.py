@@ -940,9 +940,10 @@ async def test_resource_is_not_stored_after_unload() -> None:
 @pytest.mark.asyncio
 def _tuya_audio_segment() -> bytes:
     """Return a short TS segment with Tuya's broken-CRC PAT/PMT and audio."""
-    pat = bytes.fromhex("00b00d0001c100000001f0002ab104b2")
+    pat = bytes.fromhex("00b00d00_01c10000_0001f000_2ab104b2".replace("_", ""))
     pmt = bytes.fromhex(
-        "02b01d0001c10000e100f0001be100f0000fe101f0060a04756e6400087de877"
+        "02b01d00_01c10000_e100f000_1be100f0_"
+        "000fe101_f0060a04_756e6400_087de877".replace("_", "")
     )
 
     def psi(pid: int, section: bytes) -> bytes:
