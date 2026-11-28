@@ -815,6 +815,73 @@ async def test_encrypted_segments_get_continuous_timestamps_across_allocations()
 
 
 @pytest.mark.asyncio
+async def test_rebase_uses_visible_playlist_when_client_skips_segments() -> None:
+    """A skipped segment must not make the next generation rebase too low."""
+    proxy, token, _ = _proxy()
+    rebase_playlist = PLAYLIST.replace(
+        "IV=0x1234", "IV=0x101112131415161718191a1b1c1d1e1f"
+    )
+    first_playlist = rebase_playlist.replace("segment1.ts", "old.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    second_playlist = rebase_playlist.replace("segment1.ts", "new.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    first_segment = _encrypted_segment(31.5)
+    second_segment = _encrypted_segment(1.5)
+    polls = 0
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        nonlocal polls
+        if url == UPSTREAM:
+            polls += 1
+            return (first_playlist if polls == 1 else second_playlist).encode(), {}
+        if "key.bin" in url:
+            return bytes(range(16)), {}
+        if "old.ts" in url:
+            return first_segment, {}
+        if "new.ts" in url:
+            return second_segment, {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first_text = await proxy.playlist(token)
+        assert first_text is not None
+        old_id = _segment_paths(first_text)[0].rsplit("/", 1)[-1].removesuffix(".ts")
+        old_body = await proxy.resource(token, "segment", old_id)
+        assert old_body is not None
+        old_clear = decrypt(old_body[0], bytes(range(16)), bytes(range(16, 32)))
+        assert old_clear is not None
+        _, old_last = timestamps(old_clear)
+        assert old_last is not None
+
+        # A client may skip segments before requesting the next one. The
+        # counter then lags behind the playlist and must not be used as the
+        # rebase reference.
+        proxy._playlist_state[token].next_dts = 1000
+
+        proxy.invalidate(token)
+        second_text = await proxy.playlist(token)
+        assert second_text is not None
+        new_id = _segment_paths(second_text)[-1].rsplit("/", 1)[-1].removesuffix(".ts")
+        new_body = await proxy.resource(token, "segment", new_id)
+        assert new_body is not None
+        new_clear = decrypt(new_body[0], bytes(range(16)), bytes(range(16, 32)))
+        assert new_clear is not None
+        new_first, _ = timestamps(new_clear)
+
+    assert new_first is not None
+    assert new_first >= old_last
+    assert new_first - old_last < 90000
+
+
+@pytest.mark.asyncio
 async def test_next_dts_wraps_across_33_bits() -> None:
     """A new allocation after the PTS wrap must not reset to the old high value."""
     proxy, token, _ = _proxy()
@@ -831,7 +898,9 @@ async def test_next_dts_wraps_across_33_bits() -> None:
         state = proxy._playlist_state[token]
         state.next_dts = 1000
         state.rebased_generation = 0
-        _, cacheable = await proxy._rebase_segment(token, segment, meta)
+        _, cacheable = await proxy._rebase_segment(
+            token, segment, meta, f"{token}:segment:test"
+        )
 
     assert cacheable
     assert state.next_dts is not None
@@ -933,7 +1002,10 @@ async def test_resource_is_not_stored_after_unload() -> None:
         return None
 
     async def forget_during_rebase(
-        current_token: str, encrypted: bytes, meta: object
+        current_token: str,
+        encrypted: bytes,
+        meta: object,
+        current_cache_key: str,
     ) -> tuple[bytes, bool]:
         proxy._forget(current_token)
         return encrypted, True

@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.16] - 2026-11-28
+
+### Deutsch
+
+- 0.4.15 hielt den HLS-Token und den Worker über einen Reload hinweg am Leben, der PAN-Player verschwand aber weiterhin nach etwa 40 Sekunden. Die Live-Diagnose zeigte eine eingefrorene HA-Playlist (`MEDIA-SEQUENCE:0`, drei Segmente, keine neuen Parts), während die lokale Tuya-Playlist normal weiterlief. Im HA-Worker traten `Packet corrupt` und DTS-Rücksprünge von 3–5 s auf. Ursache: Der Proxy rebasierte neue Segmente gegen einen globalen `next_dts`-Zähler, der nur beim tatsächlichen Abruf eines Segments aktualisiert wurde. Wenn der Client Segmente übersprang oder ein Refresh sie aus dem Fenster entfernte, hinkte die Referenz hinter der sichtbaren Playlist her und das nächste Allokationssegment erhielt einen zu niedrigen DTS. HA verwirft Pakete mit nicht monotonem DTS, erzeugt kein neues fMP4-Segment, die Playlist friert ein, der 30-s-Idle-Timer setzt `access_token = None` und der Browser verliert den Player.
+- Lösung: Jedes ausgelieferte Segment merkt sich die DTS des letzten Segments aus der zum Zeitpunkt der Playlist-Erzeugung sichtbaren Fensters. Der Rebase-Offset einer neuen Allokation wird gegen diese Referenz berechnet, nicht gegen den Abrufzähler. Damit bleibt die DTS-Folge in Playlist-Reihenfolge monoton, auch wenn Segmente übersprungen oder gecacht werden. Die ferngesteuerte Audioentfernung, Token-Routen, Verschlüsselung und Entity-/Device-Identitäten bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: Ein neuer Regressionstest simuliert einen übersprungenen Segmentblocks und prüft, dass die nächste Generation nicht unter den letzten DTS der Playlist rebast. 234 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+
+### English
+
+- 0.4.15 kept the HLS token and worker alive across a reload, but the pan player still disappeared after roughly 40 seconds. Live diagnostics showed a frozen HA playlist (`MEDIA-SEQUENCE:0`, three segments, no new parts) while the local Tuya playlist kept advancing. The HA worker logged `Packet corrupt` and DTS jumps of 3–5 s backwards. Cause: the proxy rebased new segments against a global `next_dts` counter that was only updated when a segment was actually fetched. When the client skipped segments or a refresh removed them from the window, the reference lagged behind the visible playlist and the next allocation's segment received a too-low DTS. HA discards packets with non-monotonic DTS, produces no new fMP4 segment, the playlist freezes, the 30 s idle timer sets `access_token = None` and the browser loses the player.
+- Fix: every served segment now remembers the DTS of the last segment in the playlist window at the time the playlist was generated. The rebase offset of a new allocation is calculated against that reference instead of the fetch counter. DTS stays monotonic in playlist order even when segments are skipped or cached. Audio removal, token routes, encryption and entity/device identities are unchanged; the wallbox stays read-only.
+- Quality: a new regression test simulates a skipped segment block and verifies that the next generation is not rebased below the playlist's last DTS. 234 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI and long-running stream verification after installation is documented in the release notes.
+
+---
+
 ## [0.4.15] - 2026-11-28
 
 ### Deutsch

@@ -113,6 +113,13 @@ class _Segment:
     key_line: str
     duration: str
     discontinuity: bool = False
+    # DTS of the preceding segment in the advertised window. Home Assistant
+    # may skip segments before fetching the next one, so a global "next dts"
+    # counter can lag behind the playlist. Rebase against the visible window
+    # instead to keep timestamps monotonically increasing.
+    rebase_reference: int | None = None
+    first_dts: int | None = None
+    last_dts: int | None = None
 
 
 @dataclass
@@ -532,6 +539,20 @@ class TuyaStreamProxy:
             fresh[0] = (identity, replace(segment, discontinuity=True))
             state.pending_discontinuity = False
 
+        # A client may skip segments before requesting the next one. A global
+        # DTS counter would then lag behind the advertised window and the next
+        # generation would be rebased too low. Take the reference from the last
+        # segment that is still visible in the playlist instead.
+        reference = state.next_dts
+        for visible in reversed(state.segments):
+            if visible.last_dts is not None:
+                reference = visible.last_dts
+                break
+        fresh = [
+            (identity, replace(segment, rebase_reference=reference))
+            for identity, segment in fresh
+        ]
+
         if generation_changed:
             # Keep already advertised segments at their original sequences and
             # introduce only one segment of the new session per refresh.
@@ -657,7 +678,7 @@ class TuyaStreamProxy:
         return rewritten
 
     async def _rebase_segment(
-        self, token: str, encrypted: bytes, meta: _SegmentMeta
+        self, token: str, encrypted: bytes, meta: _SegmentMeta, cache_key: str
     ) -> tuple[bytes, bool]:
         """Shift a segment onto the previous timeline; report if cacheable."""
         state = self._playlist_state.get(token)
@@ -691,18 +712,36 @@ class TuyaStreamProxy:
             state = self._playlist_state.get(token)
             if state is None:
                 return encrypted, False
+            position = next(
+                (
+                    index
+                    for index, item in enumerate(state.segments)
+                    if f"{token}:segment:{item.resource_id}" == cache_key
+                ),
+                None,
+            )
+            segment = state.segments[position] if position is not None else None
+            reference = segment.rebase_reference if segment is not None else None
+            if reference is None:
+                reference = state.next_dts
             if (offset := state.offsets.get(meta.generation)) is None:
                 if meta.generation < state.rebased_generation:
                     return encrypted, False
-                offset = state.next_dts - first if state.next_dts is not None else 0
+                offset = reference - first if reference is not None else 0
                 state.offsets[meta.generation] = offset
             patched = shift(clear, offset)
             state.rebased_generation = max(meta.generation, state.rebased_generation)
-            _, patched_last = timestamps(patched)
+            patched_first, patched_last = timestamps(patched)
             if patched_last is not None:
                 advanced = (patched_last + FRAME_TICKS) % (1 << 33)
                 if state.next_dts is None or is_later(advanced, state.next_dts):
                     state.next_dts = advanced
+            if segment is not None and position is not None:
+                state.segments[position] = replace(
+                    segment,
+                    first_dts=patched_first,
+                    last_dts=patched_last,
+                )
         rewritten = encrypt(patched, key, meta.iv)
         if rewritten is None:
             return encrypted, False
@@ -747,7 +786,7 @@ class TuyaStreamProxy:
         # A real encrypted TS segment has many packets; tiny fixtures are left
         # untouched so the proxy keeps working with opaque test data.
         if kind == "segment" and meta is not None and len(body) >= 188 * 2:
-            body, cacheable = await self._rebase_segment(token, body, meta)
+            body, cacheable = await self._rebase_segment(token, body, meta, cache_key)
         # A concurrent unload or invalidation must not resurrect old state.
         if token not in self._routes or cache_key not in self._resources:
             return None
