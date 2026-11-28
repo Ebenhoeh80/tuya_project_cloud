@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.14] - 2026-11-28
+
+### Deutsch
+
+- Die Live-Diagnose aus 0.4.13 zeigte `sync=47, packet_aligned=False`: Tuya ergänzt den AES-CBC-Ciphertext um 4, 8 oder 12 Byte PKCS7-Padding, damit die Länge ein Vielfaches von 16 ist. Ein TS-Paket ist aber 188 Byte, sodass die empfangenen 155856-/162064-Byte-Segmente nicht durch 188 teilbar waren und `strip_audio()` sie vollständig ablehnte. HA's FFmpeg verwirft das Padding beim Entschlüsseln; der Proxy tat es nicht und meldete `no audio found`.
+- Lösung: Der Proxy entfernt das PKCS7-Padding nach dem Entschlüsseln, wendet die PMT-/Audio-Bereinigung auf die TS-Pakete an und hängt die unveränderten Padding-Bytes vor dem Wiederverschlüsseln wieder an. Länge, Paketanzahl und AES-Kette bleiben erhalten. Drei bestehende Regressionstests wurden um das Padding erweitert; 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+### English
+
+- Live diagnostics from 0.4.13 showed `sync=47, packet_aligned=False`: Tuya adds 4, 8 or 12 bytes of PKCS7 padding to the AES-CBC ciphertext so its length is a multiple of 16. An MPEG-TS packet is 188 bytes, so the received 155856/162064-byte segments were not divisible by 188 and `strip_audio()` rejected them entirely. HA's FFmpeg discards the padding while decrypting; the proxy did not and reported `no audio found`.
+- Fix: the proxy removes the PKCS7 padding after decryption, applies PMT/audio cleanup to the TS packets and re-appends the unchanged padding bytes before re-encryption. Length, packet count and the AES chain stay intact. Three existing regression tests now cover padding; 230 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI and long-running stream verification after installation is documented in the release notes.
+- Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
+
+---
+
 ## [0.4.13] - 2026-11-28
 
 ### Deutsch

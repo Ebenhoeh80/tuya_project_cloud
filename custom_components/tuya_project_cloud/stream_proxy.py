@@ -592,16 +592,18 @@ class TuyaStreamProxy:
         if clear is None:
             _LOGGER.debug("HLS audio cleanup: decryption failed")
             return encrypted
-        _LOGGER.debug(
-            "HLS audio cleanup: sync=%s, packet_aligned=%s",
-            clear[:1].hex(),
-            len(clear) % 188 == 0,
-        )
-        stripped = strip_audio(clear)
-        if stripped == clear:
+        # Tuya pads the ciphertext to a 16-byte boundary. MPEG-TS packets are
+        # 188 bytes, so the surplus 4, 8 or 12 bytes are PKCS7 padding that
+        # FFmpeg drops after decryption. Leaving them in place made
+        # strip_audio() reject the whole segment as misaligned.
+        padding = len(clear) % 188
+        payload = clear[:-padding] if padding else clear
+        stripped = strip_audio(payload)
+        if stripped == payload:
             _LOGGER.debug("HLS audio cleanup: no audio found")
             return encrypted
-        rewritten = encrypt_segment(stripped, key, iv)
+        padded = stripped + clear[-padding:] if padding else stripped
+        rewritten = encrypt_segment(padded, key, iv)
         if rewritten is None:
             _LOGGER.debug("HLS audio cleanup: re-encryption failed")
             return encrypted

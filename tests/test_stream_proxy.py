@@ -980,7 +980,8 @@ async def _audio_free_resource(
     clear = _tuya_audio_segment()
     if packets > 4:
         clear += b"\x47\x41\x02\x10" + b"\xff" * 184
-    encrypted = encrypt_segment(clear, key, iv)
+    padding = (16 - len(clear) % 16) % 16
+    encrypted = encrypt_segment(clear + bytes([padding]) * padding, key, iv)
     assert encrypted is not None
     playlist = PLAYLIST.replace("IV=0x1234", f"IV=0x{iv.hex()}")
 
@@ -1010,7 +1011,11 @@ async def _audio_free_resource(
         return None
     body, _headers = fetched
     assert len(body) == len(encrypted)
-    return decrypt_segment(body, key, iv)
+    decrypted = decrypt_segment(body, key, iv)
+    assert decrypted is not None
+    if padding:
+        assert decrypted[-padding:] == bytes([padding]) * padding
+    return decrypted[: len(clear)]
 
 
 @pytest.mark.asyncio
