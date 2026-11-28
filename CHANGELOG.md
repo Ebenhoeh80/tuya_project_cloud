@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.6] - 2026-11-28
+
+### Deutsch
+
+- Livebild des Türspions: Tuya liefert für Segmente und Keys unter anderem `Content-Type: video/mp2t; charset=binary`. aiohttp lehnt Parameter im `content_type`-Argument von `web.Response` ab (`ValueError: charset must not be in content_type argument`); der Proxy gab dadurch statt der Videodaten einen Fehler zurück und der More-info-Dialog blieb in der Ladeanimation. Alle Upstream-MIME-Typen werden jetzt auf den nackten Medientyp normalisiert, mit den sicheren Defaults `video/mp2t` und `application/octet-stream`.
+- Startpfad: Ein bereits fehlgeschlagener HA-Streamworker wird vor der frischen Quelle gestoppt, damit kein alter Worker mit abgelaufener URL parallel retryt. Das Stoppen wird auf zwei Sekunden begrenzt: Ein blockierter Worker darf HA's Start/Stop-Lock nicht halten und die Frontend-Anfrage `camera/stream` nicht hängen lassen. Damit bekommt der Player auch nach einem längeren Lauf wieder eine Stream-URL.
+- Qualität: Drei neue Regressionstests sichern `video/mp2t; charset=binary`, `application/octet-stream; charset=binary` und einen absichtlich hängenden Worker-Stop; 216 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only. Die UI- und Dauerstream-Prüfung nach der Installation wird in den Release Notes dokumentiert.
+
+### English
+
+- Live view of the door viewer: Tuya returns values such as `Content-Type: video/mp2t; charset=binary` for segments and keys. aiohttp rejects parameters in the `content_type` argument of `web.Response` (`ValueError: charset must not be in content_type argument`), so the proxy returned an error instead of the video data and the more-info dialog stayed at its loading spinner. All upstream MIME types are now normalised to the bare media type, with the safe defaults `video/mp2t` and `application/octet-stream`.
+- Startup path: an already failed Home Assistant stream worker is stopped before a fresh source is handed over, so an old worker cannot keep retrying an expired URL in parallel. The stop is limited to two seconds: a blocked worker must not hold HA's start/stop lock and stall the frontend's `camera/stream` request. The player therefore receives a stream URL again even after a longer run.
+- Quality: three new regression tests cover `video/mp2t; charset=binary`, `application/octet-stream; charset=binary` and a deliberately blocked worker stop; 216 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations and write paths are unchanged; the wallbox stays read-only. The UI and long-running stream verification after installation is documented in the release notes.
+
+---
+
 ## [0.4.5] - 2026-11-28
 
 ### Deutsch

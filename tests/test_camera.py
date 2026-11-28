@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -63,6 +64,7 @@ def _stream(*, available: bool = False) -> MagicMock:
     """Return a fake HA stream for renewal tests."""
     stream = MagicMock()
     stream.available = available
+    stream.stop = AsyncMock()
     return stream
 
 
@@ -86,6 +88,34 @@ async def test_camera_uses_fresh_rtsp_url() -> None:
     )
     assert DIRECT_URL not in str(camera.state_attributes)
     assert DIRECT_URL not in str(camera.extra_state_attributes)
+
+
+@pytest.mark.asyncio
+async def test_unavailable_stream_is_stopped_before_a_fresh_one_is_requested() -> None:
+    """A failed worker must not keep retrying its expired source in parallel."""
+    entry = _entry()
+    old = _stream(available=False)
+    camera = await _camera_with_stream(entry, old)
+    assert await camera.stream_source() == DIRECT_URL
+    old.stop.assert_awaited_once_with()
+    assert camera.stream is None
+
+
+@pytest.mark.asyncio
+async def test_blocked_stream_stop_cannot_stall_a_new_stream() -> None:
+    """A wedged worker must not keep the frontend's player at its spinner."""
+
+    async def never_finishes() -> None:
+        await asyncio.Event().wait()
+
+    entry = _entry()
+    old = _stream(available=False)
+    old.stop = AsyncMock(side_effect=never_finishes)
+    camera = await _camera_with_stream(entry, old)
+    with patch("custom_components.tuya_project_cloud.camera.STREAM_STOP_TIMEOUT", 0.01):
+        source = await asyncio.wait_for(camera.stream_source(), timeout=1)
+    assert source == DIRECT_URL
+    assert camera.stream is None
 
 
 @pytest.mark.asyncio

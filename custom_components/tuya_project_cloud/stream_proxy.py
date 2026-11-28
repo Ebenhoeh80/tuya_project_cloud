@@ -56,6 +56,19 @@ FRAME_TICKS = 90000 // 25
 _KEY_URI_RE = re.compile(r'(URI=")([^"]+)(")')
 _KEY_METHOD_RE = re.compile(r"(?:^|[:,])METHOD=([A-Z0-9-]+)")
 _KEY_IV_RE = re.compile(r"(?:^|,)IV=(0[xX][0-9A-Fa-f]+)")
+_MEDIA_TYPE_RE = re.compile(r"[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+")
+
+
+def _media_type(value: str | None, default: str) -> str:
+    """Return a bare MIME type; aiohttp rejects parameters in ``content_type``.
+
+    Tuya has answered segment and key requests with values such as
+    ``video/mp2t; charset=binary``. Passing that through to ``web.Response``
+    raises ``ValueError`` and the HA stream worker never receives the chunk,
+    even though the proxy fetched it successfully (0.4.6).
+    """
+    media_type = (value or "").partition(";")[0].strip().lower()
+    return media_type if _MEDIA_TYPE_RE.fullmatch(media_type) else default
 
 
 @dataclass(frozen=True)
@@ -585,7 +598,9 @@ class TuyaStreamProxy:
                 resource,
                 body=body,
                 body_created=time.monotonic(),
-                content_type=headers.get("Content-Type", resource.content_type),
+                content_type=_media_type(
+                    headers.get("Content-Type"), resource.content_type
+                ),
             )
         return body, headers
 
@@ -641,7 +656,7 @@ class TuyaSegmentView(_BaseView):
         body, headers = fetched
         return web.Response(
             body=body,
-            content_type=headers.get("Content-Type", "video/mp2t"),
+            content_type=_media_type(headers.get("Content-Type"), "video/mp2t"),
         )
 
 
@@ -663,7 +678,9 @@ class TuyaKeyView(_BaseView):
         body, headers = fetched
         return web.Response(
             body=body,
-            content_type=headers.get("Content-Type", "application/octet-stream"),
+            content_type=_media_type(
+                headers.get("Content-Type"), "application/octet-stream"
+            ),
         )
 
 

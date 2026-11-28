@@ -49,6 +49,12 @@ LOW_POWER_PAIR_CODES = frozenset({"wireless_awake", "wireless_powermode"})
 # until it works, so an expired URL has to be replaced explicitly.
 MIN_SOURCE_RENEWAL_INTERVAL = 10.0
 
+# Stopping an old HA stream joins its worker thread. A worker blocked on an
+# expired source would otherwise hold HA's start/stop lock indefinitely and
+# leave the frontend's more-info player at its loading spinner (2026-11-28).
+# Never let that cleanup block the next stream request.
+STREAM_STOP_TIMEOUT = 2.0
+
 # "sp" is the Tuya category for IP cameras; the door viewer was verified live.
 CAMERA_CATEGORIES = frozenset({"sp"})
 
@@ -237,6 +243,18 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
             return None
         fresh_start = self.stream is None or not self.stream.available
         if self.stream is not None and not self.stream.available:
+            # HA has no way to attach a new source while the old worker keeps
+            # retrying an expired URL. Ask it to stop before handing HA a new
+            # one, but never wait longer than STREAM_STOP_TIMEOUT: a blocked
+            # worker must not hold HA's stream lock and stall the UI.
+            try:
+                async with asyncio.timeout(STREAM_STOP_TIMEOUT):
+                    await self.stream.stop()
+            except TimeoutError:
+                _LOGGER.debug(
+                    "Timed out stopping an unavailable stream for camera %s",
+                    redact_identifier(self._device_id),
+                )
             self.stream = None
         if self._uses_proxy_for_stream():
             assert self._proxy_token is not None

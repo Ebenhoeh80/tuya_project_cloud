@@ -329,6 +329,52 @@ async def test_views_serve_rewritten_playlist_segments_and_keys() -> None:
     assert "upstream.invalid" not in playlist
 
 
+@pytest.mark.asyncio
+async def test_views_strip_charset_from_upstream_content_types() -> None:
+    """Parameterised upstream MIME types must not break aiohttp responses."""
+    proxy, token, _ = _proxy()
+    session = MagicMock()
+    session.get = MagicMock(
+        side_effect=[
+            _response(PLAYLIST.encode()),
+            _response(
+                b"segment-bytes",
+                headers={"Content-Type": "video/mp2t; charset=binary"},
+            ),
+            _response(
+                b"key-bytes",
+                headers={"Content-Type": "application/octet-stream; charset=binary"},
+            ),
+        ]
+    )
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+            return_value=session,
+        ),
+    ):
+        playlist_response = await TuyaPlaylistView(proxy).get(MagicMock(), token)
+        playlist = playlist_response.text
+        segment_path = next(
+            line for line in playlist.splitlines() if line and not line.startswith("#")
+        )
+        key_path = re.search(r'URI="([^"]+)"', playlist).group(1)
+        segment_response = await TuyaSegmentView(proxy).get(
+            MagicMock(), token, segment_path.rsplit("/", 1)[-1]
+        )
+        key_response = await TuyaKeyView(proxy).get(
+            MagicMock(), token, key_path.rsplit("/", 1)[-1]
+        )
+    assert segment_response.status == 200 and segment_response.body == b"segment-bytes"
+    assert segment_response.content_type == "video/mp2t"
+    assert key_response.status == 200 and key_response.body == b"key-bytes"
+    assert key_response.content_type == "application/octet-stream"
+
+
 def test_registration_is_idempotent_and_needs_no_user_token() -> None:
     """Proxy views are registered once and are reachable by HA's stream worker."""
     hass = MagicMock()
