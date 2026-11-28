@@ -737,7 +737,32 @@ class TuyaStreamProxy:
             if (offset := state.offsets.get(meta.generation)) is None:
                 if meta.generation < state.rebased_generation:
                     return encrypted, False
-                offset = reference - first if reference is not None else 0
+                # The reference derived from the playlist can be behind the
+                # highest DTS already handed to the client: Home Assistant
+                # skips segments, so the segment at the previous playlist
+                # position may never have been fetched and measured. Since one
+                # offset is reused for the whole allocation, a single too-low
+                # reference makes every following segment regress. Never place
+                # a new generation below the global served maximum.
+                target = reference
+                if state.next_dts is not None:
+                    floor = (state.next_dts + FRAME_TICKS) % (1 << 33)
+                    if target is None or not is_later(target, floor):
+                        target = floor
+                offset = (
+                    (target - first) % (1 << 33)
+                    if target is not None and not is_later(first, target)
+                    else 0
+                )
+                _LOGGER.debug(
+                    "HLS rebase: gen=%s position=%s reference=%s first=%s target=%s offset=%s",
+                    meta.generation,
+                    position,
+                    reference,
+                    first,
+                    target,
+                    offset,
+                )
                 state.offsets[meta.generation] = offset
             patched = shift(clear, offset)
             state.rebased_generation = max(meta.generation, state.rebased_generation)

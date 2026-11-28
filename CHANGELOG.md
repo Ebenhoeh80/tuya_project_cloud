@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.18] - 2026-11-28
+
+### Deutsch
+
+- Die Messung der live ausgelieferten Segmente zeigte, dass 0.4.17 die DTS-Rücksprünge nicht beseitigt: An jeder Allokationsgrenze startete das erste Segment der neuen Generation 1,5–7,5 s zu tief, alle folgenden liefen dann von diesem zu tiefen Wert weiter. Ursache: Der Offset wird pro Generation nur einmal aus der Playlist-Referenz des ersten Segments berechnet. Diese Referenz kann hinter dem global bereits an HA ausgelieferten Maximal-DTS zurückbleiben, weil HA Segmente überspringt und deren `last_dts` daher nie gemessen wird.
+- Lösung: Bevor ein neuer generationsweiser Offset berechnet wird, wird die Referenz gegen `state.next_dts` (höchster tatsächlich ausgelieferter DTS plus ein Frame) abgesichert. Liegt die Playlist-Referenz dahinter, gewinnt das globale Maximum; liegt die Roh-DTS des Segments bereits darüber, bleibt der Offset null. Ein neuer DEBUG-Eintrag dokumentiert Generation, Position, Referenz, Roh-DTS, Ziel und Offset – ausschließlich Zahlen, ohne URLs oder Tokens.
+- Qualität: Neuer Regressionstest `test_rebase_never_drops_below_served_maximum` für eine hinter dem Maximum liegende Referenz. 236 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Stream- und Soak-Prüfung folgen nach Installation in den Release Notes.
+
+### English
+
+- Measuring the live served segments showed that 0.4.17 did not remove the DTS regressions: at every allocation boundary the first segment of the new generation started 1.5–7.5 s too low and all following segments continued from that value. Cause: the offset is computed once per generation from the playlist reference of the first segment. That reference can trail the global maximum DTS already delivered to HA because HA skips segments, so their `last_dts` is never measured.
+- Fix: before computing a new per-generation offset, the reference is clamped against `state.next_dts` (highest actually served DTS plus one frame). A lagging playlist reference is replaced by that global maximum; a segment whose raw DTS is already ahead keeps an offset of zero. A new DEBUG record reports generation, position, reference, raw DTS, target and offset — numbers only, no URLs or tokens.
+- Quality: new regression test `test_rebase_never_drops_below_served_maximum` covers a reference behind the maximum. 236 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, stream and soak verification follow after installation in the release notes.
+
+---
+
 ## [0.4.17] - 2026-11-28
 
 ### Deutsch
