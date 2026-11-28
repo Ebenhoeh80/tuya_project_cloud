@@ -1091,6 +1091,69 @@ async def test_rebase_retries_pcr_only_segment_before_setting_offset() -> None:
 
 
 @pytest.mark.asyncio
+async def test_rebase_uses_per_segment_delta_for_mixed_raw_bases() -> None:
+    """Segments of one allocation may start at raw 137520 or raw zero."""
+    proxy, token, _ = _proxy()
+    rebase_playlist = PLAYLIST.replace(
+        "IV=0x1234", "IV=0x101112131415161718191a1b1c1d1e1f"
+    )
+    key = bytes(range(16))
+    iv = bytes(range(16, 32))
+    floor = 5_000_000
+
+    def encrypted(raw_first: int) -> bytes:
+        clear = b"".join(
+            _ts_packet(raw_first + index * 3600, raw_first + index * 3600)
+            for index in range(4)
+        )
+        result = encrypt(clear, key, iv)
+        assert result is not None
+        return result
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        if url == UPSTREAM:
+            return rebase_playlist.encode(), {}
+        if "key.bin" in url:
+            return key, {}
+        if "segment1.ts" in url:
+            return encrypted(137520), {}
+        if "segment2.ts" in url:
+            return encrypted(0), {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        text = await proxy.playlist(token)
+        assert text is not None
+        proxy._playlist_state[token].next_dts = floor
+        paths = _segment_paths(text)
+
+        first_body = await proxy.resource(
+            token, "segment", paths[0].rsplit("/", 1)[-1].removesuffix(".ts")
+        )
+        second_body = await proxy.resource(
+            token, "segment", paths[-1].rsplit("/", 1)[-1].removesuffix(".ts")
+        )
+
+    assert first_body is not None and second_body is not None
+    first_clear = decrypt_segment(first_body[0], key, iv)
+    second_clear = decrypt_segment(second_body[0], key, iv)
+    assert first_clear is not None and second_clear is not None
+    first_first, first_last = timestamps(first_clear)
+    second_first, second_last = timestamps(second_clear)
+    assert first_first is not None and first_last is not None
+    assert second_first is not None and second_last is not None
+    assert first_first >= floor
+    assert second_first > first_last
+    assert second_last > second_first
+
+
+@pytest.mark.asyncio
 async def test_rebase_reference_advances_over_unfetched_segments() -> None:
     """A never-fetched segment must still advance the playlist reference."""
     proxy, token, _ = _proxy()

@@ -1,5 +1,23 @@
 # Changelog / Änderungen
 
+## [0.4.21] - 2026-11-28
+
+### Deutsch
+
+- Die Live-Prüfung von 0.4.20 bestätigte die gemischten DTS-Basen, zeigte aber die nächste Ebene: Der Offset blieb pro Allokation gecacht. Das erste Segment einer Generation startete korrekt bei `target` (`9755427`), ein späteres Segment derselben Generation mit rohem DTS `0` jedoch beim Offset selbst (`9617907`) – ein Rücksprung von 1,07 s. Der PAN-Player erreichte weiterhin nur `readyState=2` und danach `hls:false`.
+- Lösung: Der Rebase-Offset wird nicht mehr pro Generation gecacht, sondern **pro Segment** aus dessen eigenem rohen DTS und einem monotonen Ziel berechnet. Das Ziel ist das Maximum aus Playlist-Referenz, im Fenster gemessenen DTS und globalem Zähler plus ein Frame. Der generationsweise Offset-Cache und das Überspringen älterer Generationen entfallen; zwischengespeicherte Segment-Bodies bleiben deterministisch.
+- Risiko: Durch die erneute Zielberechnung je Segment können kleine Vorwärtslücken entstehen; die sind für HA harmlos, Rücksprünge werden ausgeschlossen. Die zusätzliche Berechnung pro Segment ist vernachlässigbar. Token-Routen, Verschlüsselung, Audioentfernung, Entity-/Unique-IDs und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: Neuer Regressionstest `test_rebase_uses_per_segment_delta_for_mixed_raw_bases` für rohe DTS-Basen `137520` und `0` in derselben Generation. 240 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+
+### English
+
+- Live verification of 0.4.20 confirmed the mixed DTS bases but exposed the next layer: the offset stayed cached per allocation. The first segment of a generation correctly started at `target` (`9755427`), while a later segment of the same generation with raw DTS `0` started at the offset itself (`9617907`) – a 1.07 s regression. The pan player still only reached `readyState=2` and then `hls:false`.
+- Fix: the rebase offset is no longer cached per generation; it is computed **per segment** from that segment's own raw DTS and a monotonic target. The target is the maximum of the playlist reference, DTS measured in the window and the global counter, plus one frame. The per-generation offset cache and the skip for older generations are removed; cached segment bodies stay deterministic.
+- Risk: recomputing the target per segment can create small forward gaps; those are harmless for HA while backwards jumps are excluded. The extra calculation per segment is negligible. Token routes, encryption, audio removal, entity/unique IDs and automations are unchanged; the wallbox stays read-only.
+- Quality: new regression test `test_rebase_uses_per_segment_delta_for_mixed_raw_bases` for raw DTS bases `137520` and `0` in the same generation. 240 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, stream and soak results are documented in the release notes after installation.
+
+---
+
 ## [0.4.20] - 2026-11-28
 
 ### Deutsch
@@ -14,7 +32,8 @@
 - Live forensics after 0.4.19 identified the real trigger of the DTS regressions: the offset of a new allocation was derived from the **first requested segment**. Tuya often serves that fragment with PCR but before any video PES exists (`first=137520`), while the completed video segments of the same allocation start at raw DTS `0`. The cached offset therefore shifted the finished segment exactly `137520` ticks too low; HA measured two regressions per 90 s and the pan player never became stable.
 - Fix: `pes_timestamps()` separates real PES DTS values from the PCR fallback. The rebase offset is now calculated only from the first video DTS; PCR-only fragments are refetched up to six times at 0.4 s intervals and are never cached. Verification of the patched segment still uses `timestamps()` so the delivered timeline remains monotonic. Token routes, encryption, audio removal, entity/unique IDs and automations are unchanged; the wallbox stays read-only.
 - Risk: an incomplete segment delays the response by at most 2.4 s; if it still has no video PES after all attempts it stays unpatched and uncached. That is preferable to a permanently wrong offset for the whole allocation.
-- Quality: new regression tests `test_pes_timestamps_ignores_pcr_only_fragments` and `test_rebase_retries_pcr_only_segment_before_setting_offset`. 239 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, stream and soak results are documented in the release notes after installation.
+- Quality: new regression tests `test_pes_timestamps_ignores_pcr_only_fragments` and `test_rebase_retries_pcr_only_segment_before_setting_offset`. 239 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
+- Live-Ergebnis / Live result: ❌ Der Offset blieb generationsweise gecacht; Segment 50 startete bei `9755427`, Segment 53 derselben Allokation bei `9617907` (Rücksprung 1,07 s). PAN-Player: `readyState=2`, `currentTime≈6 s`, danach `hls:false`. Forensik führte zu 0.4.21.
 
 ---
 

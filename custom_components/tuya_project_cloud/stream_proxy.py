@@ -142,7 +142,6 @@ class _PlaylistState:
     pending_discontinuity: bool = False
     next_dts: int | None = None
     rebased_generation: int = 0
-    offsets: dict[int, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -700,12 +699,6 @@ class TuyaStreamProxy:
         state = self._playlist_state.get(token)
         if state is None:
             return encrypted, False, True
-        if (
-            meta.generation < state.rebased_generation
-            and meta.generation not in state.offsets
-        ):
-            _LOGGER.debug("Skipping HLS timestamp rebase for an older generation")
-            return encrypted, False, True
         key_resource = await self._fetch(meta.key_url)
         if key_resource is None:
             _LOGGER.debug("Cannot fetch HLS key for timestamp rebasing")
@@ -751,47 +744,43 @@ class TuyaStreamProxy:
                     reference = (previous.last_dts + FRAME_TICKS) % (1 << 33)
             if reference is None:
                 reference = state.next_dts
-            if (offset := state.offsets.get(meta.generation)) is None:
-                if meta.generation < state.rebased_generation:
-                    return encrypted, False, True
-                # The reference derived from the playlist can be behind DTS
-                # values already served from other positions of the window:
-                # Home Assistant skips segments, so the advertised predecessor
-                # may never be fetched and measured. Since one offset is reused
-                # for the whole allocation, a single too-low reference makes
-                # every following segment regress. Take the highest DTS seen
-                # anywhere in the live window or from the global counter.
-                highest = state.next_dts
-                for item in state.segments:
-                    for value in (item.first_dts, item.last_dts):
-                        if value is not None and (
-                            highest is None or is_later(value, highest)
-                        ):
-                            highest = value
-                if reference is not None and (
-                    highest is None or is_later(reference, highest)
-                ):
-                    highest = reference
-                target = (
-                    (highest + FRAME_TICKS) % (1 << 33) if highest is not None else None
-                )
-                offset = (
-                    (target - first) % (1 << 33)
-                    if target is not None and not is_later(first, target)
-                    else 0
-                )
-                _LOGGER.debug(
-                    "HLS rebase: gen=%s position=%s reference=%s next_dts=%s highest=%s first=%s target=%s offset=%s",
-                    meta.generation,
-                    position,
-                    reference,
-                    state.next_dts,
-                    highest,
-                    first,
-                    target,
-                    offset,
-                )
-                state.offsets[meta.generation] = offset
+            # Tuya can serve segments of one allocation with different raw DTS
+            # bases (for example 137520 and 0). A single cached offset would
+            # therefore shift the second segment 137520 ticks below the first.
+            # Compute the shift per segment against a monotonic target instead.
+            # The reference from playlist order can trail DTS already served
+            # from other window positions, so clamp against the highest DTS
+            # measured anywhere in the window or from the global counter.
+            highest = state.next_dts
+            for item in state.segments:
+                for value in (item.first_dts, item.last_dts):
+                    if value is not None and (
+                        highest is None or is_later(value, highest)
+                    ):
+                        highest = value
+            if reference is not None and (
+                highest is None or is_later(reference, highest)
+            ):
+                highest = reference
+            target = (
+                (highest + FRAME_TICKS) % (1 << 33) if highest is not None else None
+            )
+            offset = (
+                (target - first) % (1 << 33)
+                if target is not None and not is_later(first, target)
+                else 0
+            )
+            _LOGGER.debug(
+                "HLS rebase: gen=%s position=%s reference=%s next_dts=%s highest=%s first=%s target=%s offset=%s",
+                meta.generation,
+                position,
+                reference,
+                state.next_dts,
+                highest,
+                first,
+                target,
+                offset,
+            )
             patched = shift(clear, offset)
             state.rebased_generation = max(meta.generation, state.rebased_generation)
             patched_first, patched_last = timestamps(patched)
