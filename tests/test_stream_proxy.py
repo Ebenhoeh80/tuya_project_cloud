@@ -877,8 +877,56 @@ async def test_rebase_uses_visible_playlist_when_client_skips_segments() -> None
         new_first, _ = timestamps(new_clear)
 
     assert new_first is not None
-    assert new_first >= old_last
+    assert new_first > old_last
     assert new_first - old_last < 90000
+
+
+@pytest.mark.asyncio
+async def test_rebase_reference_advances_over_unfetched_segments() -> None:
+    """A never-fetched segment must still advance the playlist reference."""
+    proxy, token, _ = _proxy()
+    rebase_playlist = PLAYLIST.replace(
+        "IV=0x1234", "IV=0x101112131415161718191a1b1c1d1e1f"
+    )
+    first_playlist = rebase_playlist.replace("segment1.ts", "old.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    second_playlist = rebase_playlist.replace("segment1.ts", "a.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", "b.ts?token=SEGTOKENB"
+    )
+    polls = 0
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        nonlocal polls
+        if url == UPSTREAM:
+            polls += 1
+            return (first_playlist if polls == 1 else second_playlist).encode(), {}
+        if "key.bin" in url:
+            return bytes(range(16)), {}
+        if "old.ts" in url:
+            return _encrypted_segment(31.5), {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first_text = await proxy.playlist(token)
+        assert first_text is not None
+        old_id = _segment_paths(first_text)[0].rsplit("/", 1)[-1].removesuffix(".ts")
+        assert await proxy.resource(token, "segment", old_id) is not None
+        proxy.invalidate(token)
+        assert await proxy.playlist(token) is not None
+        state = proxy._playlist_state[token]
+
+    references = [item.rebase_reference for item in state.segments]
+    assert all(value is not None for value in references)
+    values = [value for value in references if value is not None]
+    assert values == sorted(values)
+    assert values[-1] > values[0]
 
 
 @pytest.mark.asyncio

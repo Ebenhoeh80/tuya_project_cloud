@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.17] - 2026-11-28
+
+### Deutsch
+
+- Die Live-Prüfung von 0.4.16 zeigte, dass der Ansatz nicht greift: Die Proxy-Playlist lief zwar sauber (`MEDIA-SEQUENCE` 7 → 36), aber die DTS-Messung über 90 s fand weiterhin drei Rücksprünge an den Diskontinuitätsgrenzen (dseq 4→5, 5→6, 6→7), und der PAN-Player wechselte nach ~40 s von HLS zu WebRTC ohne Video. Ursache: Der 0.4.16-Referenzwert wurde beim Erzeugen der Playlist aus Segmenten gelesen, die der Client noch nie abgerufen hatte. Ihr `last_dts` war `None`, sodass die Referenz von einem älteren, bereits abgerufenen Segment stammte und hinter der sichtbaren Playlist zurückblieb.
+- Lösung: Jedes Segment trägt jetzt eine Referenz aus der **Playlist-Reihenfolge**: gemessener letzter DTS des vorherigen Segments plus ein Frame, andernfalls die aus `#EXTINF` vorhergesagte DTS-Position. Beim Rebase wird zusätzlich der gemessene DTS des direkt vorangehenden Segments bevorzugt. Damit ist die Referenz unabhängig davon, ob der Client Segmente überspringt, cacht oder nie abruft; produzierte Lücken sind harmlos, Rücksprünge ausgeschlossen. Token-Routen, Verschlüsselung, Audioentfernung und Entity-/Device-Identitäten bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: Zwei Regressionstests decken den übersprungenen Segmentblock und ein nie abgerufenes Segment ab. 235 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI- und Dauerstream-Prüfung nach Installation werden in den Release Notes dokumentiert.
+
+### English
+
+- Live verification of 0.4.16 showed the approach did not work: the proxy playlist advanced cleanly (`MEDIA-SEQUENCE` 7 → 36), but a 90 s DTS measurement still found three backwards jumps at discontinuity boundaries (dseq 4→5, 5→6, 6→7) and the pan player switched from HLS to WebRTC without video after ~40 s. Cause: the 0.4.16 reference was read at playlist generation time from segments the client had never fetched. Their `last_dts` was `None`, so the reference came from an older, already fetched segment and lagged behind the visible playlist.
+- Fix: every segment now carries a reference derived from **playlist order**: the previous segment's measured last DTS plus one frame, otherwise the position predicted from `#EXTINF`. During rebase the measured DTS of the immediately preceding segment takes precedence. The reference is therefore independent of whether the client skips, caches or never fetches segments; small gaps are harmless while backwards jumps are excluded. Token routes, encryption, audio removal and entity/device identities are unchanged; the wallbox stays read-only.
+- Quality: two regression tests cover the skipped segment block and a never-fetched segment. 235 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI and long-running stream verification after installation is documented in the release notes.
+
+---
+
 ## [0.4.16] - 2026-11-28
 
 ### Deutsch

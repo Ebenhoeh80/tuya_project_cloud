@@ -539,20 +539,6 @@ class TuyaStreamProxy:
             fresh[0] = (identity, replace(segment, discontinuity=True))
             state.pending_discontinuity = False
 
-        # A client may skip segments before requesting the next one. A global
-        # DTS counter would then lag behind the advertised window and the next
-        # generation would be rebased too low. Take the reference from the last
-        # segment that is still visible in the playlist instead.
-        reference = state.next_dts
-        for visible in reversed(state.segments):
-            if visible.last_dts is not None:
-                reference = visible.last_dts
-                break
-        fresh = [
-            (identity, replace(segment, rebase_reference=reference))
-            for identity, segment in fresh
-        ]
-
         if generation_changed:
             # Keep already advertised segments at their original sequences and
             # introduce only one segment of the new session per refresh.
@@ -575,6 +561,26 @@ class TuyaStreamProxy:
             state.sequence += dropped
             state.segments = combined[dropped:]
             state.known.update(identity for identity, _ in fresh)
+
+        # A client may skip segments before requesting the next one, so the
+        # fetch counter can lag behind the advertised window. Derive each
+        # segment's rebase reference from the previous playlist position:
+        # measured DTS where available, advertised duration otherwise. The
+        # extra frame avoids an exact lower bound at a generation boundary;
+        # a small gap is harmless while a backwards jump is not.
+        running = state.next_dts
+        predicted: list[_Segment] = []
+        for item in state.segments:
+            predicted.append(replace(item, rebase_reference=running))
+            if item.last_dts is not None:
+                running = (item.last_dts + FRAME_TICKS) % (1 << 33)
+            elif running is not None:
+                try:
+                    ticks = round(float(item.duration) * 90000)
+                except ValueError:
+                    ticks = 0
+                running = (running + ticks + FRAME_TICKS) % (1 << 33)
+        state.segments = predicted
 
         state.target_duration = target_duration
         state.generation = allocation.generation
@@ -722,6 +728,10 @@ class TuyaStreamProxy:
             )
             segment = state.segments[position] if position is not None else None
             reference = segment.rebase_reference if segment is not None else None
+            if position is not None and position > 0:
+                previous = state.segments[position - 1]
+                if previous.last_dts is not None:
+                    reference = (previous.last_dts + FRAME_TICKS) % (1 << 33)
             if reference is None:
                 reference = state.next_dts
             if (offset := state.offsets.get(meta.generation)) is None:
