@@ -587,14 +587,17 @@ class TuyaStreamProxy:
                 return encrypted
         clear = decrypt_segment(encrypted, key, iv)
         if clear is None:
+            _LOGGER.debug("HLS audio cleanup: decryption failed")
             return encrypted
         stripped = strip_audio(clear)
         if stripped == clear:
+            _LOGGER.debug("HLS audio cleanup: no audio found")
             return encrypted
         rewritten = encrypt_segment(stripped, key, iv)
         if rewritten is None:
+            _LOGGER.debug("HLS audio cleanup: re-encryption failed")
             return encrypted
-        _LOGGER.debug("Removed audio from an HLS segment")
+        _LOGGER.debug("HLS audio cleanup: audio removed")
         return rewritten
 
     async def _rebase_segment(
@@ -608,6 +611,7 @@ class TuyaStreamProxy:
             meta.generation < state.rebased_generation
             and meta.generation not in state.offsets
         ):
+            _LOGGER.debug("Skipping HLS timestamp rebase for an older generation")
             return encrypted, False
         key_resource = await self._fetch(meta.key_url)
         if key_resource is None:
@@ -669,6 +673,13 @@ class TuyaStreamProxy:
         body, headers = fetched
         cacheable = True
         meta = self._segment_meta.get(cache_key) if kind == "segment" else None
+        if kind == "segment":
+            _LOGGER.debug(
+                "HLS segment received: %d bytes, ts_sync=%s, meta=%s",
+                len(body),
+                _is_mpeg_ts(body),
+                meta is not None,
+            )
         if kind == "segment" and len(body) >= 188 * 2:
             if _is_mpeg_ts(body):
                 # Clear segments have no rebase pass; still remove broken audio.

@@ -1,5 +1,19 @@
 # Changelog / Änderungen
 
+## [0.4.12] - 2026-11-28
+
+### Deutsch
+
+- Die partielle AES-Behandlung aus 0.4.11 ist lokal nachgewiesen, greift im Live-PAN-Stream aber weiterhin nicht. Zur Eingrenzung ergänzt der Proxy maskierte `DEBUG`-Meldungen: empfangene Segmentlänge, TS-Synchronisation, Metadatenverfügbarkeit, jeder Abbruchpunkt der Audioentfernung und das Überspringen des Timestamp-Rebase. Es gibt keine Verhaltensänderung und keine neuen Geheimnis- oder Log-Risiken; die Meldungen erscheinen nur bei aktiviertem Debug-Log-Level.
+- 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+### English
+
+- The partial AES handling from 0.4.11 is proven locally but still has no effect on the live pan stream. To narrow this down, the proxy adds masked `DEBUG` messages: received segment length, TS synchronisation, metadata availability, every exit point of audio removal and skipped timestamp rebasing. There is no behaviour change and no new secret or logging risk; messages only appear with debug logging enabled.
+- 230 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
+
+---
+
 ## [0.4.11] - 2026-11-28
 
 ### Deutsch
