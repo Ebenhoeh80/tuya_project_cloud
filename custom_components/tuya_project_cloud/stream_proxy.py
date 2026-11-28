@@ -43,6 +43,13 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 PLAYLIST_PATH = f"/api/{DOMAIN}/stream"
+
+
+def _token_hash(token: str) -> str:
+    """Return a short non-reversible proxy-token label for debug logs."""
+    return hashlib.sha256(token.encode()).hexdigest()[:8]
+
+
 # Tuya's signed HLS session stopped producing new segments after roughly
 # 40 s in live probes, so renew before that even if the URL still responds.
 ALLOCATION_TTL = 30.0
@@ -164,6 +171,10 @@ class TuyaStreamProxy:
         """Initialize the proxy."""
         self.hass = hass
         self._routes: dict[str, tuple[str, TuyaProjectCloudCoordinator]] = {}
+        # A worker can outlive a config-entry reload. Keep one opaque token per
+        # device for the lifetime of the proxy so its old URL becomes valid
+        # again as soon as the reloaded entity registers with fresh credentials.
+        self._device_tokens: dict[str, str] = {}
         self._allocations: dict[str, _Allocation] = {}
         self._resources: dict[str, _Resource] = {}
         self._locks: dict[str, asyncio.Lock] = {}
@@ -175,10 +186,33 @@ class TuyaStreamProxy:
         self._base_url: str | None = None
 
     def register(self, device_id: str, coordinator: TuyaProjectCloudCoordinator) -> str:
-        """Register a camera and return its opaque proxy token."""
-        token = secrets.token_urlsafe(18)
+        """Register a camera and return its stable opaque proxy token."""
+        token = self._device_tokens.get(device_id)
+        if token is None:
+            token = secrets.token_urlsafe(18)
+            self._device_tokens[device_id] = token
         self._routes[token] = (device_id, coordinator)
         return token
+
+    def restore(
+        self,
+        token: str,
+        device_id: str,
+        coordinator: TuyaProjectCloudCoordinator,
+    ) -> None:
+        """Re-register a token that a reload retired but a stream still uses."""
+        current = self._routes.get(token)
+        if current is None:
+            _LOGGER.debug(
+                "Restoring HLS route %s after a config-entry reload",
+                _token_hash(token),
+            )
+            self._routes[token] = (device_id, coordinator)
+        elif current[0] != device_id:
+            _LOGGER.debug(
+                "Repairing HLS route %s with a different camera", _token_hash(token)
+            )
+            self._routes[token] = (device_id, coordinator)
 
     def _forget(self, token: str) -> None:
         """Remove every piece of state belonging to one proxy token."""
@@ -355,21 +389,33 @@ class TuyaStreamProxy:
 
     async def playlist(self, token: str) -> str | None:
         """Return a local playlist with all signed upstream URLs hidden."""
+        label = _token_hash(token)
         if token not in self._routes:
+            _LOGGER.debug("HLS playlist requested for retired route %s", label)
             return None
         state = self._playlist_state.setdefault(token, _PlaylistState())
         allocation = await self._allocation(token)
         if allocation is None:
+            _LOGGER.debug(
+                "HLS playlist has no allocation %s (failure_cooldown=%s)",
+                label,
+                token in self._failures,
+            )
             return None
         fetched = await self._fetch(allocation.url)
         forced = False
         if fetched is None:
+            _LOGGER.debug("HLS playlist upstream fetch failed for route %s", label)
             forced = True
             allocation = await self._allocation(token, force=True)
             if allocation is None:
+                _LOGGER.debug(
+                    "HLS playlist forced allocation failed for route %s", label
+                )
                 return None
             fetched = await self._fetch(allocation.url)
         if fetched is None:
+            _LOGGER.debug("HLS playlist forced fetch failed for route %s", label)
             return None
         # A reachable but frozen playlist has no new segments. Renew before
         # FFmpeg consumes the remaining window and declares the stream ended.

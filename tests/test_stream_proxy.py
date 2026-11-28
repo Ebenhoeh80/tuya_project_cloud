@@ -428,6 +428,20 @@ async def test_unregister_coordinator_forgets_all_cameras() -> None:
 
 
 @pytest.mark.asyncio
+async def test_register_reuses_token_after_reload() -> None:
+    """A reloaded entity must revive the URL an old worker still holds."""
+    proxy, token, _ = _proxy()
+    old_coordinator = proxy._routes[token][1]
+    proxy.unregister_coordinator(old_coordinator)
+
+    new_coordinator = MagicMock()
+    new_coordinator.client.async_allocate_stream = AsyncMock(return_value=UPSTREAM)
+
+    assert proxy.register("cam1", new_coordinator) == token
+    assert proxy._routes[token] == ("cam1", new_coordinator)
+
+
+@pytest.mark.asyncio
 async def test_proxy_never_logs_upstream_urls_or_keys(caplog) -> None:
     """Debug logging does not leak signed URLs or AES key values."""
     proxy, token, _ = _proxy()
@@ -450,6 +464,7 @@ async def test_proxy_never_logs_upstream_urls_or_keys(caplog) -> None:
     assert "upstream.invalid" not in caplog.text
     assert "KEYTOKEN" not in caplog.text
     assert "SEGTOKEN" not in caplog.text
+    assert token not in caplog.text
 
 
 @pytest.mark.asyncio

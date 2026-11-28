@@ -8,9 +8,11 @@ import time
 from typing import TYPE_CHECKING
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
+from homeassistant.components.camera.const import DATA_CAMERA_PREFS
 from homeassistant.components.stream import Stream
 from homeassistant.const import MATCH_ALL
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -111,6 +113,33 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
         self._renewal_lock: asyncio.Lock | None = None
         self._last_renewal: float | None = None
 
+    async def async_added_to_hass(self) -> None:
+        """Keep HA from joining a wedged worker when the player goes idle.
+
+        HA removes an idle HLS provider with `Stream.stop()`, which joins the
+        decode thread without a timeout. A worker blocked on the upstream
+        playlist holds HA's stream lock forever, so the next `camera/stream`
+        call hangs and the frontend never receives a URL (reproduced on
+        2026-11-28). With `preload_stream` enabled HA keeps the provider and
+        never calls that blocking stop path.
+        """
+        await super().async_added_to_hass()
+        self.hass.async_create_task(self._async_enable_stream_preload())
+
+    async def _async_enable_stream_preload(self) -> None:
+        """Set HA's own preload preference for this camera."""
+        prefs = self.hass.data.get(DATA_CAMERA_PREFS)
+        if prefs is None:
+            return
+        try:
+            await prefs.async_update(self.entity_id, preload_stream=True)
+        except (HomeAssistantError, KeyError, TypeError, ValueError) as err:
+            _LOGGER.debug(
+                "Cannot enable stream preload for camera %s (%s)",
+                redact_identifier(self._device_id),
+                type(err).__name__,
+            )
+
     @property
     def _tuya_device(self) -> TuyaDevice | None:
         """Return the current device data."""
@@ -135,6 +164,17 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
 
     async def async_create_stream(self) -> Stream | None:
         """Create a stream and observe its availability for URL renewal."""
+        if self.stream is None:
+            _LOGGER.debug(
+                "Creating HLS-backed stream for camera %s",
+                redact_identifier(self._device_id),
+            )
+        else:
+            _LOGGER.debug(
+                "Reusing HLS-backed stream for camera %s (available=%s)",
+                redact_identifier(self._device_id),
+                self.stream.available,
+            )
         stream = await super().async_create_stream()
         if stream is not None:
             # HA uses this callback for state updates; keep that behaviour and
@@ -231,6 +271,9 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
                 # allocation makes the next playlist request allocate fresh.
                 assert self._proxy_token is not None
                 assert self._proxy is not None
+                self._proxy.restore(
+                    self._proxy_token, self._device_id, self.coordinator
+                )
                 self._proxy.invalidate(self._proxy_token)
                 source = self._proxy.source_url(self._proxy_token)
             else:
@@ -265,6 +308,10 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
         if self._uses_proxy_for_stream():
             assert self._proxy_token is not None
             assert self._proxy is not None
+            # A config-entry reload can retire the proxy route while a stream
+            # still holds its old URL. Restore it so the worker never sees a
+            # 404 for a token it was already given.
+            self._proxy.restore(self._proxy_token, self._device_id, self.coordinator)
             # A new stream (or a recovered worker) gets a fresh upstream
             # allocation behind the same local URL. Additional clients during
             # healthy playback reuse it, avoiding go2rtc registry churn.

@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 from homeassistant.components.camera import CameraEntityFeature
+from homeassistant.components.camera.const import DATA_CAMERA_PREFS
 
 from custom_components.tuya_project_cloud.api import TuyaApiError, TuyaDevice
 from custom_components.tuya_project_cloud.camera import (
@@ -73,6 +74,41 @@ async def _camera_with_stream(entry: MagicMock, stream: MagicMock) -> MagicMock:
     camera = await _setup_camera(entry)
     camera.stream = stream
     return camera
+
+
+@pytest.mark.asyncio
+async def test_camera_enables_stream_preload_when_added() -> None:
+    """HA must not join a wedged worker when the player becomes idle."""
+    entry = _entry()
+    coordinator = entry.runtime_data
+    prefs = MagicMock()
+    prefs.async_update = AsyncMock(return_value={"preload_stream": True})
+    hass = MagicMock()
+    hass.data = {DATA_CAMERA_PREFS: prefs}
+    hass.async_create_task = asyncio.ensure_future
+    camera = TuyaCamera(coordinator, coordinator.data["cam1"])
+    camera.hass = hass
+    camera.entity_id = "camera.cam1"
+
+    await camera.async_added_to_hass()
+    await asyncio.sleep(0)
+
+    prefs.async_update.assert_awaited_once_with("camera.cam1", preload_stream=True)
+
+
+@pytest.mark.asyncio
+async def test_stream_source_restores_a_retired_proxy_route() -> None:
+    """A reload must not leave a live stream with a 404ing playlist URL."""
+    entry = _entry()
+    camera = await _setup_camera(entry)
+    token = camera._proxy_token
+    assert token is not None
+    camera._proxy._routes.pop(token)
+
+    source = await camera.stream_source()
+
+    assert source is not None
+    assert token in camera._proxy._routes
 
 
 @pytest.mark.asyncio

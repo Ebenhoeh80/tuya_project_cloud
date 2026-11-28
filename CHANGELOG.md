@@ -1,5 +1,23 @@
 # Changelog / Änderungen
 
+## [0.4.15] - 2026-11-28
+
+### Deutsch
+
+- Nach 0.4.14 erhielt das Frontend nach einem Integrations-Reload zwar sofort eine HLS-URL, der lokale Proxy lieferte die dazugehörige Playlist aber mit `404 not found`. Ursache: Beim Unload entfernte `unregister_coordinator()` alle Token-Routen, obwohl ein bereits laufender HLS-Worker seine alte lokale Playlist-URL weiter abfragte. Zusätzlich rief HA beim Inaktivwerden des Players `Stream.stop()` ohne Timeout auf; ein an der Upstream-Playlist blockierter Worker hielt das HA-Stream-Lock, sodass die nächste `camera/stream`-Anfrage bis zum Reload hängte.
+- Lösung: Der Proxy vergibt je Gerät einen stabilen opaken Token und registriert ihn nach dem Reload mit dem frischen Coordinator erneut; `restore()` stellt eine noch von einem Worker genutzte Route wieder her. Die Integration aktiviert für ihre Kameras HA's eigenen `preload_stream`-Pref, damit HA den HLS-Provider beim Inaktivwerden nicht über den blockierenden `Stream.stop()`-Pfad abbaut. Maskierte DEBUG-Meldungen zeigen nur einen Token-Hash und die Abbruchstufe der Playlist-Ermittlung – keine URL, kein Token, kein Key.
+- Risiken: `preload_stream` kann Streams bei HA-Start und nach Reloads früher starten und länger halten (etwas mehr CPU und Netzwerk). Der Pref wird beim Hinzufügen der Entität gesetzt und überschreibt eine manuelle Abschaltung bei jedem Neuladen. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: Drei neue Regressionstests sichern Preload, Routen-Wiederherstellung und stabile Tokens über einen Reload hinweg; zusätzlich prüft der bestehende Redaction-Test, dass der Token nicht geloggt wird. 233 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+
+### English
+
+- After 0.4.14, the frontend immediately received an HLS URL after a config-entry reload, but the local proxy answered the matching playlist with `404 not found`. Cause: during unload `unregister_coordinator()` removed every token route although an already running HLS worker kept requesting its old local playlist URL. In addition, HA called `Stream.stop()` without a timeout when the player became idle; a worker blocked on the upstream playlist held HA's stream lock, so the next `camera/stream` request hung until a reload.
+- Fix: the proxy assigns one stable opaque token per device and re-registers it with the fresh coordinator after a reload; `restore()` revives a route still used by a worker. The integration enables HA's own `preload_stream` preference for its cameras so HA does not tear down the HLS provider through the blocking `Stream.stop()` path when playback goes idle. Masked DEBUG messages only show a token hash and the failure stage of playlist retrieval – no URL, token or key.
+- Risks: `preload_stream` can start streams earlier at HA startup and keep them alive longer after reloads (slightly more CPU and network use). The preference is set when the entity is added and overrides a manual disable on every reload. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
+- Quality: three new regression tests cover preload, route restoration and stable tokens across a reload; the existing redaction test additionally verifies that the token is not logged. 233 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI and long-running stream verification after installation is documented in the release notes.
+
+---
+
 ## [0.4.14] - 2026-11-28
 
 ### Deutsch
