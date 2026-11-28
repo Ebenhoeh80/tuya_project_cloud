@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.9] - 2026-11-28
+
+### Deutsch
+
+- 0.4.8 entfernte Audio bereits aus dem PAN-HLS-Stream, blieb aber wirkungslos: Ein echter, entschlüsselter Tuya-Segmentauszug zeigt strukturell gültige PAT/PMT-Sektionen mit ungültiger CRC. Der Proxy vertraute der CRC und änderte nichts; HA meldete daraufhin `sample rate not set` und `Error muxing stream (Invalid argument)`. Der More-info-Dialog blieb ohne Player.
+- Lösung: Der Proxy ermittelt die PMT-PID aus der PAT-Programmtabelle, toleriert dabei die defekte Tuya-CRC und schreibt die PMT ohne Audioeintrag mit frischer CRC neu. Audio-Pakete werden weiterhin durch Null-Pakete ersetzt; Paketanzahl, AES-CBC-Ausrichtung und Timestamp-Rebasing bleiben unverändert. Am realen Auszug (843 TS-Pakete) ändern sich 24 Pakete, die neue PMT hat eine gültige CRC und keinen Audioeintrag mehr. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Qualität: Vier neue Regressionstests sichern PAT-gestützte PMT-Erkennung, defekte CRC, Null-Pakete, CRC-Neuberechnung und video-only-Segmente. 221 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+### English
+
+- 0.4.8 already removed audio from the pan HLS stream but had no effect: a real decrypted Tuya segment shows structurally valid PAT/PMT sections with invalid CRCs. The proxy trusted the CRC and changed nothing; HA then reported `sample rate not set` and `Error muxing stream (Invalid argument)`, leaving the more-info dialog without a player.
+- Fix: the proxy takes the PMT PID from the PAT program table, tolerates Tuya's broken CRC and rewrites the PMT without audio entries with a fresh CRC. Audio packets are still replaced by null packets; packet count, AES-CBC alignment and timestamp rebasing remain unchanged. On the real excerpt (843 TS packets) 24 packets change, the new PMT has a valid CRC and no audio entry. The UI and long-running stream verification after installation is documented in the release notes.
+- Quality: four new regression tests cover PAT-based PMT detection, broken CRC, null packets, CRC regeneration and video-only segments. 221 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
+
+---
+
 ## [0.4.8] - 2026-11-28
 
 ### Deutsch
@@ -12,7 +28,7 @@
 
 - After the 0.4.7 proxy switch, the pan/tilt camera still showed no picture in the UI. Redacted HA logs show `Error parsing ADTS frame header!` from `libav.aac_adtstoasc` and `Error muxing stream (Invalid data found when processing input)`; the stream worker then restarted every ten seconds. Tuya sends malformed ADTS AAC audio frames in this camera's HLS stream. HA detects the ADTS pattern on the first packet, enables the `aac_adtstoasc` filter and aborts while muxing.
 - Fix: the local HLS proxy removes audio entries from the PMT and replaces audio packets with null packets. The number of 188-byte packets stays unchanged so AES-CBC alignment and timestamp rebasing remain intact; clear segments are cleaned as well. Video-only streams stay byte-identical. The UI and long-running stream verification after installation is documented in the release notes.
-- Quality: two new regression tests cover the PMT rewrite, CRC, null packets and untouched video-only segments. 220 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
+- Quality: three new regression tests cover the PMT rewrite, CRC validation, null packets and untouched video-only segments. 220 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 
 ---
 

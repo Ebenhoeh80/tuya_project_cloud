@@ -213,14 +213,34 @@ def _packet_section(packet: bytes | bytearray) -> tuple[int, bytes] | None:
     return _packet_pid(packet), bytes(packet[start:end])
 
 
-def _pmt_without_audio(section: bytes) -> tuple[set[int], bytes]:
-    """Remove audio entries from a CRC-valid PMT and rebuild its CRC."""
+def _pat_program_pids(section: bytes) -> set[int]:
+    """Return PMT PIDs announced by a PAT, tolerating Tuya's broken CRC."""
+    if len(section) < 16 or section[0] != 0x00:
+        return set()
+    length = ((section[1] & 0x0F) << 8) | section[2]
+    if 3 + length != len(section):
+        return set()
+    end = len(section) - 4
+    pids: set[int] = set()
+    for index in range(8, end - 3, 4):
+        program = (section[index] << 8) | section[index + 1]
+        if program:
+            pids.add(((section[index + 2] & 0x1F) << 8) | section[index + 3])
+    return pids
+
+
+def _pmt_without_audio(
+    section: bytes, *, require_crc: bool = True
+) -> tuple[set[int], bytes]:
+    """Remove audio entries from a PMT and rebuild its CRC."""
     if len(section) < 16 or section[0] != 0x02:
         return set(), section
     length = ((section[1] & 0x0F) << 8) | section[2]
     if 3 + length != len(section):
         return set(), section
-    if zlib.crc32(section[:-4]) & 0xFFFFFFFF != int.from_bytes(section[-4:], "big"):
+    if require_crc and (
+        zlib.crc32(section[:-4]) & 0xFFFFFFFF != int.from_bytes(section[-4:], "big")
+    ):
         return set(), section
     end = len(section) - 4
     start = 12 + (((section[10] & 0x0F) << 8) | section[11])
@@ -274,9 +294,9 @@ def strip_audio(data: bytes) -> bytes:
 
     Audio packets become null packets and their PMT entries are removed. The
     packet count stays identical, so AES-CBC segments keep their 16-byte
-    alignment and timestamp rebasing still works. PMT sections are detected by
-    their CRC-valid table ID directly; segments without a readable PMT are
-    returned untouched because false positives are worse than no change.
+    alignment and timestamp rebasing still works. Tuya's PAT/PMT CRC values are
+    unreliable, so PMT PIDs are taken from the PAT and the rewritten PMT gets a
+    fresh CRC. Segments without a readable PAT or PMT are returned untouched.
     """
     if not data or len(data) % _PACKET_SIZE or data[0] != 0x47:
         return data
@@ -285,14 +305,25 @@ def strip_audio(data: bytes) -> bytes:
     ]
     if any(packet[0] != 0x47 for packet in packets):
         return data
+    pmt_pids: set[int] = set()
+    for packet in packets:
+        parsed = _packet_section(packet)
+        if parsed is None:
+            continue
+        pid, section = parsed
+        if pid == 0:
+            pmt_pids.update(_pat_program_pids(section))
     audio_pids: set[int] = set()
     rewritten: dict[int, bytes] = {}
     for index, packet in enumerate(packets):
         parsed = _packet_section(packet)
         if parsed is None:
             continue
-        _pid, section = parsed
-        audio, new_section = _pmt_without_audio(section)
+        pid, section = parsed
+        if section[0] != 0x02:
+            continue
+        trusted = pid in pmt_pids
+        audio, new_section = _pmt_without_audio(section, require_crc=not trusted)
         if not audio:
             continue
         audio_pids.update(audio)

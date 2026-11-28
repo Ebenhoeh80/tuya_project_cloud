@@ -135,6 +135,28 @@ def _psi_packet(pid: int, section: bytes) -> bytearray:
     return packet
 
 
+def _pat_section(pmt_pid: int) -> bytes:
+    """Build a PAT like Tuya's: structurally valid, but with a broken CRC."""
+    section = bytearray(
+        [
+            0x00,
+            0xB0,
+            0x0D,
+            0x00,
+            0x01,
+            0xC1,
+            0x00,
+            0x00,
+            0x00,
+            0x01,
+            0xE0 | ((pmt_pid >> 8) & 0x1F),
+            pmt_pid & 0xFF,
+        ]
+    )
+    section.extend(b"\x2a\xb1\x04\xb2")  # deliberately invalid CRC
+    return bytes(section)
+
+
 def _pmt_section(*, audio: bool) -> bytes:
     # Video PID 0x100, optional ADTS AAC audio PID 0x101.
     section = bytearray(
@@ -179,8 +201,10 @@ def test_strip_audio_nulls_audio_packets_and_rewrites_pmt() -> None:
 
 
 def test_strip_audio_leaves_video_only_segments_unchanged() -> None:
-    data = bytes(_psi_packet(0x1000, _pmt_section(audio=False))) + bytes(
-        _video_packet()
+    data = (
+        bytes(_psi_packet(0x0000, _pat_section(0x1000)))
+        + bytes(_psi_packet(0x1000, _pmt_section(audio=False)))
+        + bytes(_video_packet())
     )
     assert strip_audio(data) == data
 
@@ -190,3 +214,26 @@ def test_strip_audio_ignores_sections_with_invalid_crc() -> None:
     section[-1] ^= 0xFF
     data = bytes(_psi_packet(0x1000, bytes(section))) + bytes(_video_packet())
     assert strip_audio(data) == data
+
+
+def test_strip_audio_handles_tuya_pat_and_pmt_with_broken_crc() -> None:
+    # Real Tuya segments declare the PMT in the PAT but ship invalid CRCs.
+    pmt = bytearray(_pmt_section(audio=True))
+    pmt[-1] ^= 0xFF
+    data = (
+        bytes(_psi_packet(0x0000, _pat_section(0x1000)))
+        + bytes(_psi_packet(0x1000, bytes(pmt)))
+        + bytes(_video_packet())
+        + b"\x47\x41\x01\x10"
+        + b"\xff" * 184
+    )
+    result = strip_audio(data)
+    assert len(result) == len(data)
+    assert result[188 * 3 : 188 * 4] == b"\x47\x1f\xff\x10" + b"\xff" * 184
+    rewritten = result[188 : 188 * 2]
+    assert bytes([0x0F, 0xE1, 0x01]) not in rewritten
+    length = ((rewritten[6] & 0x0F) << 8) | rewritten[7]
+    section = rewritten[5 : 5 + 3 + length]
+    assert (zlib.crc32(section[:-4]) & 0xFFFFFFFF) == int.from_bytes(
+        section[-4:], "big"
+    )
