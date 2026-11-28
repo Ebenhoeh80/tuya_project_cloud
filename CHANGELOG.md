@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## [0.4.8] - 2026-11-28
+
+### Deutsch
+
+- Nach dem Proxy-Wechsel in 0.4.7 lieferte die PAN-Kamera im UI noch kein Bild. Die maskierten HA-Logs zeigen `Error parsing ADTS frame header!` aus `libav.aac_adtstoasc` und `Error muxing stream (Invalid data found when processing input)`; der Streamworker startete daraufhin im Zehn-Sekunden-Takt neu. Tuya sendet im HLS-Stream dieser Kamera fehlerhafte ADTS-AAC-Audioframes. HA erkennt das ADTS-Muster am ersten Paket, aktiviert den `aac_adtstoasc`-Filter und bricht beim Muxen ab.
+- Lösung: Der lokale HLS-Proxy entfernt Audiospuren aus der PMT und ersetzt Audio-Pakete durch Null-Pakete. Die Anzahl der 188-Byte-Pakete bleibt unverändert, damit AES-CBC-Ausrichtung und Timestamp-Rebasing erhalten bleiben; unverschlüsselte Segmente werden ebenso bereinigt. Video-only-Streams bleiben bytegleich. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Qualität: Drei neue Regressionstests sichern PMT-Rewrite, CRC-Prüfung, Null-Pakete und die Unversehrtheit video-only-Segmente. 220 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+### English
+
+- After the 0.4.7 proxy switch, the pan/tilt camera still showed no picture in the UI. Redacted HA logs show `Error parsing ADTS frame header!` from `libav.aac_adtstoasc` and `Error muxing stream (Invalid data found when processing input)`; the stream worker then restarted every ten seconds. Tuya sends malformed ADTS AAC audio frames in this camera's HLS stream. HA detects the ADTS pattern on the first packet, enables the `aac_adtstoasc` filter and aborts while muxing.
+- Fix: the local HLS proxy removes audio entries from the PMT and replaces audio packets with null packets. The number of 188-byte packets stays unchanged so AES-CBC alignment and timestamp rebasing remain intact; clear segments are cleaned as well. Video-only streams stay byte-identical. The UI and long-running stream verification after installation is documented in the release notes.
+- Quality: two new regression tests cover the PMT rewrite, CRC, null packets and untouched video-only segments. 220 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
+
+---
+
 ## [0.4.7] - 2026-11-28
 
 ### Deutsch

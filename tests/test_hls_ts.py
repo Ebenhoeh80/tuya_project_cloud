@@ -1,6 +1,8 @@
-"""Tests for MPEG-TS timestamp rebasing in the local HLS proxy."""
+"""Tests for MPEG-TS timestamp and audio handling in the local HLS proxy."""
 
 from __future__ import annotations
+
+import zlib
 
 from custom_components.tuya_project_cloud.hls_ts import (
     _write_pcr,
@@ -8,6 +10,7 @@ from custom_components.tuya_project_cloud.hls_ts import (
     decrypt,
     encrypt,
     shift,
+    strip_audio,
     timestamps,
 )
 
@@ -118,3 +121,72 @@ def test_encrypt_decrypt_roundtrip_with_pkcs7_padding() -> None:
 def test_invalid_key_material_is_rejected() -> None:
     assert decrypt(b"not-aligned", _KEY, _IV) is None
     assert encrypt(b"not-aligned", _KEY, _IV) is None
+
+
+def _psi_packet(pid: int, section: bytes) -> bytearray:
+    """Build one TS packet carrying a complete PSI section."""
+    packet = bytearray(188)
+    packet[0] = 0x47
+    packet[1] = 0x40 | ((pid >> 8) & 0x1F)
+    packet[2] = pid & 0xFF
+    packet[3] = 0x10
+    packet[4] = 0x00  # pointer_field
+    packet[5 : 5 + len(section)] = section
+    return packet
+
+
+def _pmt_section(*, audio: bool) -> bytes:
+    # Video PID 0x100, optional ADTS AAC audio PID 0x101.
+    section = bytearray(
+        [0x02, 0x00, 0x00, 0x00, 0x01, 0xC1, 0x00, 0x00, 0xE1, 0x00, 0xF0, 0x00]
+    )
+    section.extend([0x1B, 0xE1, 0x00, 0xF0, 0x00])
+    if audio:
+        section.extend([0x0F, 0xE1, 0x01, 0xF0, 0x00])
+    length = len(section) + 1
+    section[1] = (length >> 8) & 0x0F
+    section[2] = length & 0xFF
+    section.extend((zlib.crc32(section) & 0xFFFFFFFF).to_bytes(4, "big"))
+    return bytes(section)
+
+
+def _video_packet() -> bytearray:
+    packet = _packet(pcr=_TICK, dts=_TICK)
+    packet[1] = 0x41
+    packet[2] = 0x00
+    return packet
+
+
+def test_strip_audio_nulls_audio_packets_and_rewrites_pmt() -> None:
+    # No PAT is needed: the PMT is identified by its table ID and valid CRC.
+    data = (
+        bytes(_psi_packet(0x1000, _pmt_section(audio=True)))
+        + bytes(_video_packet())
+        + b"\x47\x41\x01\x10"
+        + b"\xff" * 184
+    )
+    result = strip_audio(data)
+    assert len(result) == len(data)
+    assert result[188 : 188 * 2] == data[188 : 188 * 2]
+    assert result[188 * 2 : 188 * 3] == b"\x47\x1f\xff\x10" + b"\xff" * 184
+    pmt = result[:188]
+    assert bytes([0x0F, 0xE1, 0x01]) not in pmt
+    length = ((pmt[6] & 0x0F) << 8) | pmt[7]
+    section = pmt[5 : 5 + 3 + length]
+    assert (zlib.crc32(section[:-4]) & 0xFFFFFFFF) == int.from_bytes(
+        section[-4:], "big"
+    )
+
+
+def test_strip_audio_leaves_video_only_segments_unchanged() -> None:
+    data = bytes(_psi_packet(0x1000, _pmt_section(audio=False))) + bytes(
+        _video_packet()
+    )
+    assert strip_audio(data) == data
+
+
+def test_strip_audio_ignores_sections_with_invalid_crc() -> None:
+    section = bytearray(_pmt_section(audio=True))
+    section[-1] ^= 0xFF
+    data = bytes(_psi_packet(0x1000, bytes(section))) + bytes(_video_packet())
+    assert strip_audio(data) == data

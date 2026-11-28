@@ -25,7 +25,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .api import TuyaApiError
 from .const import DOMAIN
-from .hls_ts import decrypt, encrypt, is_later, shift, timestamps
+from .hls_ts import decrypt, encrypt, is_later, shift, strip_audio, timestamps
 from .utils import redact_identifier
 
 if TYPE_CHECKING:
@@ -536,6 +536,10 @@ class TuyaStreamProxy:
         if clear is None:
             _LOGGER.debug("Cannot decrypt HLS segment for timestamp rebasing")
             return encrypted, False
+        # Tuya's mains-powered camera sends ADTS audio that HA's
+        # `aac_adtstoasc` filter cannot parse. Drop it before rebasing so the
+        # worker muxes video only; null packets preserve AES-CBC alignment.
+        clear = strip_audio(clear)
         first, last = timestamps(clear)
         if first is None or last is None:
             _LOGGER.debug("Cannot read HLS timestamps for rebasing")
@@ -582,6 +586,9 @@ class TuyaStreamProxy:
             return None
         body, headers = fetched
         cacheable = True
+        if kind == "segment":
+            # Clear segments have no rebase pass; still remove broken audio.
+            body = strip_audio(body)
         # A real encrypted TS segment has many packets; tiny fixtures are left
         # untouched so the proxy keeps working with opaque test data.
         if (

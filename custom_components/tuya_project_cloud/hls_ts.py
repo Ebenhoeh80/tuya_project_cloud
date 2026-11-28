@@ -5,11 +5,13 @@ their MPEG-TS timestamps near zero while FFmpeg does not apply an HLS
 discontinuity offset. Home Assistant's stream validator therefore sees a jump
 of about 30 s. The proxy rebases each new session to the previous timeline.
 
-Only PCR, PTS and DTS fields are touched; packet boundaries and continuity
-counters stay unchanged.
+Only PCR, PTS, DTS fields and broken audio packets are touched; packet
+boundaries and continuity counters stay unchanged.
 """
 
 from __future__ import annotations
+
+import zlib
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
@@ -17,6 +19,11 @@ _PTS_MODULO = 1 << 33
 _PACKET_SIZE = 188
 # These PES stream IDs have no optional header and therefore no PTS/DTS.
 _PES_WITHOUT_TIMESTAMPS = frozenset({0xBC, 0xBE, 0xBF})
+# Audio elementary stream types in a PMT. Tuya's mains-powered camera sends
+# ADTS AAC frames that FFmpeg's `aac_adtstoasc` filter cannot parse, which
+# aborts Home Assistant's stream muxer. Video is the only payload we need.
+_AUDIO_STREAM_TYPES = frozenset({0x03, 0x04, 0x0F, 0x11, 0x1C})
+_NULL_PACKET = b"\x47\x1f\xff\x10" + b"\xff" * (_PACKET_SIZE - 4)
 
 
 def decrypt(data: bytes, key: bytes, iv: bytes) -> bytes | None:
@@ -177,3 +184,124 @@ def shift(data: bytes, offset: int) -> bytes:
             if value is not None:
                 _write_timestamp(output, start + position, value + delta)
     return bytes(output)
+
+
+def _packet_pid(packet: bytes | bytearray) -> int:
+    """Return the PID of a 188-byte MPEG-TS packet."""
+    return ((packet[1] & 0x1F) << 8) | packet[2]
+
+
+def _packet_section(packet: bytes | bytearray) -> tuple[int, bytes] | None:
+    """Return a complete PSI section that starts in this packet."""
+    if packet[0] != 0x47 or not packet[1] & 0x40:
+        return None
+    index = 4
+    if packet[3] & 0x20:
+        length = packet[4]
+        if 5 + length >= _PACKET_SIZE:
+            return None
+        index = 5 + length
+    if not packet[3] & 0x10 or index + 2 >= _PACKET_SIZE:
+        return None
+    start = index + 1 + packet[index]
+    if start + 3 > _PACKET_SIZE:
+        return None
+    length = ((packet[start + 1] & 0x0F) << 8) | packet[start + 2]
+    end = start + 3 + length
+    if end > _PACKET_SIZE:
+        return None
+    return _packet_pid(packet), bytes(packet[start:end])
+
+
+def _pmt_without_audio(section: bytes) -> tuple[set[int], bytes]:
+    """Remove audio entries from a CRC-valid PMT and rebuild its CRC."""
+    if len(section) < 16 or section[0] != 0x02:
+        return set(), section
+    length = ((section[1] & 0x0F) << 8) | section[2]
+    if 3 + length != len(section):
+        return set(), section
+    if zlib.crc32(section[:-4]) & 0xFFFFFFFF != int.from_bytes(section[-4:], "big"):
+        return set(), section
+    end = len(section) - 4
+    start = 12 + (((section[10] & 0x0F) << 8) | section[11])
+    if start > end:
+        return set(), section
+    audio: set[int] = set()
+    kept = bytearray(section[:start])
+    index = start
+    while index + 5 <= end:
+        stream_type = section[index]
+        pid = ((section[index + 1] & 0x1F) << 8) | section[index + 2]
+        info_length = ((section[index + 3] & 0x0F) << 8) | section[index + 4]
+        entry_end = index + 5 + info_length
+        if entry_end > end:
+            break
+        if stream_type in _AUDIO_STREAM_TYPES:
+            audio.add(pid)
+        else:
+            kept.extend(section[index:entry_end])
+        index = entry_end
+    if not audio:
+        return set(), section
+    new_length = len(kept) + 1  # section_length covers the body plus CRC - 3
+    kept[1] = (kept[1] & 0xF0) | ((new_length >> 8) & 0x0F)
+    kept[2] = new_length & 0xFF
+    crc = zlib.crc32(kept) & 0xFFFFFFFF
+    kept.extend(crc.to_bytes(4, "big"))
+    return audio, bytes(kept)
+
+
+def _replace_packet_section(packet: bytearray, section: bytes) -> None:
+    """Write a shorter PSI section into a packet and stuff the rest with 0xFF."""
+    index = 4
+    if packet[3] & 0x20:
+        length = packet[4]
+        if 5 + length >= _PACKET_SIZE:
+            return
+        index = 5 + length
+    if not packet[3] & 0x10 or index + 1 >= _PACKET_SIZE:
+        return
+    start = index + 1 + packet[index]
+    available = _PACKET_SIZE - start
+    if len(section) > available:
+        return
+    packet[start:] = b"\xff" * available
+    packet[start : start + len(section)] = section
+
+
+def strip_audio(data: bytes) -> bytes:
+    """Replace audio in an MPEG-TS segment with null packets.
+
+    Audio packets become null packets and their PMT entries are removed. The
+    packet count stays identical, so AES-CBC segments keep their 16-byte
+    alignment and timestamp rebasing still works. PMT sections are detected by
+    their CRC-valid table ID directly; segments without a readable PMT are
+    returned untouched because false positives are worse than no change.
+    """
+    if not data or len(data) % _PACKET_SIZE or data[0] != 0x47:
+        return data
+    packets = [
+        bytearray(data[i : i + _PACKET_SIZE]) for i in range(0, len(data), _PACKET_SIZE)
+    ]
+    if any(packet[0] != 0x47 for packet in packets):
+        return data
+    audio_pids: set[int] = set()
+    rewritten: dict[int, bytes] = {}
+    for index, packet in enumerate(packets):
+        parsed = _packet_section(packet)
+        if parsed is None:
+            continue
+        _pid, section = parsed
+        audio, new_section = _pmt_without_audio(section)
+        if not audio:
+            continue
+        audio_pids.update(audio)
+        rewritten[index] = new_section
+    if not audio_pids:
+        return data
+    for index, section in rewritten.items():
+        _replace_packet_section(packets[index], section)
+    for index, packet in enumerate(packets):
+        if _packet_pid(packet) in audio_pids:
+            packets[index] = bytearray(_NULL_PACKET)
+    return b"".join(bytes(packet) for packet in packets)
