@@ -52,6 +52,8 @@ def _device_name(hass: HomeAssistant, raw_name: object) -> str:
 type TuyaProjectCloudConfigEntry = ConfigEntry[TuyaProjectCloudCoordinator]
 
 
+# CodeQL note (29.11.2026): DataUpdateCoordinator is used here as the generic
+# base class of this coordinator; the import is required (false positive).
 class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
     """Poll devices and their DPS status from the Tuya OpenAPI."""
 
