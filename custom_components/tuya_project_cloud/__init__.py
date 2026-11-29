@@ -32,6 +32,7 @@ from .const import (
 from .coordinator import TuyaProjectCloudCoordinator
 from .stream_proxy import TuyaStreamProxy
 from .utils import error_label
+from .webrtc import TuyaWebRTCManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -81,6 +82,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator = getattr(entry, "runtime_data", None)
         if isinstance(proxy, TuyaStreamProxy) and coordinator is not None:
             proxy.unregister_coordinator(coordinator)
+        webrtc = getattr(coordinator, "webrtc", None)
+        if isinstance(webrtc, TuyaWebRTCManager):
+            await webrtc.async_close()
     return unloaded
 
 

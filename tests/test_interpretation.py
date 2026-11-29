@@ -105,7 +105,8 @@ async def test_interpreted_sensors_match_native_tuya() -> None:
     await async_setup_entry(MagicMock(), _entry(_device()), lambda e: added.extend(e))
     sensors = {entity.entity_description.key: entity for entity in added}
 
-    assert len(sensors) == 4
+    assert len(sensors) == 5
+    assert sensors["device_type"].native_value == "Steckdose"
     power = sensors["cur_power"]
     assert power.native_value == 0.0
     assert power.device_class is SensorDeviceClass.POWER
@@ -151,7 +152,7 @@ async def test_interpretation_is_captured_at_setup() -> None:
     )
     added: list = []
     await async_setup_entry(MagicMock(), _entry(device), lambda e: added.extend(e))
-    sensor = added[0]
+    sensor = next(entity for entity in added if entity.unique_id == "dev3_cur_power")
     assert sensor.native_value == 37
     assert sensor.device_class is None
     assert sensor.native_unit_of_measurement is None
@@ -166,7 +167,9 @@ async def test_interpretation_is_captured_at_setup() -> None:
     await async_setup_entry(
         MagicMock(), _entry(scaled_device), lambda e: scaled_added.extend(e)
     )
-    scaled_sensor = scaled_added[0]
+    scaled_sensor = next(
+        entity for entity in scaled_added if entity.unique_id == "dev1_cur_power"
+    )
     assert scaled_sensor.native_value == 3.7
     scaled_device.specifications["cur_power"] = _spec("cur_power", scale=2)
     assert scaled_sensor.native_value == 3.7
@@ -188,7 +191,7 @@ async def test_invalid_scale_keeps_raw_metadata(scale: object) -> None:
     )
     added: list = []
     await async_setup_entry(MagicMock(), _entry(device), lambda e: added.extend(e))
-    sensor = added[0]
+    sensor = next(entity for entity in added if entity.unique_id == "dev4_cur_power")
     assert sensor.native_value == 37
     assert sensor.device_class is None
     assert sensor.native_unit_of_measurement is None

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -37,6 +38,9 @@ from .const import (
 from .repairs import async_update_command_issue, async_update_issues
 from .utils import error_label, redact_identifier
 
+if TYPE_CHECKING:
+    from .webrtc import TuyaWebRTCManager
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -52,6 +56,8 @@ def _device_name(hass: HomeAssistant, raw_name: object) -> str:
 type TuyaProjectCloudConfigEntry = ConfigEntry[TuyaProjectCloudCoordinator]
 
 
+# CodeQL note (29.11.2026): DataUpdateCoordinator is used here as the generic
+# base class of this coordinator; the import is required (false positive).
 class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
     """Poll devices and their DPS status from the Tuya OpenAPI."""
 
@@ -83,6 +89,7 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
         )
         self._last_issue_state: tuple[bool, bool, int] | None = None
         self._last_shadow_refresh: dict[str, float] = {}
+        self.webrtc: TuyaWebRTCManager | None = None
 
     async def _async_update_data(self) -> dict[str, TuyaDevice]:
         """Fetch devices, functions and status."""
@@ -116,12 +123,15 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
                 name=_device_name(self.hass, raw.get("name")),
                 category=str(raw.get("category", "")),
                 product_id=str(raw.get("product_id", "")),
+                product_name=str(raw.get("product_name", "") or ""),
                 online=bool(raw.get("online", False)),
                 uid=str(raw.get("uid", "")),
                 owner_id=str(raw.get("owner_id", "")),
             )
             if isinstance(raw.get("name"), str) and raw["name"].strip():
                 device.name = raw["name"]
+            if isinstance(raw.get("product_name"), str) and raw["product_name"].strip():
+                device.product_name = raw["product_name"].strip()
             device.online = bool(raw.get("online", device.online))
             label = redact_identifier(device_id)
 

@@ -38,13 +38,15 @@
         "data": {
           "scan_interval": "Polling interval in seconds (10–900, default 30)",
           "enable_shadow": "Read IoT Core thing shadow data (charger values, refreshed every minute)",
-          "enable_camera": "Expose live streams (HLS)"
+          "enable_camera": "Expose live streams (HLS)",
+          "enable_webrtc": "Experimental native WebRTC signalling (off by default; HLS stays active until Tuya answers)"
         }
       }
     }
   },
   "entity": {
     "sensor": {
+      "device_type": { "name": "Device type" },
       "work_state": {
         "name": "Work state",
         "state": {

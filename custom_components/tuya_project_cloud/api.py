@@ -6,7 +6,6 @@ import asyncio
 import hashlib
 import hmac
 import json
-import logging
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -21,9 +20,11 @@ from .const import (
     ENDPOINT_DEVICE_FUNCTIONS,
     ENDPOINT_DEVICE_SPECIFICATIONS,
     ENDPOINT_DEVICE_STATUS,
+    ENDPOINT_MQTT_CONFIG,
     ENDPOINT_STREAM_ALLOCATE,
     ENDPOINT_THING_SHADOW,
     ENDPOINT_TOKEN,
+    ENDPOINT_WEBRTC_CONFIG,
     ERR_API_NOT_AUTHORIZED,
     ERR_DEVICE_NOT_SUPPORTED,
     ERR_FUNCTION_NOT_SUPPORTED,
@@ -31,8 +32,6 @@ from .const import (
     ERR_SIGN_INVALID,
     REGIONS,
 )
-
-_LOGGER = logging.getLogger(__name__)
 
 EMPTY_BODY_HASH = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
@@ -107,7 +106,8 @@ class TuyaDevice:
     name: str
     category: str
     product_id: str
-    online: bool
+    product_name: str = ""
+    online: bool = False
     last_update_success: bool = True
     uid: str = ""
     owner_id: str = ""
@@ -138,6 +138,7 @@ class TuyaOpenApi:
         self._access_token: str | None = None
         self._expires_at = 0.0
         self._token_lock = asyncio.Lock()
+        self._uid: str | None = None
 
     def _sign(
         self,
@@ -257,6 +258,8 @@ class TuyaOpenApi:
         if not token:
             raise TuyaAuthenticationError("Tuya token response missing access_token")
         self._access_token = str(token)
+        uid = result.get("uid")
+        self._uid = str(uid) if uid is not None else None
         try:
             expire = int(result.get("expire_time", 7200))
         except (TypeError, ValueError):
@@ -366,6 +369,39 @@ class TuyaOpenApi:
         if not url:
             raise TuyaApiError("Tuya stream allocation returned no URL")
         return str(url)
+
+    @property
+    def uid(self) -> str | None:
+        """Return the project token's user id needed by the MQTT hub."""
+        return self._uid
+
+    async def async_get_mqtt_config(self, topics: str) -> dict[str, Any]:
+        """Return a short-lived IPC MQTT hub configuration for this project."""
+        if not self._uid:
+            raise TuyaApiError("Tuya token response did not contain a user id")
+        # Tuya routes IPC downlink messages only to hubs opened with the SDK
+        # link-id prefix used by its own app SDK.
+        body = {
+            "uid": self._uid,
+            "link_id": f"tuya-iot-app-sdk-python.{uuid.uuid1()}",
+            "link_type": "mqtt",
+            "topics": topics,
+            "msg_encrypted_version": "2.0",
+        }
+        data = await self._request("POST", ENDPOINT_MQTT_CONFIG, body=body)
+        result = data.get("result")
+        if not isinstance(result, dict):
+            raise TuyaApiError("Tuya MQTT configuration returned no result")
+        return result
+
+    async def async_get_webrtc_config(self, device_id: str) -> dict[str, Any]:
+        """Return the camera's cloud WebRTC configuration without logging it."""
+        path = ENDPOINT_WEBRTC_CONFIG.format(device_id=device_id)
+        data = await self._request("GET", path)
+        result = data.get("result")
+        if not isinstance(result, dict):
+            raise TuyaApiError("Tuya WebRTC configuration returned no result")
+        return result
 
     async def async_validate(self) -> None:
         """Validate credentials by fetching a token and the device list."""

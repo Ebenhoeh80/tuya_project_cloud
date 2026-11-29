@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 import voluptuous as vol
@@ -26,15 +25,15 @@ from .const import (
     CONF_ACCESS_SECRET,
     CONF_ENABLE_CAMERA,
     CONF_ENABLE_SHADOW,
+    CONF_ENABLE_WEBRTC,
     CONF_REGION,
     CONF_SCAN_INTERVAL,
     DEFAULT_ENABLE_CAMERA,
     DEFAULT_ENABLE_SHADOW,
+    DEFAULT_ENABLE_WEBRTC,
     DOMAIN,
     REGIONS,
 )
-
-_LOGGER = logging.getLogger(__name__)
 
 # Selector labels come from translations, so the stored value stays a plain
 # region code while the user sees a readable name in every language.
@@ -214,6 +213,10 @@ class TuyaProjectCloudOptionsFlow(OptionsFlowWithReload):
                 vol.Optional(
                     CONF_ENABLE_CAMERA,
                     default=options.get(CONF_ENABLE_CAMERA, DEFAULT_ENABLE_CAMERA),
+                ): bool,
+                vol.Optional(
+                    CONF_ENABLE_WEBRTC,
+                    default=options.get(CONF_ENABLE_WEBRTC, DEFAULT_ENABLE_WEBRTC),
                 ): bool,
             }
         )

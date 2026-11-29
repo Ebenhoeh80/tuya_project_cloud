@@ -9,10 +9,17 @@ from homeassistant.components.sensor import SensorEntity, SensorEntityDescriptio
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .api import TuyaFunction
+from .api import TuyaDevice, TuyaFunction
+from .coordinator import TuyaProjectCloudCoordinator
+from .device_description import describe_device, device_attributes
 from .dps import SENSOR_DESCRIPTIONS
-from .entity import TuyaProjectCloudEntity, TuyaShadowEntity
+from .entity import (
+    TuyaProjectCloudEntity,
+    TuyaShadowEntity,
+    tuya_device_info,
+)
 from .interpret import (
     DpsSensorInterpretation,
     interpretation_for,
@@ -43,8 +50,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors from read-only DPS codes."""
     coordinator = entry.runtime_data
-    entities: list[TuyaSensor] = []
+    entities: list[SensorEntity] = []
     for device in (coordinator.data or {}).values():
+        entities.append(TuyaDeviceTypeSensor(coordinator, device))
         for code in device.status:
             if code in device.functions:
                 continue
@@ -108,6 +116,53 @@ async def async_setup_entry(
 
     entry.async_on_unload(coordinator.async_add_listener(_async_add_new_shadow_sensors))
     async_add_entities(entities)
+
+
+class TuyaDeviceTypeSensor(
+    CoordinatorEntity[TuyaProjectCloudCoordinator], SensorEntity
+):
+    """A diagnostic sensor describing what kind of Tuya device this is."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "device_type"
+
+    def __init__(
+        self, coordinator: TuyaProjectCloudCoordinator, device: TuyaDevice
+    ) -> None:
+        """Initialize the device-type sensor without changing existing IDs."""
+        super().__init__(coordinator)
+        self.entity_description = SensorEntityDescription(
+            key="device_type",
+            translation_key="device_type",
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
+        self._device = device
+        self._device_id = device.id
+        self._attr_unique_id = f"{device.id}_device_type"
+        self._attr_device_info = tuya_device_info(device)
+
+    @property
+    def _current_device(self) -> TuyaDevice:
+        """Return the latest coordinator data for this device."""
+        return self.coordinator.data.get(self._device_id, self._device)
+
+    @property
+    def available(self) -> bool:
+        """Static metadata stays available even when the device is offline."""
+        return self._device_id in (self.coordinator.data or {})
+
+    @property
+    def native_value(self) -> str:
+        """Return a readable device description."""
+        language = self.coordinator.hass.config.language
+        return describe_device(self._current_device, language)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose category and product metadata without credentials or IDs."""
+        language = self.coordinator.hass.config.language
+        return device_attributes(self._current_device, language)
 
 
 class TuyaSensor(TuyaProjectCloudEntity, SensorEntity):

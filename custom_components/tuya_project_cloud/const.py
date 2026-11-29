@@ -16,10 +16,14 @@ CONF_REGION = "region"
 CONF_SCAN_INTERVAL = "scan_interval"
 CONF_ENABLE_CAMERA = "enable_camera"
 CONF_ENABLE_SHADOW = "enable_shadow"
+CONF_ENABLE_WEBRTC = "enable_webrtc"
 
 DEFAULT_SCAN_INTERVAL = timedelta(seconds=30)
 DEFAULT_ENABLE_CAMERA = True
 DEFAULT_ENABLE_SHADOW = True
+# Experimental until Tuya reliably answers our IPC offers. Keeping it opt-in
+# prevents HA from preferring WebRTC over the working HLS fallback by default.
+DEFAULT_ENABLE_WEBRTC = False
 
 # Thing shadow data changes while charging; refresh it slower than DPS status.
 SHADOW_REFRESH_INTERVAL = 60
@@ -48,6 +52,22 @@ ENDPOINT_DEVICE_SPECIFICATIONS = "/v1.0/devices/{device_id}/specifications"
 ENDPOINT_DEVICE_COMMANDS = "/v1.0/devices/{device_id}/commands"
 ENDPOINT_THING_SHADOW = "/v2.0/cloud/thing/{device_id}/shadow/properties"
 ENDPOINT_STREAM_ALLOCATE = "/v1.0/devices/{device_id}/stream/actions/allocate"
+ENDPOINT_WEBRTC_CONFIG = "/v1.0/devices/{device_id}/webrtc-configs"
+# Custom-project tokens (grant_type=1) use the iot-03 open-hub endpoint.
+ENDPOINT_MQTT_CONFIG = "/v1.0/iot-03/open-hub/access-config"
+
+# WebRTC signalling for Tuya IPC cameras runs over the project's MQTT hub.
+WEBRTC_MQTT_TOPICS = "ipc"
+WEBRTC_MQTT_KEEPALIVE = 60
+WEBRTC_CONFIG_TTL = 300
+WEBRTC_SESSION_TTL = 600
+WEBRTC_ANSWER_WAIT = 5.0
+# Tuya's MQTT hub can take ~15 s to answer the CONNECT on a cold start.
+WEBRTC_MQTT_CONNECT_TIMEOUT = 30.0
+WEBRTC_PUBLISH_TIMEOUT = 10.0
+WEBRTC_PROTOCOL = 302
+WEBRTC_RESOLUTION_PROTOCOL = 312
+WEBRTC_MODE = "webrtc"
 
 PLATFORMS = (
     "switch",

@@ -9,18 +9,29 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.components.camera.const import DATA_CAMERA_PREFS
+from homeassistant.components.camera.webrtc import (
+    WebRTCClientConfiguration,
+    WebRTCSendMessage,
+)
 from homeassistant.components.stream import Stream
 from homeassistant.const import MATCH_ALL
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from webrtc_models import RTCIceCandidateInit
 
 from .api import TuyaApiError, TuyaDevice
-from .const import CONF_ENABLE_CAMERA, DEFAULT_ENABLE_CAMERA
+from .const import (
+    CONF_ENABLE_CAMERA,
+    CONF_ENABLE_WEBRTC,
+    DEFAULT_ENABLE_CAMERA,
+    DEFAULT_ENABLE_WEBRTC,
+)
 from .entity import tuya_device_info
 from .stream_proxy import TuyaStreamProxy, async_register_stream_proxy
 from .utils import redact_identifier
+from .webrtc import TuyaWebRTCManager
 
 if TYPE_CHECKING:
     from .coordinator import (
@@ -75,6 +86,10 @@ async def async_setup_entry(
         return
     coordinator = entry.runtime_data
     proxy = async_register_stream_proxy(hass)
+    manager: TuyaWebRTCManager | None = None
+    if entry.options.get(CONF_ENABLE_WEBRTC, DEFAULT_ENABLE_WEBRTC):
+        manager = TuyaWebRTCManager(hass, coordinator.client)
+    coordinator.webrtc = manager
     entities = []
     for device in (coordinator.data or {}).values():
         if device.category not in CAMERA_CATEGORIES and not any(
@@ -82,7 +97,7 @@ async def async_setup_entry(
         ):
             continue
         token = proxy.register(device.id, coordinator)
-        entities.append(TuyaCamera(coordinator, device, token, proxy))
+        entities.append(TuyaCamera(coordinator, device, token, proxy, manager))
     async_add_entities(entities)
 
 
@@ -100,6 +115,7 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
         device: TuyaDevice,
         proxy_token: str | None = None,
         proxy: TuyaStreamProxy | None = None,
+        webrtc: TuyaWebRTCManager | None = None,
     ) -> None:
         """Initialize the camera entity."""
         super().__init__(coordinator)
@@ -110,6 +126,11 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
         self._attr_device_info = tuya_device_info(device)
         self._proxy_token = proxy_token
         self._proxy = proxy
+        self._webrtc = webrtc
+        # HA derives WebRTC capability from an overridden offer handler, not
+        # from the manager instance. Without this flag the frontend would offer
+        # WebRTC even when the experimental option is disabled.
+        self._supports_native_async_webrtc = webrtc is not None
         self._renewal_lock: asyncio.Lock | None = None
         self._last_renewal: float | None = None
 
@@ -124,7 +145,23 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
         never calls that blocking stop path.
         """
         await super().async_added_to_hass()
+        if self._webrtc is not None:
+            # MQTT can take up to 30 s to connect. Do not block camera setup;
+            # disable the native hooks in the background if Tuya is unreachable.
+            self.hass.async_create_task(self._async_prepare_webrtc())
         self.hass.async_create_task(self._async_enable_stream_preload())
+
+    async def _async_prepare_webrtc(self) -> None:
+        """Advertise WebRTC only after the IPC signalling path is ready."""
+        if self._webrtc is None:
+            return
+        try:
+            ready = await self._webrtc.async_prepare(self._device_id)
+        except (HomeAssistantError, OSError, TimeoutError, ValueError):
+            ready = False
+        if not ready and self.hass is not None:
+            self._supports_native_async_webrtc = False
+            await self.async_refresh_providers(write_state=False)
 
     async def _async_enable_stream_preload(self) -> None:
         """Set HA's own preload preference for this camera."""
@@ -182,6 +219,52 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
             # Re-hook on every call, because HA may restore its own callback.
             stream.set_update_callback(self._async_stream_state_changed)
         return stream
+
+    def _native_webrtc_active(self) -> bool:
+        """Return whether our own Tuya signalling path is usable."""
+        return self._webrtc is not None and self._supports_native_async_webrtc
+
+    async def async_handle_async_webrtc_offer(
+        self, offer_sdp: str, session_id: str, send_message: WebRTCSendMessage
+    ) -> None:
+        """Negotiate WebRTC natively or delegate to HA's registered provider."""
+        if not self._native_webrtc_active():
+            # HA calls an overridden handler even when the native capability is
+            # disabled. Without delegation the frontend's WebRTC offer would be
+            # rejected and the HLS/go2rtc fallback would never start.
+            await super().async_handle_async_webrtc_offer(
+                offer_sdp, session_id, send_message
+            )
+            return
+        await self._webrtc.async_handle_offer(  # type: ignore[union-attr]
+            self._device_id, offer_sdp, session_id, send_message
+        )
+
+    async def async_on_webrtc_candidate(
+        self, session_id: str, candidate: RTCIceCandidateInit
+    ) -> None:
+        """Forward an ICE candidate to the active WebRTC implementation."""
+        if not self._native_webrtc_active():
+            await super().async_on_webrtc_candidate(session_id, candidate)
+            return
+        await self._webrtc.async_on_candidate(  # type: ignore[union-attr]
+            session_id, candidate
+        )
+
+    @callback
+    def close_webrtc_session(self, session_id: str) -> None:
+        """Close a WebRTC session when the frontend disconnects."""
+        if not self._native_webrtc_active():
+            super().close_webrtc_session(session_id)
+            return
+        self._webrtc.close_session(session_id)  # type: ignore[union-attr]
+
+    @callback
+    def _async_get_webrtc_client_configuration(self) -> WebRTCClientConfiguration:
+        """Expose Tuya's ICE servers to the WebRTC frontend."""
+        if self._webrtc is not None:
+            return self._webrtc.get_client_configuration(self._device_id)
+        return super()._async_get_webrtc_client_configuration()
 
     @callback
     def _async_stream_state_changed(self) -> None:

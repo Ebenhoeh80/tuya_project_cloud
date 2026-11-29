@@ -38,13 +38,15 @@
         "data": {
           "scan_interval": "Abfrageintervall in Sekunden (10–900, Standard 30)",
           "enable_shadow": "IoT-Core-Geräteschatten lesen (Ladewerte, Aktualisierung jede Minute)",
-          "enable_camera": "Livestreams bereitstellen (HLS)"
+          "enable_camera": "Livestreams bereitstellen (HLS)",
+          "enable_webrtc": "Experimentelle native WebRTC-Signalisierung (standardmäßig aus; HLS bleibt aktiv, bis Tuya antwortet)"
         }
       }
     }
   },
   "entity": {
     "sensor": {
+      "device_type": { "name": "Gerätetyp" },
       "work_state": {
         "name": "Arbeitszustand",
         "state": {

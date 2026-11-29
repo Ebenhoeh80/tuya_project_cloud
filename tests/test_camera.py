@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 from homeassistant.components.camera import CameraEntityFeature
-from homeassistant.components.camera.const import DATA_CAMERA_PREFS
+from homeassistant.components.camera.const import DATA_CAMERA_PREFS, StreamType
 
 from custom_components.tuya_project_cloud.api import TuyaApiError, TuyaDevice
 from custom_components.tuya_project_cloud.camera import (
@@ -320,6 +320,95 @@ async def test_camera_option_disables_platform() -> None:
         hass, _entry(enabled=False), lambda entities: added.extend(entities)
     )
     assert added == []
+
+
+@pytest.mark.asyncio
+async def test_native_webrtc_is_opt_in() -> None:
+    """HLS stays the default until the experimental WebRTC path is enabled."""
+    entry = _entry()
+    hass = MagicMock()
+    hass.data = {}
+    added: list = []
+    await camera_setup(hass, entry, added.extend)
+    assert entry.runtime_data.webrtc is None
+    types = added[0].camera_capabilities.frontend_stream_types
+    assert StreamType.HLS in types
+    assert StreamType.WEB_RTC not in types
+
+    entry.options["enable_webrtc"] = True
+    added.clear()
+    await camera_setup(hass, entry, added.extend)
+    assert entry.runtime_data.webrtc is not None
+    assert added[0]._supports_native_async_webrtc is True
+
+
+@pytest.mark.asyncio
+async def test_webrtc_disabled_delegates_to_ha_provider() -> None:
+    """Our override must not block go2rtc when the Tuya path is off."""
+    entry = _entry()
+    hass = MagicMock()
+    hass.data = {}
+    added: list = []
+    await camera_setup(hass, entry, added.extend)
+    entity = added[0]
+    provider = MagicMock()
+    provider.async_handle_async_webrtc_offer = AsyncMock()
+    provider.async_on_webrtc_candidate = AsyncMock()
+    entity._webrtc_provider = provider
+
+    await entity.async_handle_async_webrtc_offer("sdp", "sid", lambda _msg: None)
+    await entity.async_on_webrtc_candidate("sid", MagicMock(candidate="candidate"))
+    entity.close_webrtc_session("sid")
+
+    provider.async_handle_async_webrtc_offer.assert_awaited_once()
+    provider.async_on_webrtc_candidate.assert_awaited_once()
+    provider.async_close_session.assert_called_once_with("sid")
+
+
+@pytest.mark.asyncio
+async def test_webrtc_prepare_failure_delegates_to_ha_provider() -> None:
+    """A manager that failed preparation must not swallow provider offers."""
+    entry = _entry()
+    entry.options["enable_webrtc"] = True
+    hass = MagicMock()
+    hass.data = {}
+    added: list = []
+    await camera_setup(hass, entry, added.extend)
+    entity = added[0]
+    entity._supports_native_async_webrtc = False
+    manager = entry.runtime_data.webrtc
+    manager.async_handle_offer = AsyncMock()
+    provider = MagicMock()
+    provider.async_handle_async_webrtc_offer = AsyncMock()
+    entity._webrtc_provider = provider
+
+    await entity.async_handle_async_webrtc_offer("sdp", "sid", lambda _msg: None)
+
+    manager.async_handle_offer.assert_not_awaited()
+    provider.async_handle_async_webrtc_offer.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_webrtc_not_ready_falls_back_to_hls_capability() -> None:
+    """A failed IPC preparation removes the native WebRTC capability again."""
+    entry = _entry()
+    entry.options["enable_webrtc"] = True
+    hass = MagicMock()
+    hass.data = {}
+    added: list = []
+    await camera_setup(hass, entry, added.extend)
+    entity = added[0]
+    entity.hass = hass
+    entry.runtime_data.webrtc.async_prepare = AsyncMock(return_value=False)
+    entity.async_refresh_providers = AsyncMock()
+
+    await entity._async_prepare_webrtc()
+
+    assert entity._supports_native_async_webrtc is False
+    entity.__dict__.pop("camera_capabilities", None)
+    types = entity.camera_capabilities.frontend_stream_types
+    assert StreamType.HLS in types
+    assert StreamType.WEB_RTC not in types
 
 
 @pytest.mark.asyncio

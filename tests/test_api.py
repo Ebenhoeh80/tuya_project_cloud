@@ -93,6 +93,63 @@ async def test_get_token_and_cache() -> None:
 
 
 @pytest.mark.asyncio
+async def test_get_token_stores_uid_for_mqtt() -> None:
+    """The project token carries the uid required by the IPC MQTT hub."""
+    client = _client(_session())
+    with patch.object(
+        client,
+        "_request",
+        AsyncMock(
+            return_value={
+                "success": True,
+                "result": {"access_token": "abc", "expire_time": 7200, "uid": "user-1"},
+            }
+        ),
+    ):
+        await client.async_get_token()
+    assert client.uid == "user-1"
+
+
+@pytest.mark.asyncio
+async def test_mqtt_config_uses_project_token_and_topic() -> None:
+    """MQTT hub config uses the custom-project endpoint and IPC topics."""
+    client = _client(_session())
+    client._uid = "user-1"
+    request = AsyncMock(
+        return_value={"success": True, "result": {"url": "ssl://broker:8883"}}
+    )
+    with patch.object(client, "_request", request):
+        result = await client.async_get_mqtt_config("ipc")
+    assert result == {"url": "ssl://broker:8883"}
+    method, path = request.await_args.args
+    assert method == "POST"
+    assert path == "/v1.0/iot-03/open-hub/access-config"
+    body = request.await_args.kwargs["body"]
+    assert body["uid"] == "user-1"
+    assert body["topics"] == "ipc"
+    assert body["msg_encrypted_version"] == "2.0"
+
+
+@pytest.mark.asyncio
+async def test_webrtc_config_uses_device_endpoint() -> None:
+    """WebRTC configuration is fetched from the documented device endpoint."""
+    client = _client(_session())
+    request = AsyncMock(return_value={"success": True, "result": {"auth": "token"}})
+    with patch.object(client, "_request", request):
+        result = await client.async_get_webrtc_config("cam1")
+    assert result == {"auth": "token"}
+    assert request.await_args.args == ("GET", "/v1.0/devices/cam1/webrtc-configs")
+
+
+@pytest.mark.asyncio
+async def test_mqtt_config_requires_uid() -> None:
+    """A token without uid must not produce a malformed MQTT request."""
+    client = _client(_session())
+    with pytest.raises(TuyaApiError):
+        await client.async_get_mqtt_config("ipc")
+
+
+@pytest.mark.asyncio
 async def test_get_token_error() -> None:
     """Missing token raises authentication error."""
     client = _client(_session())

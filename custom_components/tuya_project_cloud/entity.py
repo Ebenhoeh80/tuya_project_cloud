@@ -15,7 +15,15 @@ from .shadow import ShadowSensorDescription, shadow_firmware, shadow_value
 
 
 def tuya_device_info(device: TuyaDevice) -> DeviceInfo:
-    """Build stable device metadata, adding firmware when the shadow has it."""
+    """Build stable device metadata, adding firmware when the shadow has it.
+
+    The model follows the official Tuya integration: the product name is the
+    human-facing model and the product ID is kept as the model ID. A missing
+    product name falls back to the product ID so existing registries stay
+    unchanged.
+    """
+    model = str(getattr(device, "product_name", "") or "").strip()
+    model_id = str(getattr(device, "product_id", "") or "").strip()
     info = DeviceInfo(
         identifiers={
             (DOMAIN, device.id),
@@ -23,7 +31,8 @@ def tuya_device_info(device: TuyaDevice) -> DeviceInfo:
         },
         name=device.name,
         manufacturer="Tuya",
-        model=device.product_id,
+        model=model or model_id,
+        model_id=model_id,
     )
     if firmware := shadow_firmware(device):
         info["sw_version"] = firmware

@@ -124,7 +124,7 @@ def _shadow_device() -> TuyaDevice:
     ("setup", "expected_count"),
     [
         (switch_setup, 1),
-        (sensor_setup, 4),
+        (sensor_setup, 5),
         (number_setup, 1),
         (light_setup, 1),
         (climate_setup, 1),
@@ -253,7 +253,10 @@ async def test_shadow_sensors() -> None:
     assert sensors["firmware"].native_value == "2.9.3"
     assert sensors["charge_current"].native_value == 16.0
     assert sensors["heartbeat"].native_value is False
-    assert all(entity.unique_id.startswith("dev2_shadow_") for entity in added)
+    assert all(
+        entity.unique_id.startswith(("dev2_shadow_", "dev2_device_type"))
+        for entity in added
+    )
 
 
 @pytest.mark.asyncio
@@ -326,13 +329,15 @@ async def test_shadow_sensors_appear_when_shadow_arrives() -> None:
     entry = _entry(device)
     added: list = []
     await sensor_setup(MagicMock(), entry, lambda e: added.extend(e))
-    assert added == []
+    assert [entity.unique_id for entity in added] == ["dev2_device_type"]
     device.shadow = {"x_work_state": TuyaShadowProperty("x_work_state", "300", 101, 1)}
     entry.listeners[0]()
-    assert len(added) == 1
-    assert added[0].unique_id == "dev2_shadow_work_state"
+    assert [entity.unique_id for entity in added] == [
+        "dev2_device_type",
+        "dev2_shadow_work_state",
+    ]
     entry.listeners[0]()
-    assert len(added) == 1
+    assert len(added) == 2
 
 
 @pytest.mark.asyncio
@@ -377,8 +382,9 @@ async def test_shadow_sensors_unavailable_without_fresh_shadow() -> None:
     device = _shadow_device()
     added: list = []
     await sensor_setup(MagicMock(), _entry(device), lambda e: added.extend(e))
-    assert added
-    entity = added[0]
+    entity = next(
+        entity for entity in added if entity.unique_id == "dev2_shadow_work_state"
+    )
     assert entity.available is True
 
     device.shadow = {}
