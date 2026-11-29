@@ -61,6 +61,58 @@ async def _setup_camera(entry: MagicMock) -> MagicMock:
     return added[0]
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("category", ["sp", "sp_wnq", "jtmspro", "videolock", "jtmsbh"])
+async def test_xtend_camera_categories_create_camera(category: str) -> None:
+    """Xtend Tuya's camera categories are detected additively."""
+    entry = _entry()
+    entry.runtime_data.data["cam1"].category = category
+    hass = MagicMock()
+    hass.data = {}
+    added: list = []
+    await camera_setup(hass, entry, lambda entities: added.extend(entities))
+    assert len(added) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "code",
+    [
+        "record_mode",
+        "ipc_work_mode",
+        "photo_again",
+        "movement_detect_pic",
+        "video_request_realtime",
+        "basic_nightvision",
+    ],
+)
+async def test_xtend_camera_dps_codes_create_camera(code: str) -> None:
+    """A generic category with an IPC DPS code still creates a camera."""
+    entry = _entry()
+    device = entry.runtime_data.data["cam1"]
+    device.category = "other"
+    device.status = {code: True}
+    hass = MagicMock()
+    hass.data = {}
+    added: list = []
+    await camera_setup(hass, entry, lambda entities: added.extend(entities))
+    assert len(added) == 1
+
+
+@pytest.mark.asyncio
+async def test_unrelated_device_does_not_create_camera() -> None:
+    """Adding camera detection must not create cameras for unrelated devices."""
+    entry = _entry()
+    device = entry.runtime_data.data["cam1"]
+    device.category = "other"
+    device.status = {"switch_1": True}
+    hass = MagicMock()
+    hass.data = {}
+    added: list = []
+    await camera_setup(hass, entry, lambda entities: added.extend(entities))
+    assert added == []
+
+
 def _stream(*, available: bool = False) -> MagicMock:
     """Return a fake HA stream for renewal tests."""
     stream = MagicMock()

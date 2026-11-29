@@ -73,7 +73,32 @@ MIN_SOURCE_RENEWAL_INTERVAL = 10.0
 STREAM_STOP_TIMEOUT = 2.0
 
 # "sp" is the Tuya category for IP cameras; the door viewer was verified live.
-CAMERA_CATEGORIES = frozenset({"sp"})
+# Xtend Tuya additionally covers video doorbells and lock cameras; those are
+# additive detections and never change existing entity identifiers.
+CAMERA_CATEGORIES = frozenset({"sp", "sp_wnq", "jtmspro", "videolock", "jtmsbh"})
+
+# Xtend Tuya's camera heuristic recognizes IPC devices by their DPS codes even
+# when the category is missing or generic. Only presence is checked; no value
+# is interpreted and no existing entity is renamed.
+CAMERA_STATUS_CODES = frozenset(
+    {
+        "record_mode",
+        "ipc_work_mode",
+        "photo_again",
+        "movement_detect_pic",
+        "video_request_realtime",
+        "basic_nightvision",
+    }
+)
+
+
+def _has_camera_stream(device: TuyaDevice) -> bool:
+    """Return whether a device exposes a camera stream."""
+    return (
+        device.category in CAMERA_CATEGORIES
+        or any("stream" in code for code in device.functions)
+        or any(code in device.status for code in CAMERA_STATUS_CODES)
+    )
 
 
 async def async_setup_entry(
@@ -92,9 +117,7 @@ async def async_setup_entry(
     coordinator.webrtc = manager
     entities = []
     for device in (coordinator.data or {}).values():
-        if device.category not in CAMERA_CATEGORIES and not any(
-            "stream" in code for code in device.functions
-        ):
+        if not _has_camera_stream(device):
             continue
         token = proxy.register(device.id, coordinator)
         entities.append(TuyaCamera(coordinator, device, token, proxy, manager))
