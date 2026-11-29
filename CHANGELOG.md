@@ -1,6 +1,22 @@
 # Changelog / Änderungen
 
-> Nachträgliche Einordnung (29.11.2026): Die Einträge 0.4.8 bis 0.4.21 beschreiben die jeweils damals erreichte Erkenntnis; die live gemessenen Ergebnisse einschließlich der widerlegten Hypothesen stehen in den zugehörigen GitHub-Release-Notes und im Architektur-Log. 0.4.22 schließt die Kette mit dem nachgewiesenen Streamwechsel ab; 0.4.23 härtet die Filterung gegen ein einzelnes Mainstream-Fragment im ersten Fenster ab; 0.4.24 korrigiert eine zu früh akzeptierte 2:1-Mehrheit und den wirkungslosen Zeitfallback.
+> Nachträgliche Einordnung (29.11.2026): Die Einträge 0.4.8 bis 0.4.21 beschreiben die jeweils damals erreichte Erkenntnis; die live gemessenen Ergebnisse einschließlich der widerlegten Hypothesen stehen in den zugehörigen GitHub-Release-Notes und im Architektur-Log. 0.4.22 schließt die Kette mit dem nachgewiesenen Streamwechsel ab; 0.4.23 härtet die Filterung gegen ein einzelnes Mainstream-Fragment im ersten Fenster ab; 0.4.24 korrigiert eine zu früh akzeptierte 2:1-Mehrheit und den wirkungslosen Zeitfallback; 0.4.25 entfernt zwei ungenutzte Logger und dokumentiert den dritten CodeQL-Befund als False Positive.
+
+## [0.4.25] - 2026-11-29
+
+### Deutsch
+
+- Wartungsrelease ohne Änderung an Entitäten, Streampfad, Verschlüsselung oder Automatisierungen: Die ungenutzten `_LOGGER`-Definitionen in `api.py` und `config_flow.py` wurden samt der dann überflüssigen `import logging`-Zeilen entfernt. Damit sind zwei CodeQL-`note`-Alerts behoben.
+- Der dritte Alert (`coordinator.py`: `DataUpdateCoordinator` angeblich ungenutzt) ist ein False Positive: Das Symbol ist die generische Basisklasse der Klasse in derselben Datei. Er ist mit einem Kurzkommentar dokumentiert; das Symbol bleibt unverändert.
+- Qualität: `ruff check`, `ruff format --check` und `git diff --check` sauber, 248 Tests grün. Kein Laufzeitverhalten geändert, kein Live-/Hardwarezugriff in diesem Release.
+
+### English
+
+- Maintenance release with no change to entities, stream path, encryption or automations: the unused `_LOGGER` definitions in `api.py` and `config_flow.py` were removed together with the now redundant `import logging` lines. This resolves two CodeQL `note` alerts.
+- The third alert (`coordinator.py`: `DataUpdateCoordinator` allegedly unused) is a false positive: the symbol is the generic base class of the class in the same file. It is documented with a short comment; the symbol remains unchanged.
+- Quality: `ruff check`, `ruff format --check` and `git diff --check` clean, 248 tests passing. No runtime behaviour changed, no live/hardware access in this release.
+
+---
 
 ## [0.4.24] - 2026-11-29
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 import voluptuous as vol
@@ -33,8 +32,6 @@ from .const import (
     DOMAIN,
     REGIONS,
 )
-
-_LOGGER = logging.getLogger(__name__)
 
 # Selector labels come from translations, so the stored value stays a plain
 # region code while the user sees a readable name in every language.

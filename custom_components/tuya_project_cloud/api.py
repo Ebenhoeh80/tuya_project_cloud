@@ -6,7 +6,6 @@ import asyncio
 import hashlib
 import hmac
 import json
-import logging
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -31,8 +30,6 @@ from .const import (
     ERR_SIGN_INVALID,
     REGIONS,
 )
-
-_LOGGER = logging.getLogger(__name__)
 
 EMPTY_BODY_HASH = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
