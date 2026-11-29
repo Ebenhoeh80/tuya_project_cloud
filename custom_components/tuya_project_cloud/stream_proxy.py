@@ -35,6 +35,7 @@ from .hls_ts import (
     shift,
     strip_audio,
     timestamps,
+    video_config,
 )
 from .utils import redact_identifier
 
@@ -142,6 +143,10 @@ class _PlaylistState:
     pending_discontinuity: bool = False
     next_dts: int | None = None
     rebased_generation: int = 0
+    # PMT video entry of the stream the worker started with. Tuya mixes a
+    # 1080p main-stream fragment into each new allocation; FFmpeg would create
+    # a second video stream for it and HA would keep demuxing the stale one.
+    video_config: bytes | None = None
 
 
 @dataclass(frozen=True)
@@ -193,6 +198,7 @@ class TuyaStreamProxy:
         self._playlist_state: dict[str, _PlaylistState] = {}
         self._generations: dict[str, int] = {}
         self._segment_meta: dict[str, _SegmentMeta] = {}
+        self._video_configs: dict[str, tuple[float, bytes | None]] = {}
         self._rebase_locks: dict[str, asyncio.Lock] = {}
         self._base_url: str | None = None
 
@@ -239,6 +245,11 @@ class TuyaStreamProxy:
             key: value
             for key, value in self._segment_meta.items()
             if not key.startswith(f"{token}:segment:")
+        }
+        self._video_configs = {
+            url: value
+            for url, value in self._video_configs.items()
+            if f"{token}:" not in url
         }
         self._rebase_locks.pop(token, None)
         self._resources = {
@@ -397,6 +408,48 @@ class TuyaStreamProxy:
             for token, failed in self._failures.items()
             if now - failed < ALLOCATION_FAILURE_COOLDOWN
         }
+        self._video_configs = {
+            url: value
+            for url, value in self._video_configs.items()
+            if now - value[0] < RESOURCE_TTL
+        }
+
+    async def _video_config(
+        self, token: str, url: str, key_url: str, iv: bytes | None
+    ) -> bytes | None:
+        """Return one upstream segment's PMT video fingerprint.
+
+        The result is cached per signed URL because a client polls the playlist
+        far more often than Tuya publishes a segment. Incomplete fragments have
+        no usable PMT yet and are retried on the next poll.
+        """
+        cache_key = f"{token}:{url}"
+        cached = self._video_configs.get(cache_key)
+        if cached is not None:
+            return cached[1]
+        fetched = await self._fetch(url)
+        if fetched is None:
+            return None
+        body = fetched[0]
+        if _is_mpeg_ts(body):
+            clear = body
+        elif key_url and iv is not None:
+            key_resource = await self._fetch(key_url)
+            if key_resource is None:
+                return None
+            decrypted = decrypt_segment(body, key_resource[0], iv)
+            if decrypted is None:
+                return None
+            padding = len(decrypted) % 188
+            clear = decrypted[:-padding] if padding else decrypted
+        else:
+            return None
+        clear = strip_audio(clear)
+        first_dts, _ = pes_timestamps(clear)
+        config = video_config(clear) if first_dts is not None else None
+        if config is not None:
+            self._video_configs[cache_key] = (time.monotonic(), config)
+        return config
 
     async def playlist(self, token: str) -> str | None:
         """Return a local playlist with all signed upstream URLs hidden."""
@@ -513,8 +566,29 @@ class TuyaStreamProxy:
                 segment_iv = bytes.fromhex(iv_hex)
             except ValueError:
                 segment_iv = None
+        configs: dict[str, bytes | None] = {}
+        for url, _, _, _ in candidates:
+            configs[url] = await self._video_config(
+                token, url, upstream_key_url, segment_iv
+            )
+        if state.video_config is None:
+            known = [config for config in configs.values() if config is not None]
+            # One lone 1080p fragment must not define the target format. Wait
+            # for a clear majority of the current window before advertising it.
+            if len(known) >= 3:
+                best = max(set(known), key=known.count)
+                if known.count(best) * 2 > len(known):
+                    state.video_config = best
         fresh: list[tuple[tuple[int, str], _Segment]] = []
         for url, item_duration, item_key_line, item_discontinuity in candidates:
+            # A main-stream fragment at the start of a new Tuya allocation has
+            # a different PMT video entry. Advertising it makes FFmpeg replace
+            # the video stream object that HA's worker still demuxes.
+            if (
+                state.video_config is not None
+                and configs.get(url) != state.video_config
+            ):
+                continue
             identity = (allocation.generation, url)
             # Tuya keeps old segments in the growing list. Once a segment has
             # left our window it must not reappear as a "new" one later.

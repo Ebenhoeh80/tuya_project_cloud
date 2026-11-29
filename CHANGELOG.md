@@ -1,5 +1,25 @@
 # Changelog / Änderungen
 
+> Nachträgliche Einordnung (29.11.2026): Die Einträge 0.4.8 bis 0.4.21 beschreiben die jeweils damals erreichte Erkenntnis; die live gemessenen Ergebnisse einschließlich der widerlegten Hypothesen stehen in den zugehörigen GitHub-Release-Notes und im Architektur-Log. 0.4.22 schließt die Kette mit dem nachgewiesenen Streamwechsel ab.
+
+## [0.4.22] - 2026-11-29
+
+### Deutsch
+
+- Die Forensik nach 0.4.21 zeigte eine zweite Video-Stream-Ebene: Jede neue Tuya-Allokation startet mit einem 1920×1080/29,97-fps-Mainstream-Fragment, danach folgen 640×360/15-fps-Substream-Segmente. Der Proxy mischte beide Formate in einem Fenster. FFmpeg legte dafür ein zweites Video-Stream-Objekt an; HA merkt sich beim Worker-Start aber `streams.video[0]` und demuxte danach nur noch dieses. Ergebnis war eine eingefrorene HA-Playlist bei drei Segmenten und ein PAN-Player ohne Bild.
+- Lösung: Der Proxy liest den PMT-Videoeintrag jedes frisch sichtbaren Segments einmalig und cachet ihn pro signierter URL. Sobald eine klare Mehrheit im Vier-Segment-Fenster vorliegt, werden Segmente mit abweichendem Videoformat aus der lokalen Playlist ausgeschlossen. Damit enthält schon das erste ausgelieferte Fenster ausschließlich das Format, das HA anschließend demuxt. Token-Routen, Verschlüsselung, Audioentfernung, Rebase-Logik, Entity-/Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Risiko: Zeitweise sind weniger als vier Segmente sichtbar; die Playlist bleibt dadurch kürzer, aber konsistent. Ein formatwechselnder Anbieter würde bis zur erneuten Mehrheitsbildung keine Segmente des neuen Formats anbieten. Der zusätzliche Lesevorgang pro neuem Segment ist einmalig und gecacht.
+- Qualität: Neue Regressionstests für PMT-Fingerprints und für ein bereits im ersten Fenster ausgeblendetes Mainstream-Fragment. 243 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Demux-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+
+### English
+
+- Forensics after 0.4.21 exposed a second video-stream layer: every new Tuya allocation starts with a 1920x1080/29.97 fps main-stream fragment, followed by 640x360/15 fps sub-stream segments. The proxy mixed both formats in one window. FFmpeg created a second video-stream object, while HA keeps the `streams.video[0]` object captured at worker start and then demuxes only that one. The result was a frozen HA playlist at three segments and a pan player without a picture.
+- Fix: the proxy reads the PMT video entry of each newly visible segment once and caches it per signed URL. As soon as a clear majority exists in the four-segment window, segments with a different video format are excluded from the local playlist. The very first advertised window therefore contains only the format HA will keep demuxing. Token routes, encryption, audio removal, rebase logic, entity/unique IDs, device identifiers and automations are unchanged; the wallbox stays read-only.
+- Risk: fewer than four segments may be visible temporarily; the playlist is shorter but consistent. A provider switching formats would not advertise the new format until it becomes the majority. The extra read per new segment is one-off and cached.
+- Quality: new regression tests cover PMT fingerprints and a main-stream fragment hidden already in the first window. 243 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, demux, stream and soak results are documented in the release notes after installation.
+
+---
+
 ## [0.4.21] - 2026-11-28
 
 ### Deutsch

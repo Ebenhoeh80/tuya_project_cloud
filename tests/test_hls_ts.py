@@ -17,6 +17,7 @@ from custom_components.tuya_project_cloud.hls_ts import (
     shift,
     strip_audio,
     timestamps,
+    video_config,
 )
 
 _KEY = bytes(range(16))
@@ -191,6 +192,21 @@ def _video_packet() -> bytearray:
     packet[1] = 0x41
     packet[2] = 0x00
     return packet
+
+
+def test_video_config_fingerprints_pmt_video_entry() -> None:
+    """A main-stream PMT entry must be distinguishable from the sub-stream."""
+    sub = bytearray(_pmt_section(audio=False))
+    main = bytearray(_pmt_section(audio=False))
+    # Real Tuya main-stream entries carry a different elementary PID.
+    main[13] = 0x02
+    sub[13] = 0x00
+    sub_config = video_config(bytes(_psi_packet(0x1000, bytes(sub))))
+    main_config = video_config(bytes(_psi_packet(0x1000, bytes(main))))
+    assert sub_config is not None
+    assert main_config is not None
+    assert sub_config != main_config
+    assert video_config(b"\x47" + b"\xff" * 187) is None
 
 
 def test_strip_audio_nulls_audio_packets_and_rewrites_pmt() -> None:

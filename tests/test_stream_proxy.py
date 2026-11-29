@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+import zlib
 from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -94,6 +95,55 @@ def _growing_playlist(segments: int, prefix: str = "segment") -> str:
     return "\n".join(lines) + "\n"
 
 
+def _segment_body(*, video_pid: int = 0x0100) -> bytes:
+    """Return a clear TS segment with a PMT and a video PES timestamp."""
+    section = bytearray(
+        [0x02, 0x00, 0x12, 0x00, 0x01, 0xC1, 0x00, 0x00, 0xE1, 0x00, 0xF0, 0x00]
+    )
+    section.extend([0x1B, 0xE0 | (video_pid >> 8), video_pid & 0xFF, 0xF0, 0x00])
+    section.extend((zlib.crc32(section) & 0xFFFFFFFF).to_bytes(4, "big"))
+    packet = bytearray(188)
+    packet[0] = 0x47
+    packet[1] = 0x40
+    packet[2] = 0x00
+    packet[3] = 0x10
+    packet[4] = 0x00
+    packet[5 : 5 + len(section)] = section
+    return bytes(packet) + _ts_packet(90000, 90000)
+
+
+def _session(
+    *responses: bytes | str | MagicMock,
+    segment_body: bytes | None = None,
+    key_body: bytes = b"key-bytes",
+    segment_headers: dict[str, str] | None = None,
+    key_headers: dict[str, str] | None = None,
+) -> MagicMock:
+    """Return a session that answers by resource type instead of call order."""
+    queue = list(responses)
+    position = 0
+
+    def get(url: str, **_kwargs: object) -> MagicMock:
+        nonlocal position
+        if ".m3u8" in url:
+            item = queue[min(position, len(queue) - 1)] if queue else b""
+            position += 1
+            if isinstance(item, MagicMock):
+                return item
+            body = item.encode() if isinstance(item, str) else item
+            return _response(body)
+        if "key.bin" in url:
+            return _response(key_body, headers=key_headers)
+        if "segment" in url:
+            return _response(
+                segment_body if segment_body is not None else _segment_body(),
+                headers=segment_headers,
+            )
+        return _response(b"", status=404)
+
+    return MagicMock(get=MagicMock(side_effect=get))
+
+
 def _segment_paths(playlist: str | None) -> list[str]:
     """Return only the segment URLs of a rewritten playlist."""
     assert playlist is not None
@@ -104,15 +154,10 @@ def _segment_paths(playlist: str | None) -> list[str]:
 async def test_playlist_hides_all_signed_upstream_urls() -> None:
     """The rewritten playlist contains only opaque local URLs."""
     proxy, token, allocate = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(PLAYLIST.encode()),
-            _response(b"segment-bytes", headers={"Content-Type": "video/mp2ts"}),
-            _response(
-                b"key-bytes", headers={"Content-Type": "application/octet-stream"}
-            ),
-        ]
+    session = _session(
+        PLAYLIST,
+        segment_headers={"Content-Type": "video/mp2ts"},
+        key_headers={"Content-Type": "application/octet-stream"},
     )
     with (
         patch(
@@ -141,7 +186,7 @@ async def test_playlist_hides_all_signed_upstream_urls() -> None:
         key = await proxy.resource(
             token, "key", key_path.rsplit("/", 1)[-1].removesuffix(".key")
         )
-    assert segment is not None and segment[0] == b"segment-bytes"
+    assert segment is not None and segment[0] == _segment_body()
     assert key is not None and key[0] == b"key-bytes"
     allocate.assert_awaited_once_with("cam1", "hls")
 
@@ -169,13 +214,7 @@ async def test_allocation_is_cached_until_invalidated() -> None:
 async def test_failed_playlist_forces_one_fresh_allocation() -> None:
     """An upstream error triggers exactly one re-allocation."""
     proxy, token, allocate = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(b"", status=503),
-            _response(PLAYLIST.encode()),
-        ]
-    )
+    session = _session(_response(b"", status=503), PLAYLIST)
     with patch(
         "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
         return_value=session,
@@ -235,14 +274,7 @@ async def test_source_url_is_stable_and_opaque() -> None:
 async def test_invalidation_keeps_inflight_resources() -> None:
     """A renewal does not break clients still reading the previous playlist."""
     proxy, token, allocate = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(PLAYLIST.encode()),
-            _response(b"segment-bytes"),
-            _response(PLAYLIST.encode()),
-        ]
-    )
+    session = _session(PLAYLIST, PLAYLIST)
     with (
         patch(
             "custom_components.tuya_project_cloud.stream_proxy.get_url",
@@ -261,7 +293,7 @@ async def test_invalidation_keeps_inflight_resources() -> None:
         proxy.invalidate(token)
         resource = await proxy.resource(token, "segment", resource_id)
         assert await proxy.playlist(token) is not None
-    assert resource is not None and resource[0] == b"segment-bytes"
+    assert resource is not None and resource[0] == _segment_body()
     assert allocate.await_count == 2
 
 
@@ -269,10 +301,7 @@ async def test_invalidation_keeps_inflight_resources() -> None:
 async def test_ttl_prunes_allocations_and_resources() -> None:
     """Expired allocations and resources are dropped automatically."""
     proxy, token, allocate = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[_response(PLAYLIST.encode()), _response(PLAYLIST.encode())]
-    )
+    session = _session(PLAYLIST, PLAYLIST)
     with (
         patch("custom_components.tuya_project_cloud.stream_proxy.ALLOCATION_TTL", 0.0),
         patch("custom_components.tuya_project_cloud.stream_proxy.RESOURCE_TTL", 0.0),
@@ -295,15 +324,10 @@ async def test_ttl_prunes_allocations_and_resources() -> None:
 async def test_views_serve_rewritten_playlist_segments_and_keys() -> None:
     """The registered views return 200 responses without upstream URLs."""
     proxy, token, _ = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(PLAYLIST.encode()),
-            _response(b"segment-bytes", headers={"Content-Type": "video/mp2ts"}),
-            _response(
-                b"key-bytes", headers={"Content-Type": "application/octet-stream"}
-            ),
-        ]
+    session = _session(
+        PLAYLIST,
+        segment_headers={"Content-Type": "video/mp2ts"},
+        key_headers={"Content-Type": "application/octet-stream"},
     )
     with (
         patch(
@@ -328,7 +352,7 @@ async def test_views_serve_rewritten_playlist_segments_and_keys() -> None:
             MagicMock(), token, key_path.rsplit("/", 1)[-1]
         )
     assert playlist_response.status == 200
-    assert segment_response.status == 200 and segment_response.body == b"segment-bytes"
+    assert segment_response.status == 200 and segment_response.body == _segment_body()
     assert key_response.status == 200 and key_response.body == b"key-bytes"
     assert "upstream.invalid" not in playlist
 
@@ -337,19 +361,10 @@ async def test_views_serve_rewritten_playlist_segments_and_keys() -> None:
 async def test_views_strip_charset_from_upstream_content_types() -> None:
     """Parameterised upstream MIME types must not break aiohttp responses."""
     proxy, token, _ = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(PLAYLIST.encode()),
-            _response(
-                b"segment-bytes",
-                headers={"Content-Type": "video/mp2t; charset=binary"},
-            ),
-            _response(
-                b"key-bytes",
-                headers={"Content-Type": "application/octet-stream; charset=binary"},
-            ),
-        ]
+    session = _session(
+        PLAYLIST,
+        segment_headers={"Content-Type": "video/mp2t; charset=binary"},
+        key_headers={"Content-Type": "application/octet-stream; charset=binary"},
     )
     with (
         patch(
@@ -373,7 +388,7 @@ async def test_views_strip_charset_from_upstream_content_types() -> None:
         key_response = await TuyaKeyView(proxy).get(
             MagicMock(), token, key_path.rsplit("/", 1)[-1]
         )
-    assert segment_response.status == 200 and segment_response.body == b"segment-bytes"
+    assert segment_response.status == 200 and segment_response.body == _segment_body()
     assert segment_response.content_type == "video/mp2t"
     assert key_response.status == 200 and key_response.body == b"key-bytes"
     assert key_response.content_type == "application/octet-stream"
@@ -472,14 +487,7 @@ async def test_proxy_never_logs_upstream_urls_or_keys(caplog) -> None:
 async def test_playlist_uses_sliding_window_with_advancing_sequence() -> None:
     """Tuya's growing segment list becomes a bounded live HLS window."""
     proxy, token, allocate = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(_growing_playlist(2).encode()),
-            _response(_growing_playlist(5).encode()),
-            _response(_growing_playlist(7).encode()),
-        ]
-    )
+    session = _session(_growing_playlist(2), _growing_playlist(5), _growing_playlist(7))
     with (
         patch(
             "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
@@ -517,19 +525,85 @@ async def test_playlist_uses_sliding_window_with_advancing_sequence() -> None:
 
 
 @pytest.mark.asyncio
+async def test_first_playlist_excludes_main_stream_before_worker_starts() -> None:
+    """The first advertised window must already contain only the sub-stream."""
+    proxy, token, _ = _proxy()
+    playlist = _growing_playlist(4)
+    main_stream = _segment_body(video_pid=0x0102)
+    sub_stream = _segment_body()
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        if ".m3u8" in url:
+            return playlist.encode(), {}
+        if "key.bin" in url:
+            return b"key-bytes", {}
+        if "segment0.ts" in url:
+            return main_stream, {}
+        if "segment" in url:
+            return sub_stream, {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        text = await proxy.playlist(token)
+
+    assert text is not None
+    paths = _segment_paths(text)
+    assert len(paths) == 3
+    assert "segment0" not in text
+    assert proxy._playlist_state[token].video_config is not None
+
+
+@pytest.mark.asyncio
+async def test_playlist_excludes_segments_with_a_different_video_config() -> None:
+    """A 1080p main-stream fragment must not enter the sub-stream window."""
+    proxy, token, _allocate = _proxy()
+    session = _session(_growing_playlist(2), _growing_playlist(3))
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+            return_value=session,
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first = await proxy.playlist(token)
+        state = proxy._playlist_state[token]
+        state.video_config = b"sub-stream"
+        for item in state.segments:
+            proxy._video_configs[f"{token}:{item.url}"] = (
+                time.monotonic(),
+                b"sub-stream",
+            )
+        # The third upstream segment belongs to the 1080p main stream.
+        proxy._video_configs[
+            f"{token}:https://upstream.invalid/live/segment2.ts?token=SEGTOKEN"
+        ] = (time.monotonic(), b"main-stream")
+        second = await proxy.playlist(token)
+
+    assert len(_segment_paths(first)) == 2
+    assert len(_segment_paths(second)) == 2
+    assert second == first
+
+
+@pytest.mark.asyncio
 async def test_allocation_change_bridges_old_and_new_segments() -> None:
     """A renewed Tuya session does not reuse a sequence for a new segment."""
     proxy, token, allocate = _proxy()
     old_source = "https://upstream.invalid/live/old.m3u8?signInfo=OLD"
     new_source = "https://upstream.invalid/live/new.m3u8?signInfo=NEW"
     allocate.side_effect = [old_source, new_source]
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(_growing_playlist(2).encode()),
-            _response(_growing_playlist(2, prefix="renewed").encode()),
-            _response(_growing_playlist(4, prefix="renewed").encode()),
-        ]
+    session = _session(
+        _growing_playlist(2),
+        _growing_playlist(2, prefix="renewed"),
+        _growing_playlist(4, prefix="renewed"),
     )
     with (
         patch(
@@ -566,14 +640,7 @@ async def test_allocation_change_bridges_old_and_new_segments() -> None:
 async def test_frozen_playlist_forces_fresh_allocation() -> None:
     """A reachable playlist that stops growing is renewed proactively."""
     proxy, token, allocate = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(PLAYLIST.encode()),
-            _response(PLAYLIST.encode()),
-            _response(PLAYLIST.encode()),
-        ]
-    )
+    session = _session(PLAYLIST, PLAYLIST, PLAYLIST)
     with (
         patch(
             "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
@@ -593,13 +660,7 @@ async def test_frozen_playlist_forces_fresh_allocation() -> None:
 async def test_playlist_keeps_key_rewrite_in_sliding_window() -> None:
     """The AES key stays local even after the window advances."""
     proxy, token, _ = _proxy()
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(_growing_playlist(2).encode()),
-            _response(_growing_playlist(6).encode()),
-        ]
-    )
+    session = _session(_growing_playlist(2), _growing_playlist(6))
     with (
         patch(
             "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
@@ -660,13 +721,10 @@ async def test_empty_renewed_playlist_keeps_discontinuity_pending() -> None:
         "https://upstream.invalid/live/old.m3u8?signInfo=OLD",
         "https://upstream.invalid/live/new.m3u8?signInfo=NEW",
     ]
-    session = MagicMock()
-    session.get = MagicMock(
-        side_effect=[
-            _response(_growing_playlist(2).encode()),
-            _response(b"#EXTM3U\n#EXT-X-TARGETDURATION:3\n"),
-            _response(_growing_playlist(2, prefix="renewed").encode()),
-        ]
+    session = _session(
+        _growing_playlist(2),
+        b"#EXTM3U\n#EXT-X-TARGETDURATION:3\n",
+        _growing_playlist(2, prefix="renewed"),
     )
     with patch(
         "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
@@ -1257,10 +1315,12 @@ async def test_rebased_segment_bodies_are_bounded() -> None:
         assert text is not None
         resource_id = _segment_paths(text)[0].rsplit("/", 1)[-1].removesuffix(".ts")
         key = f"{token}:segment:{resource_id}"
+        # One upstream read is the PMT fingerprint probe during playlist creation.
+        assert fetches == 1
         first = await proxy.resource(token, "segment", resource_id)
         second = await proxy.resource(token, "segment", resource_id)
         assert first is not None and second is not None
-        assert fetches == 1
+        assert fetches == 2
         assert second[0] == first[0]
 
         proxy._resources[key] = replace(
@@ -1269,7 +1329,7 @@ async def test_rebased_segment_bodies_are_bounded() -> None:
         proxy._prune()
         assert proxy._resources[key].body is None
         await proxy.resource(token, "segment", resource_id)
-        assert fetches == 2
+        assert fetches == 3
 
         proxy._resources[key] = replace(
             proxy._resources[key], created=time.monotonic() - RESOURCE_TTL - 1
@@ -1318,7 +1378,7 @@ async def test_resource_is_not_stored_after_unload() -> None:
         if url == UPSTREAM:
             return PLAYLIST.encode(), {}
         if "segment1.ts" in url:
-            return b"segment-bytes" * 30, {}
+            return _segment_body() * 30, {}
         return None
 
     async def forget_during_rebase(

@@ -131,6 +131,36 @@ def _pes_timestamp_positions(packet: bytes, index: int) -> tuple[int, ...]:
     return ()
 
 
+def video_config(data: bytes) -> bytes | None:
+    """Return the PMT video entry as a fingerprint of the video format.
+
+    Tuya starts each new HLS allocation with a 1920x1080/29.97 fps main-stream
+    segment and continues with 640x360/15 fps sub-stream segments. FFmpeg treats
+    that change as a new video stream, while Home Assistant keeps demuxing the
+    object it captured when the worker started and then sees no packets at all.
+    The H.264 SPS is carried in the PMT descriptor rather than in-band, so the
+    video stream entry (type, PID and descriptors) is the reliable fingerprint.
+    """
+    for start in range(0, len(data) - _PACKET_SIZE + 1, _PACKET_SIZE):
+        parsed = _packet_section(data[start : start + _PACKET_SIZE])
+        if parsed is None or parsed[1][0] != 0x02:
+            continue
+        section = parsed[1]
+        end = len(section) - 4
+        index = 12 + (((section[10] & 0x0F) << 8) | section[11])
+        while index + 5 <= end:
+            stream_type = section[index]
+            pid = ((section[index + 1] & 0x1F) << 8) | section[index + 2]
+            length = ((section[index + 3] & 0x0F) << 8) | section[index + 4]
+            entry_end = index + 5 + length
+            if entry_end > end:
+                break
+            if stream_type == 0x1B:
+                return bytes(section[index:entry_end]) + pid.to_bytes(2, "big")
+            index = entry_end
+    return None
+
+
 def is_later(value: int, previous: int) -> bool:
     """Compare 33-bit timestamps across the wraparound boundary."""
     return ((value - previous) % _PTS_MODULO) < (_PTS_MODULO // 2)
