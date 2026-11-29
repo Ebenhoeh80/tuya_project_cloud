@@ -560,6 +560,70 @@ async def test_first_playlist_excludes_main_stream_before_worker_starts() -> Non
 
 
 @pytest.mark.asyncio
+async def test_first_playlist_waits_for_clear_video_format() -> None:
+    """A lone 1080p fragment must not become FFmpeg's pinned video stream."""
+    proxy, token, _ = _proxy()
+    session = _session(_growing_playlist(1), _growing_playlist(4))
+    main_url = f"{token}:https://upstream.invalid/live/segment0.ts?token=SEGTOKEN"
+    proxy._video_configs[main_url] = (time.monotonic(), b"main-stream")
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+            return_value=session,
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        waiting = await proxy.playlist(token)
+        state = proxy._playlist_state[token]
+        assert waiting is not None
+        assert _segment_paths(waiting) == []
+        assert state.video_config is None
+        assert state.pending_discontinuity is True
+        advertised = await proxy.playlist(token)
+
+    assert advertised is not None
+    assert state.video_config != b"main-stream"
+    assert len(_segment_paths(advertised)) == 3
+    assert "#EXT-X-DISCONTINUITY" in advertised.splitlines()
+    assert sum(line == "#EXT-X-DISCONTINUITY" for line in advertised.splitlines()) == 1
+
+
+@pytest.mark.asyncio
+async def test_known_wrong_format_segment_leaves_the_window() -> None:
+    """A fragment that slipped in early is removed once the format is known."""
+    proxy, token, _ = _proxy()
+    session = _session(_growing_playlist(4), _growing_playlist(4))
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+            return_value=session,
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first = await proxy.playlist(token)
+        state = proxy._playlist_state[token]
+        assert state.video_config is not None
+        old_url = state.segments[0].url
+        old_resource = state.segments[0].resource_id
+        proxy._video_configs[f"{token}:{old_url}"] = (
+            time.monotonic(),
+            b"main-stream",
+        )
+        second = await proxy.playlist(token)
+
+    assert old_resource in (first or "")
+    assert old_resource not in (second or "")
+    assert state.sequence == 1
+    assert len(_segment_paths(second)) == 3
+
+
+@pytest.mark.asyncio
 async def test_playlist_excludes_segments_with_a_different_video_config() -> None:
     """A 1080p main-stream fragment must not enter the sub-stream window."""
     proxy, token, _allocate = _proxy()
@@ -1396,6 +1460,10 @@ async def test_resource_is_not_stored_after_unload() -> None:
         patch(
             "custom_components.tuya_project_cloud.stream_proxy.get_url",
             return_value="http://ha.invalid:8123",
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.FORMAT_WAIT_TIMEOUT",
+            0.0,
         ),
     ):
         text = await proxy.playlist(token)

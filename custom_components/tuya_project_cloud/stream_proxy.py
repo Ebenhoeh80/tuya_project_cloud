@@ -69,6 +69,12 @@ PLAYLIST_WINDOW = 4
 # Tuya can leave a signed playlist reachable but frozen when its session
 # expires. Without a fetch error the worker would simply run out of segments.
 PLAYLIST_STALE_TIMEOUT = 30.0
+# FFmpeg pins the first video stream object it sees. A lone 1080p fragment at
+# the start of a new allocation would become that object even though the rest
+# of the window is the 640x360 sub-stream. Wait briefly for a decisive format
+# before advertising the first segment; fall back after this timeout so a
+# provider with a permanently tiny window cannot stall the stream forever.
+FORMAT_WAIT_TIMEOUT = 10.0
 # One video frame at 25 fps, used to connect consecutive segments.
 FRAME_TICKS = 90000 // 25
 # A freshly allocated segment can be fetched before its first video PES
@@ -147,6 +153,7 @@ class _PlaylistState:
     # 1080p main-stream fragment into each new allocation; FFmpeg would create
     # a second video stream for it and HA would keep demuxing the stale one.
     video_config: bytes | None = None
+    created: float = field(default_factory=time.monotonic)
 
 
 @dataclass(frozen=True)
@@ -573,12 +580,50 @@ class TuyaStreamProxy:
             )
         if state.video_config is None:
             known = [config for config in configs.values() if config is not None]
-            # One lone 1080p fragment must not define the target format. Wait
-            # for a clear majority of the current window before advertising it.
-            if len(known) >= 3:
+            if known:
                 best = max(set(known), key=known.count)
-                if known.count(best) * 2 > len(known):
+                has_majority = known.count(best) * 2 > len(known)
+                if has_majority and len(known) >= 3:
                     state.video_config = best
+                elif (
+                    not state.segments
+                    and (len(known) < 2 or not has_majority)
+                    and time.monotonic() - state.created < FORMAT_WAIT_TIMEOUT
+                ):
+                    # FFmpeg pins the first video object it sees. A lone 1080p
+                    # fragment would be advertised before the sub stream is
+                    # visible, and HA would keep demuxing that pinned object.
+                    # Publish an empty live playlist until the format is clear.
+                    _LOGGER.debug("HLS playlist waits for video format %s", label)
+                    state.generation = allocation.generation
+                    state.pending_discontinuity = True
+                    state.target_duration = target_duration
+                    state.text = (
+                        "#EXTM3U\n"
+                        "#EXT-X-VERSION:6\n"
+                        f"#EXT-X-TARGETDURATION:{target_duration}\n"
+                        f"#EXT-X-MEDIA-SEQUENCE:{state.sequence}\n"
+                        f"#EXT-X-DISCONTINUITY-SEQUENCE:{allocation.generation}\n"
+                    )
+                    self._prune()
+                    return state.text
+        # A main-stream fragment can slip into the window while the format is
+        # still undecided. Drop it once the target is known instead of leaving
+        # a segment in the playlist that FFmpeg cannot demux with the pinned
+        # video stream object.
+        if state.video_config is not None and state.segments:
+            kept: list[_Segment] = []
+            for item in state.segments:
+                cached = self._video_configs.get(f"{token}:{item.url}")
+                if (
+                    cached is not None
+                    and cached[1] is not None
+                    and cached[1] != state.video_config
+                ):
+                    state.sequence += 1
+                    continue
+                kept.append(item)
+            state.segments = kept
         fresh: list[tuple[tuple[int, str], _Segment]] = []
         for url, item_duration, item_key_line, item_discontinuity in candidates:
             # A main-stream fragment at the start of a new Tuya allocation has

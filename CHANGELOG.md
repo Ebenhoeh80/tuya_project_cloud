@@ -1,6 +1,24 @@
 # Changelog / Änderungen
 
-> Nachträgliche Einordnung (29.11.2026): Die Einträge 0.4.8 bis 0.4.21 beschreiben die jeweils damals erreichte Erkenntnis; die live gemessenen Ergebnisse einschließlich der widerlegten Hypothesen stehen in den zugehörigen GitHub-Release-Notes und im Architektur-Log. 0.4.22 schließt die Kette mit dem nachgewiesenen Streamwechsel ab.
+> Nachträgliche Einordnung (29.11.2026): Die Einträge 0.4.8 bis 0.4.21 beschreiben die jeweils damals erreichte Erkenntnis; die live gemessenen Ergebnisse einschließlich der widerlegten Hypothesen stehen in den zugehörigen GitHub-Release-Notes und im Architektur-Log. 0.4.22 schließt die Kette mit dem nachgewiesenen Streamwechsel ab; 0.4.23 härtet die Filterung gegen ein einzelnes Mainstream-Fragment im ersten Fenster ab.
+
+## [0.4.23] - 2026-11-29
+
+### Deutsch
+
+- Die Live-Prüfung nach 0.4.22 zeigte, dass die Mehrheitsprüfung ab drei bekannten Segmenten für das **erste** Playlist-Fenster zu spät sein kann: Tuya liefert zu Beginn einer Allokation gelegentlich nur ein einzelnes 1920×1080-Mainstream-Fragment. FFmpeg übernimmt dieses als erstes Video-Stream-Objekt; die anschließenden 640×360-Substream-Segmente erscheinen zwar, HA demuxt aber weiterhin das eingefrorene `streams.video[0]`. Der PMT-Fingerprint trennt die Formate zuverlässig (`fd03698c` = Substream, `395eac75` = Mainstream), wurde aber erst nach dem Advertising wirksam.
+- Lösung: Solange im ersten Fenster noch keine klare Format-Mehrheit vorliegt, gibt der Proxy eine leere Live-Playlist heraus und markiert das erste echte Segment als Diskontinuität. Sobald zwei Segmente dasselbe Format zeigen oder die bewährte Drei-Segment-Mehrheit greift, wird das Zielformat gesetzt. Segmente mit abweichendem Fingerprint werden danach aus dem Fenster entfernt. Ein 10-Sekunden-Fallback verhindert, dass ein dauerhaft kleines Fenster den Stream blockiert. Token-Routen, Verschlüsselung, Audioentfernung, Rebase-Logik, Entity-/Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Risiko: Der Stream-start verzögert sich um bis zu 10 Sekunden, wenn Tuya nur ein Formatfragment liefert. In dieser Zeit ist die Playlist leer, aber gültig. Ein echter Formatwechsel des Anbieters wird erst nach erneuter Mehrheitsbildung übernommen.
+- Qualität: Neue Regressionstests `test_first_playlist_waits_for_clear_video_format` und `test_known_wrong_format_segment_leaves_the_window`. 245 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Demux-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+
+### English
+
+- Live verification after 0.4.22 showed that the majority check requiring three known segments can be too late for the **first** playlist window: at the start of an allocation Tuya sometimes serves only a single 1920x1080 main-stream fragment. FFmpeg adopts it as the first video stream object; the following 640x360 sub-stream segments do arrive, but HA keeps demuxing the frozen `streams.video[0]`. The PMT fingerprint reliably separates the formats (`fd03698c` = sub stream, `395eac75` = main stream), but it became effective only after advertising.
+- Fix: while the first window has no clear format majority, the proxy serves an empty live playlist and marks the first real segment as a discontinuity. As soon as two segments share a format or the established three-segment majority applies, the target format is set. Segments with a different fingerprint are then removed from the window. A 10-second fallback prevents a permanently tiny window from blocking the stream. Token routes, encryption, audio removal, rebase logic, entity/unique IDs, device identifiers and automations are unchanged; the wallbox stays read-only.
+- Risk: stream start can be delayed by up to 10 seconds when Tuya serves only one format fragment. During that time the playlist is empty but valid. A genuine provider format switch is adopted only after a new majority forms.
+- Quality: new regression tests `test_first_playlist_waits_for_clear_video_format` and `test_known_wrong_format_segment_leaves_the_window`. 245 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, demux, stream and soak results are documented in the release notes after installation.
+
+---
 
 ## [0.4.22] - 2026-11-29
 
