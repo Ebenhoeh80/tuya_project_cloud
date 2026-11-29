@@ -13,6 +13,7 @@ import logging
 import re
 import secrets
 import time
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 from urllib.parse import urljoin
@@ -50,6 +51,11 @@ PLAYLIST_PATH = f"/api/{DOMAIN}/stream"
 def _token_hash(token: str) -> str:
     """Return a short non-reversible proxy-token label for debug logs."""
     return hashlib.sha256(token.encode()).hexdigest()[:8]
+
+
+def _hash8(value: bytes) -> str:
+    """Return a short non-reversible label for a video fingerprint."""
+    return hashlib.sha256(value).hexdigest()[:8]
 
 
 # Tuya's signed HLS session stopped producing new segments after roughly
@@ -581,18 +587,41 @@ class TuyaStreamProxy:
         if state.video_config is None:
             known = [config for config in configs.values() if config is not None]
             if known:
-                best = max(set(known), key=known.count)
-                has_majority = known.count(best) * 2 > len(known)
-                if has_majority and len(known) >= 3:
-                    state.video_config = best
-                elif (
-                    not state.segments
-                    and (len(known) < 2 or not has_majority)
-                    and time.monotonic() - state.created < FORMAT_WAIT_TIMEOUT
-                ):
-                    # FFmpeg pins the first video object it sees. A lone 1080p
-                    # fragment would be advertised before the sub stream is
-                    # visible, and HA would keep demuxing that pinned object.
+                counts = Counter(known)
+                best, best_count = counts.most_common(1)[0]
+                second = counts.most_common(2)[1][1] if len(counts) > 1 else 0
+                # Two equal fragments are not decisive: Tuya can start an
+                # allocation with two main-stream fragments before the sub
+                # stream appears. Wait until one format clearly dominates;
+                # otherwise FFmpeg pins a main-stream video object and Home
+                # Assistant keeps demuxing it while sub-stream packets arrive.
+                latest = next(
+                    (config for config in reversed(configs.values()) if config), None
+                )
+                # Resolve only when the dominant format is also the newest one.
+                # Tuya starts a session with one or two main-stream fragments;
+                # a bare 2:1 majority would pin that transient format forever.
+                decisive = (len(counts) == 1 and best_count >= 2) or (
+                    best_count >= 3 and best_count > second and best == latest
+                )
+                timed_out = time.monotonic() - state.created >= FORMAT_WAIT_TIMEOUT
+                if decisive or timed_out:
+                    # On a timeout the most recent readable format is the safer
+                    # choice: Tuya emits the transient main stream first and the
+                    # live sub stream afterwards.
+                    state.video_config = best if decisive else latest or best
+                    _LOGGER.debug(
+                        "HLS video format resolved for route %s: %s "
+                        "(candidates=%s, best=%s, next=%s, latest=%s, timeout=%s)",
+                        label,
+                        _hash8(state.video_config),
+                        len(known),
+                        best_count,
+                        second,
+                        _hash8(latest) if latest else "none",
+                        timed_out,
+                    )
+                elif not state.segments:
                     # Publish an empty live playlist until the format is clear.
                     _LOGGER.debug("HLS playlist waits for video format %s", label)
                     state.generation = allocation.generation

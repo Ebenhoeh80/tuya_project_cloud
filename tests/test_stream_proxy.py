@@ -23,8 +23,12 @@ from custom_components.tuya_project_cloud.hls_ts import (
     pes_timestamps,
     timestamps,
 )
+from custom_components.tuya_project_cloud.hls_ts import (
+    video_config as _video_config,
+)
 from custom_components.tuya_project_cloud.stream_proxy import (
     BODY_TTL,
+    FORMAT_WAIT_TIMEOUT,
     RESOURCE_TTL,
     TuyaKeyView,
     TuyaPlaylistView,
@@ -134,7 +138,7 @@ def _session(
             return _response(body)
         if "key.bin" in url:
             return _response(key_body, headers=key_headers)
-        if "segment" in url:
+        if ".ts" in url:
             return _response(
                 segment_body if segment_body is not None else _segment_body(),
                 headers=segment_headers,
@@ -589,6 +593,116 @@ async def test_first_playlist_waits_for_clear_video_format() -> None:
     assert len(_segment_paths(advertised)) == 3
     assert "#EXT-X-DISCONTINUITY" in advertised.splitlines()
     assert sum(line == "#EXT-X-DISCONTINUITY" for line in advertised.splitlines()) == 1
+
+
+@pytest.mark.asyncio
+async def test_two_main_stream_fragments_do_not_pin_video_format() -> None:
+    """A 2:1 early majority must not pin the transient 1080p main stream."""
+    proxy, token, _ = _proxy()
+    main_stream = _segment_body(video_pid=0x0102)
+    sub_stream = _segment_body()
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        if ".m3u8" in url:
+            return _growing_playlist(3).encode(), {}
+        if "key.bin" in url:
+            return b"key-bytes", {}
+        if "segment0.ts" in url or "segment1.ts" in url:
+            return main_stream, {}
+        if "segment" in url:
+            return sub_stream, {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        waiting = await proxy.playlist(token)
+        state = proxy._playlist_state[token]
+        assert _segment_paths(waiting) == []
+        assert state.video_config is None
+
+        async def growing_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+            if ".m3u8" in url:
+                return _growing_playlist(6).encode(), {}
+            return await fake_fetch(url)
+
+        with patch.object(proxy, "_fetch", side_effect=growing_fetch):
+            resolved = await proxy.playlist(token)
+
+    assert resolved is not None
+    assert state.video_config == _video_config(sub_stream)
+    assert len(_segment_paths(resolved)) == 4
+    assert "segment0" not in resolved
+    assert "segment1" not in resolved
+    assert "#EXT-X-DISCONTINUITY" in resolved.splitlines()
+
+
+@pytest.mark.asyncio
+async def test_format_timeout_resolves_to_latest_readable_segment() -> None:
+    """When no format dominates, the newest fragment decides after timeout."""
+    proxy, token, _ = _proxy()
+    sub_stream = _segment_body()
+
+    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        if ".m3u8" in url:
+            return _growing_playlist(2).encode(), {}
+        if "key.bin" in url:
+            return b"key-bytes", {}
+        if "segment0.ts" in url:
+            return _segment_body(video_pid=0x0102), {}
+        if "segment" in url:
+            return sub_stream, {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        waiting = await proxy.playlist(token)
+        state = proxy._playlist_state[token]
+        assert _segment_paths(waiting) == []
+        state.created -= FORMAT_WAIT_TIMEOUT + 1
+        resolved = await proxy.playlist(token)
+
+    assert resolved is not None
+    assert state.video_config == _video_config(sub_stream)
+    assert len(_segment_paths(resolved)) == 1
+    assert "segment0" not in resolved
+    assert "#EXT-X-DISCONTINUITY" in resolved.splitlines()
+
+
+@pytest.mark.asyncio
+async def test_unknown_video_config_segment_is_not_advertised() -> None:
+    """A fragment without a readable PMT cannot enter a resolved window."""
+    proxy, token, _ = _proxy()
+    session = _session(_growing_playlist(2), _growing_playlist(3))
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+            return_value=session,
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first = await proxy.playlist(token)
+        state = proxy._playlist_state[token]
+        assert state.video_config is not None
+        proxy._video_configs[
+            f"{token}:https://upstream.invalid/live/segment2.ts?token=SEGTOKEN"
+        ] = (time.monotonic(), None)
+        second = await proxy.playlist(token)
+
+    assert len(_segment_paths(first)) == 2
+    assert second == first
 
 
 @pytest.mark.asyncio
