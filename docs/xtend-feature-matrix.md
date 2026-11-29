@@ -4,8 +4,8 @@ Stand: 29.11.2026. Diese Tabelle bildet alle relevanten Fähigkeiten von Xtend T
 
 | Nr. | Xtend-Tuya-Funktion | Status bei uns | Umsetzung / Entscheidung |
 | --- | --- | --- | --- |
-| 1 | Cloud-WebRTC-Config mit TTL-Cache und Zweit-API | umgesetzt | `api.py::async_get_webrtc_config`, `webrtc.py::_CameraConfig`; 300-s-Cache. Ein Zweit-Endpunkt bleibt nur für Berechtigungsfehler offen. |
-| 2 | IPC-MQTT-Signalisierung mit AES-GCM | umgesetzt | `webrtc.py::_async_ensure_mqtt`, `_on_connect`, `_on_message`; inklusive separater Kandidatenpuffer und verschlüsselter Envelopes. |
+| 1 | Cloud-WebRTC-Config mit TTL-Cache und Zweit-API | umgesetzt | `api.py::async_get_webrtc_config`, `webrtc.py::_CameraConfig`. Der 300-s-Wert bleibt Fallback; die MQTT-Konfiguration nutzt seit 0.4.27 `expire_time` mit 30-s-Guard und 60–3600-s-Grenzen. Ein Zweit-Endpunkt bleibt nur für Berechtigungsfehler offen. |
+| 2 | IPC-MQTT-Signalisierung mit AES-GCM | umgesetzt | `webrtc.py::_async_ensure_mqtt`, `_on_connect`, `_on_message`; inklusive separater Kandidatenpuffer und verschlüsselter Envelopes. Der Offer-Header lässt seit 0.4.27 die leeren Felder `sub_dev_id`/`tid` weg (Xtend-Async-Pfad). |
 | 3 | Offer-Transformation (Kandidaten, `extmap`) | umgesetzt | `webrtc_sdp.py::strip_candidates`, `strip_extmap`, `section_modes`. `a=end-of-candidates` bleibt erhalten, wie im Xtend-Async-Pfad. |
 | 4 | Answer-Transformation (Fingerprint, Codec, Richtung) | umgesetzt | `webrtc_sdp.py::fix_answer` mit `align_codecs`, `uppercase_fingerprints`, `mirror_modes` inklusive Payload-ID-Rewrite. |
 | 5 | Answer- und Kandidatenpuffer, leerer Abschlusskandidat | umgesetzt | `webrtc.py::_async_deliver_answer`, `_async_send_closing_candidate`; Answer-Timeout liefert `WebRTCError` und damit HLS-Fallback. |
@@ -38,6 +38,10 @@ Stand: 29.11.2026. Diese Tabelle bildet alle relevanten Fähigkeiten von Xtend T
 ## Konkrete Ergänzung in 0.4.26
 
 Die Kameraerkennung folgt jetzt Xtend Tuya: Neben `sp` werden `sp_wnq`, `jtmspro`, `videolock` und `jtmsbh` erkannt. Zusätzlich genügt ein IPC-typischer DPS-Code (`record_mode`, `ipc_work_mode`, `photo_again`, `movement_detect_pic`, `video_request_realtime`, `basic_nightvision`), auch wenn die Kategorie unspezifisch ist. Es werden nur vorhandene Codes geprüft; Werte werden nicht interpretiert. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; neue Kameras sind rein additiv.
+
+## Nachbesserung in 0.4.27
+
+Der von Xtend sichtbare kontinuierliche PAN-Stream nutzt nativen HA-WebRTC mit einem benutzergebundenen Token und zugehöriger `uid` im IPC-MQTT-Hub; der HLS-Proxy ist bei Xtend nur Fallback. Eine direkte Übernahme würde einen Wechsel zu User-Passwort-, QR- oder Code-Anmeldung bedeuten und ist mit unserer festen Anmeldung über `accessid`/`secret` unvereinbar. `rc=0` beim MQTT-Publish bestätigt nur die lokale paho-Übergabe, nicht die Zustellung ans Gerät; der Auth-/Hub-Kontext ist die wahrscheinlichste, aber nicht bewiesene Ursache für die ausbleibende Antwort. Deshalb bleibt WebRTC experimentell und standardmäßig aus; der HLS-Proxy ist der Hauptpfad. Übernommen wurden nur die zwei risikoarmen Quickwins aus Tabelle Zeile 1 und 2. Beim dé EV Charger fehlt für `x_charge_current` ein Bestätigungs-DPS: Ein Cloud-Erfolg beweist keine geänderte Stromstärke am Gerät, weshalb der Schreibpfad gesperrt bleibt (siehe `docs/machbarkeit.md`).
 
 ## Ergebnis
 

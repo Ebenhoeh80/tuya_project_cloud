@@ -64,6 +64,23 @@ from .webrtc_sdp import (
 _LOGGER = logging.getLogger(__name__)
 
 
+def _mqtt_config_ttl(raw: dict[str, Any]) -> float:
+    """Return the IPC hub config lifetime from Tuya's ``expire_time``.
+
+    Xtend Tuya renews the MQTT configuration from the server-provided expiry
+    instead of assuming a fixed lifetime. A 30 s guard covers clock skew and a
+    renewal in flight; missing or malformed values fall back to the validated
+    default and are bounded to a sane range.
+    """
+    try:
+        expires_in = int(raw.get("expire_time", 0))
+    except (TypeError, ValueError):
+        expires_in = 0
+    if expires_in <= 0:
+        return float(WEBRTC_CONFIG_TTL)
+    return float(min(max(expires_in - 30, 60), 3600))
+
+
 @dataclass(slots=True)
 class _CameraConfig:
     """Validated, memory-only WebRTC configuration for one camera."""
@@ -321,7 +338,7 @@ class TuyaWebRTCManager:
             if raw is None or time.monotonic() >= self._mqtt_valid_until:
                 raw = await self.client.async_get_mqtt_config(WEBRTC_MQTT_TOPICS)
                 self._mqtt_config = raw
-                self._mqtt_valid_until = time.monotonic() + WEBRTC_CONFIG_TTL
+                self._mqtt_valid_until = time.monotonic() + _mqtt_config_ttl(raw)
             _LOGGER.debug(
                 "Tuya IPC MQTT config: keys=%s, source_patterns=%s, sink_patterns=%s, scheme=%s, host=%s, port=%s, credentials=%s, client_id=%s",
                 sorted(raw),
@@ -701,6 +718,12 @@ class TuyaWebRTCManager:
             "offer",
             {"sdp": offer, "auth": config.auth, "stream_type": config.stream_type},
         )
+        # Xtend's asynchronous IPC offer leaves the empty sub-device and task
+        # fields out; its candidate messages keep them. Mirror that shape only
+        # for the offer, so a parser that rejects empty fields cannot drop it.
+        offer_header = offer_payload["data"]["header"]
+        offer_header.pop("sub_dev_id", None)
+        offer_header.pop("tid", None)
         for topic in topics:
             await self._async_publish(topic, offer_payload)
         for candidate in candidate_lines:

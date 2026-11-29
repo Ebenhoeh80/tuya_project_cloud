@@ -12,7 +12,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from homeassistant.components.camera.webrtc import WebRTCAnswer, WebRTCCandidate
 
 import custom_components.tuya_project_cloud.webrtc as webrtc_module
-from custom_components.tuya_project_cloud.webrtc import TuyaWebRTCManager
+from custom_components.tuya_project_cloud.webrtc import (
+    TuyaWebRTCManager,
+    _mqtt_config_ttl,
+)
 
 CONFIG = {
     "auth": "stream-auth",
@@ -147,6 +150,48 @@ async def test_offer_uses_highest_stream_type_and_resolved_topic(
     assert payloads[0]["data"]["msg"]["auth"] == "stream-auth"
     assert manager._async_publish.await_args_list[0].args[0] == "ipc/cam1/moto-1/up"
     assert "a=candidate:" not in payloads[0]["data"]["msg"]["sdp"]
+    header = payloads[0]["data"]["header"]
+    assert "sub_dev_id" not in header
+    assert "tid" not in header
+
+
+@pytest.mark.asyncio
+async def test_candidate_messages_keep_the_device_fields(manager_factory) -> None:
+    """Only the offer drops the empty fields; candidates keep Xtend's shape."""
+    manager = manager_factory()
+    manager._mqtt_config = MQTT_CONFIG
+    manager._async_publish = AsyncMock()
+    manager._sessions["session-1"] = SimpleNamespace(
+        session_id="session-1",
+        device_id="cam1",
+        config=SimpleNamespace(
+            moto_id="moto-1", protocol="2.2", stream_type=1, auth="a"
+        ),
+        send_message=lambda _message: None,
+        offer_sdp="",
+        offer_modes={},
+        local_candidates=[],
+        remote_candidates=[],
+        answer_sent=True,
+        created=0,
+        expired=False,
+    )
+    manager._topics = MagicMock(return_value=["ipc/cam1/moto-1/up"])
+    await manager.async_on_candidate(
+        "session-1", SimpleNamespace(candidate="candidate:1 udp 1 192.0.2.1 5000")
+    )
+    header = manager._async_publish.await_args.args[1]["data"]["header"]
+    assert header["sub_dev_id"] == ""
+    assert header["tid"] == ""
+
+
+def test_mqtt_config_ttl_uses_server_expiry_with_bounds() -> None:
+    """IPC hub renewal follows expire_time with a safety guard and bounds."""
+    assert _mqtt_config_ttl({}) == 300.0
+    assert _mqtt_config_ttl({"expire_time": "broken"}) == 300.0
+    assert _mqtt_config_ttl({"expire_time": 120}) == 90.0
+    assert _mqtt_config_ttl({"expire_time": 10}) == 60.0
+    assert _mqtt_config_ttl({"expire_time": 7200}) == 3600.0
 
 
 def test_answer_and_candidates_are_delivered_in_order(manager_factory) -> None:
