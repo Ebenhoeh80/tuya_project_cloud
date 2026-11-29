@@ -16,7 +16,7 @@ import time
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from aiohttp import ClientError, ClientTimeout, web
 from homeassistant.components.http import HomeAssistantView
@@ -58,6 +58,16 @@ def _hash8(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()[:8]
 
 
+def _segment_key(url: str) -> str:
+    """Return the stable segment name without its per-session signature.
+
+    Tuya signs every allocation anew. Comparing the full URL would treat a
+    replayed segment as fresh; comparing only its path detects it while still
+    allowing genuinely new segments of a renewed session.
+    """
+    return urlsplit(url).path
+
+
 # Tuya's signed HLS session stopped producing new segments after roughly
 # 40 s in live probes, so renew before that even if the URL still responds.
 ALLOCATION_TTL = 30.0
@@ -74,7 +84,16 @@ FALLBACK_BASE_URL = "http://localhost:8123"
 PLAYLIST_WINDOW = 4
 # Tuya can leave a signed playlist reachable but frozen when its session
 # expires. Without a fetch error the worker would simply run out of segments.
-PLAYLIST_STALE_TIMEOUT = 30.0
+PLAYLIST_STALE_TIMEOUT = 2.0
+# A frozen session that keeps yielding no new segment must not trigger an
+# allocation on every playlist poll. This bounds the retry rate without
+# delaying the first renewal after real playback progress.
+RENEWAL_RETRY_INTERVAL = 2.0
+# Keep segment identities of the previous Tuya session so a renewed playlist
+# cannot replay already advertised media under a fresh signature. Older names
+# expire deliberately: Tuya reuses segment names across longer sessions, and
+# suppressing those would starve the live window.
+KNOWN_GENERATIONS = 1
 # FFmpeg pins the first video stream object it sees. A lone 1080p fragment at
 # the start of a new allocation would become that object even though the rest
 # of the window is the 640x360 sub-stream. Wait briefly for a decisive format
@@ -147,10 +166,13 @@ class _PlaylistState:
     segments: list[_Segment] = field(default_factory=list)
     sequence: int = 0
     last_new: float = 0.0
+    last_renewal: float = 0.0
     generation: int = 0
     target_duration: int = 3
     next_id: int = 0
-    known: set[tuple[int, str]] = field(default_factory=set)
+    # Segment name -> generation in which it was first advertised. Kept across
+    # allocation boundaries to suppress replays of already played media.
+    known: dict[str, int] = field(default_factory=dict)
     text: str = ""
     pending_discontinuity: bool = False
     next_dts: int | None = None
@@ -292,6 +314,7 @@ class TuyaStreamProxy:
         self._allocations.pop(token, None)
         if (state := self._playlist_state.get(token)) is not None:
             state.last_new = 0.0
+            state.last_renewal = 0.0
 
     def _base(self) -> str:
         """Return a stable base URL reachable from inside Home Assistant."""
@@ -496,10 +519,12 @@ class TuyaStreamProxy:
             return None
         # A reachable but frozen playlist has no new segments. Renew before
         # FFmpeg consumes the remaining window and declares the stream ended.
+        now = time.monotonic()
         if (
             not forced
             and state.last_new
-            and time.monotonic() - state.last_new > PLAYLIST_STALE_TIMEOUT
+            and now - state.last_new > PLAYLIST_STALE_TIMEOUT
+            and now - state.last_renewal > RENEWAL_RETRY_INTERVAL
         ):
             allocation = await self._allocation(token, force=True)
             if allocation is None:
@@ -508,7 +533,9 @@ class TuyaStreamProxy:
             if refreshed is None:
                 return None
             fetched = refreshed
-            state.last_new = time.monotonic()
+            # Only a segment that actually enters the window counts as
+            # progress. Remember the attempt separately to bound the API rate.
+            state.last_renewal = now
 
         # A slower concurrent request must not rewind the window with its older
         # allocation. It gets the last valid playlist instead.
@@ -653,7 +680,7 @@ class TuyaStreamProxy:
                     continue
                 kept.append(item)
             state.segments = kept
-        fresh: list[tuple[tuple[int, str], _Segment]] = []
+        fresh: list[tuple[str, _Segment]] = []
         for url, item_duration, item_key_line, item_discontinuity in candidates:
             # A main-stream fragment at the start of a new Tuya allocation has
             # a different PMT video entry. Advertising it makes FFmpeg replace
@@ -663,9 +690,10 @@ class TuyaStreamProxy:
                 and configs.get(url) != state.video_config
             ):
                 continue
-            identity = (allocation.generation, url)
-            # Tuya keeps old segments in the growing list. Once a segment has
-            # left our window it must not reappear as a "new" one later.
+            identity = _segment_key(url)
+            # Tuya keeps old segments in the growing list and signs every
+            # allocation anew. Compare the stable segment name across sessions
+            # so a replay cannot be advertised as new media.
             if identity in state.known:
                 continue
             state.next_id += 1
@@ -691,28 +719,21 @@ class TuyaStreamProxy:
             fresh[0] = (identity, replace(segment, discontinuity=True))
             state.pending_discontinuity = False
 
+        # A renewed session may publish several segments in one playlist poll.
+        # Advertise all of them instead of throttling the window to a single new
+        # segment per allocation. The sliding window still bounds the playlist
+        # and the continuity tag plus DTS rebasing keep the timeline monotonic.
+        combined = state.segments + [segment for _, segment in fresh]
+        dropped = max(0, len(combined) - PLAYLIST_WINDOW)
+        state.sequence += dropped
+        state.segments = combined[dropped:]
+        state.known.update((identity, allocation.generation) for identity, _ in fresh)
         if generation_changed:
-            # Keep already advertised segments at their original sequences and
-            # introduce only one segment of the new session per refresh.
-            keep_old = [
-                item for item in state.segments if item.generation == state.generation
-            ][-(PLAYLIST_WINDOW - 1) :]
-            dropped = len(state.segments) - len(keep_old)
-            selected = fresh[: max(0, PLAYLIST_WINDOW - len(keep_old))]
-            state.sequence += dropped
-            state.segments = keep_old + [segment for _, segment in selected]
             state.known = {
-                identity
-                for identity in state.known
-                if identity[0] == allocation.generation
+                identity: seen
+                for identity, seen in state.known.items()
+                if seen >= allocation.generation - KNOWN_GENERATIONS
             }
-            state.known.update(identity for identity, _ in selected)
-        else:
-            combined = state.segments + [segment for _, segment in fresh]
-            dropped = max(0, len(combined) - PLAYLIST_WINDOW)
-            state.sequence += dropped
-            state.segments = combined[dropped:]
-            state.known.update(identity for identity, _ in fresh)
 
         # A client may skip segments before requesting the next one, so the
         # fetch counter can lag behind the advertised window. Derive each
@@ -736,7 +757,8 @@ class TuyaStreamProxy:
 
         state.target_duration = target_duration
         state.generation = allocation.generation
-        if fresh:
+        advertised = {item.resource_id for item in state.segments}
+        if any(segment.resource_id in advertised for _, segment in fresh):
             state.last_new = time.monotonic()
 
         first_generation = (

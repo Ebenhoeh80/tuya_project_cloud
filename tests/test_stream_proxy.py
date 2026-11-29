@@ -154,6 +154,14 @@ def _segment_paths(playlist: str | None) -> list[str]:
     return [line for line in playlist.splitlines() if line and not line.startswith("#")]
 
 
+def _media_sequence(playlist: str | None) -> int:
+    """Return the advertised MEDIA-SEQUENCE of a rewritten playlist."""
+    assert playlist is not None
+    match = re.search(r"#EXT-X-MEDIA-SEQUENCE:(\d+)", playlist)
+    assert match is not None
+    return int(match.group(1))
+
+
 @pytest.mark.asyncio
 async def test_playlist_hides_all_signed_upstream_urls() -> None:
     """The rewritten playlist contains only opaque local URLs."""
@@ -811,6 +819,89 @@ async def test_allocation_change_bridges_old_and_new_segments() -> None:
     assert first_paths[0] not in _segment_paths(third)
     assert "#EXT-X-DISCONTINUITY-SEQUENCE:1" in (third or "")
     assert "#EXT-X-DISCONTINUITY" in (third or "").splitlines()
+    assert allocate.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_renewal_advertises_every_fresh_segment() -> None:
+    """A renewed session with a full window advances by all new segments."""
+    proxy, token, allocate = _proxy()
+    old_source = "https://upstream.invalid/live/old.m3u8?signInfo=OLD"
+    new_source = "https://upstream.invalid/live/new.m3u8?signInfo=NEW"
+    allocate.side_effect = [old_source, new_source]
+    session = _session(
+        _growing_playlist(4),
+        _growing_playlist(4, prefix="renewed"),
+    )
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+            return_value=session,
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first = await proxy.playlist(token)
+        proxy.invalidate(token)
+        second = await proxy.playlist(token)
+
+    assert _media_sequence(first) == 0
+    assert _media_sequence(second) == 4
+    assert len(_segment_paths(second)) == 4
+    assert not set(_segment_paths(first)) & set(_segment_paths(second))
+    assert "#EXT-X-DISCONTINUITY" in (second or "").splitlines()
+
+
+@pytest.mark.asyncio
+async def test_replayed_segment_names_do_not_advance_sequence() -> None:
+    """A fresh allocation that only repeats old names is not new media."""
+    proxy, token, allocate = _proxy()
+    session = _session(_growing_playlist(6), _growing_playlist(6))
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+            return_value=session,
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.ALLOCATION_TTL",
+            0.0,
+        ),
+    ):
+        first = await proxy.playlist(token)
+        second = await proxy.playlist(token)
+
+    assert _media_sequence(first) == 2
+    assert second == first
+    assert allocate.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_frozen_renewal_without_fresh_segment_keeps_last_new() -> None:
+    """A forced renewal without new media must not count as progress."""
+    proxy, token, allocate = _proxy()
+    session = _session(PLAYLIST, PLAYLIST)
+    with (
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+            return_value=session,
+        ),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.PLAYLIST_STALE_TIMEOUT",
+            0.0,
+        ),
+    ):
+        await proxy.playlist(token)
+        state = proxy._playlist_state[token]
+        state.last_new = 1.0
+        await proxy.playlist(token)
+
+    assert state.last_new == 1.0
     assert allocate.await_count == 2
 
 
