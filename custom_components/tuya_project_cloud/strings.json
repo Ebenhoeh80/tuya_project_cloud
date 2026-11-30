@@ -331,6 +331,42 @@
       },
       "dps_signal_value": {
         "name": "Signal strength"
+      },
+      "plug_and_charge": {
+        "name": "Plug and charge",
+        "state": {
+          "off": "Off",
+          "on": "On"
+        }
+      },
+      "nfc_authorization": {
+        "name": "NFC authorization",
+        "state": {
+          "off": "Off",
+          "on": "On"
+        }
+      },
+      "earth_free_option": {
+        "name": "Earth-free option",
+        "state": {
+          "off": "Off",
+          "on": "On"
+        }
+      },
+      "earthing_action": {
+        "name": "Earthing prompt action",
+        "state": {
+          "prompt": "Ask",
+          "charge_directly": "Charge directly",
+          "cancel_charging": "Cancel charging"
+        }
+      },
+      "product_variant": {
+        "name": "Product variant",
+        "state": {
+          "default": "Standard",
+          "without_nfc": "Without NFC"
+        }
       }
     },
     "switch": {
@@ -431,6 +467,57 @@
       },
       "dps_unknown_number": {
         "name": "Tuya value (code: {code})"
+      }
+    },
+    "select": {
+      "power_on_behavior": {
+        "name": "Power-on behavior",
+        "state": {
+          "last": "Previous state",
+          "memory": "Previous state",
+          "off": "Off",
+          "on": "On",
+          "power_off": "Off",
+          "power_on": "On"
+        }
+      },
+      "light_mode": {
+        "name": "Indicator light mode",
+        "state": {
+          "none": "Off",
+          "on": "On",
+          "pos": "Indicate inverted switch state",
+          "relay": "Indicate switch on/off state"
+        }
+      },
+      "record_mode": {
+        "name": "Record mode",
+        "state": {
+          "1": "Record events only",
+          "2": "Continuous recording"
+        }
+      },
+      "motion_sensitivity": {
+        "name": "Motion detection sensitivity",
+        "state": {
+          "0": "Low",
+          "1": "Medium",
+          "2": "High"
+        }
+      },
+      "night_vision": {
+        "name": "Night vision",
+        "state": {
+          "0": "Automatic",
+          "1": "Off",
+          "2": "On"
+        }
+      },
+      "cruise_mode": {
+        "name": "Cruise mode"
+      },
+      "chime_tune": {
+        "name": "Chime tune"
       }
     }
   },

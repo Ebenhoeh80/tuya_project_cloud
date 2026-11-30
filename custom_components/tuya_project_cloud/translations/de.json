@@ -331,6 +331,42 @@
       },
       "dps_signal_value": {
         "name": "Signalstärke"
+      },
+      "plug_and_charge": {
+        "name": "Plug and Charge",
+        "state": {
+          "off": "Aus",
+          "on": "An"
+        }
+      },
+      "nfc_authorization": {
+        "name": "NFC-Freigabe",
+        "state": {
+          "off": "Aus",
+          "on": "An"
+        }
+      },
+      "earth_free_option": {
+        "name": "Option ohne Erdung",
+        "state": {
+          "off": "Aus",
+          "on": "An"
+        }
+      },
+      "earthing_action": {
+        "name": "Aktion bei Erdungsabfrage",
+        "state": {
+          "prompt": "Nachfragen",
+          "charge_directly": "Direkt laden",
+          "cancel_charging": "Laden abbrechen"
+        }
+      },
+      "product_variant": {
+        "name": "Produktvariante",
+        "state": {
+          "default": "Standard",
+          "without_nfc": "Ohne NFC"
+        }
       }
     },
     "switch": {
@@ -431,6 +467,57 @@
       },
       "dps_unknown_number": {
         "name": "Tuya-Wert (Code: {code})"
+      }
+    },
+    "select": {
+      "power_on_behavior": {
+        "name": "Verhalten nach Stromausfall",
+        "state": {
+          "last": "Vorheriger Zustand",
+          "memory": "Vorheriger Zustand",
+          "off": "Aus",
+          "on": "An",
+          "power_off": "Aus",
+          "power_on": "An"
+        }
+      },
+      "light_mode": {
+        "name": "Anzeigelicht-Modus",
+        "state": {
+          "none": "Aus",
+          "on": "An",
+          "pos": "Umgekehrten Schaltzustand anzeigen",
+          "relay": "Schaltzustand anzeigen"
+        }
+      },
+      "record_mode": {
+        "name": "Aufnahmemodus",
+        "state": {
+          "1": "Nur Ereignisse aufzeichnen",
+          "2": "Dauerhaft aufzeichnen"
+        }
+      },
+      "motion_sensitivity": {
+        "name": "Empfindlichkeit der Bewegungserkennung",
+        "state": {
+          "0": "Niedrig",
+          "1": "Mittel",
+          "2": "Hoch"
+        }
+      },
+      "night_vision": {
+        "name": "Nachtsicht",
+        "state": {
+          "0": "Automatisch",
+          "1": "Aus",
+          "2": "An"
+        }
+      },
+      "cruise_mode": {
+        "name": "Rundgangmodus"
+      },
+      "chime_tune": {
+        "name": "Klingelton"
       }
     }
   },

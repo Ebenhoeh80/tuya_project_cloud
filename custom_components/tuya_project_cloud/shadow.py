@@ -76,6 +76,10 @@ DEBUG_STATES: tuple[str, ...] = (
     "empty",
 )
 CHARGE_MODES: tuple[str, ...] = ("immediate", "delayed", "scheduled")
+ON_OFF_STATES: tuple[str, ...] = ("off", "on")
+ON_OFF_MAP: dict[str, str] = {"false": "off", "true": "on", "0": "off", "1": "on"}
+EARTHING_ACTIONS: tuple[str, ...] = ("prompt", "charge_directly", "cancel_charging")
+PRODUCT_VARIANTS: tuple[str, ...] = ("default", "without_nfc")
 
 _NUMERIC_SHADOW_CLASSES: frozenset[SensorDeviceClass] = frozenset(
     {
@@ -374,6 +378,54 @@ CHARGER_SHADOW_SENSORS: tuple[ShadowSensorDescription, ...] = (
         options=CHARGE_MODES,
         value_map={str(index): state for index, state in enumerate(CHARGE_MODES)},
     ),
+    # Read-only views of the charger's configuration datapoints (meaning from the
+    # evcc and tuya-local references). They are deliberately sensors: these
+    # settings gate charging and earthing and are never written by this project.
+    ShadowSensorDescription(
+        key="plug_and_charge",
+        translation_key="plug_and_charge",
+        code="x_plug_charge",
+        device_class=SensorDeviceClass.ENUM,
+        options=ON_OFF_STATES,
+        value_map=ON_OFF_MAP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    ShadowSensorDescription(
+        key="nfc_authorization",
+        translation_key="nfc_authorization",
+        code="x_nfc_cfg",
+        device_class=SensorDeviceClass.ENUM,
+        options=ON_OFF_STATES,
+        value_map=ON_OFF_MAP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    ShadowSensorDescription(
+        key="earth_free_option",
+        translation_key="earth_free_option",
+        code="x_earch_free_cfg",
+        device_class=SensorDeviceClass.ENUM,
+        options=ON_OFF_STATES,
+        value_map=ON_OFF_MAP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    ShadowSensorDescription(
+        key="earthing_action",
+        translation_key="earthing_action",
+        code="x_socket_cfg",
+        device_class=SensorDeviceClass.ENUM,
+        options=EARTHING_ACTIONS,
+        value_map={str(index): state for index, state in enumerate(EARTHING_ACTIONS)},
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    ShadowSensorDescription(
+        key="product_variant",
+        translation_key="product_variant",
+        code="x_product_varient",
+        device_class=SensorDeviceClass.ENUM,
+        options=PRODUCT_VARIANTS,
+        value_map={str(index): state for index, state in enumerate(PRODUCT_VARIANTS)},
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
 )
 
 
@@ -433,6 +485,13 @@ def shadow_value(
         )
         if mapped is not None:
             return mapped
+    # An enum sensor must never report a state outside its declared options.
+    if (
+        description.device_class is SensorDeviceClass.ENUM
+        and description.options
+        and str(value) not in description.options
+    ):
+        return None
     if description.device_class is SensorDeviceClass.TIMESTAMP and isinstance(
         value, str
     ):

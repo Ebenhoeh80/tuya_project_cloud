@@ -253,6 +253,7 @@ async def test_unload_entry_unloads_every_platform(hass, mock_config_entry) -> N
         "cover",
         "light",
         "number",
+        "select",
         "sensor",
         "switch",
     }

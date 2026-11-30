@@ -91,6 +91,7 @@ PLATFORMS = (
     "switch",
     "sensor",
     "number",
+    "select",
     "light",
     "climate",
     "cover",

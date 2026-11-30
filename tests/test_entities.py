@@ -16,6 +16,7 @@ from custom_components.tuya_project_cloud import (
     cover,
     light,
     number,
+    select,
     sensor,
     switch,
 )
@@ -727,6 +728,6 @@ async def test_unknown_switch_uses_code_only_as_placeholder() -> None:
 
 def test_all_platforms_declare_parallel_updates() -> None:
     """Cloud platforms avoid unbounded concurrent writes to one coordinator."""
-    for module in (camera, climate, cover, light, number, sensor, switch):
+    for module in (camera, climate, cover, light, number, select, sensor, switch):
         assert hasattr(module, "PARALLEL_UPDATES"), module.__name__
         assert isinstance(module.PARALLEL_UPDATES, int)

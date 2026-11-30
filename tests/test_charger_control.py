@@ -185,3 +185,31 @@ def test_other_devices_do_not_get_a_charge_current_entity() -> None:
         isinstance(e, TuyaChargeCurrentNumber)
         for e in _collect_entities(_entry(device))
     )
+
+
+@pytest.mark.parametrize(
+    ("code", "raw", "expected"),
+    [
+        ("x_plug_charge", False, "off"),
+        ("x_plug_charge", True, "on"),
+        ("x_nfc_cfg", False, "off"),
+        ("x_earch_free_cfg", True, "on"),
+        ("x_socket_cfg", 0, "prompt"),
+        ("x_socket_cfg", 1, "charge_directly"),
+        ("x_socket_cfg", 2, "cancel_charging"),
+        ("x_product_varient", 1, "without_nfc"),
+        ("x_product_varient", 0, "default"),
+        ("x_socket_cfg", 9, None),
+    ],
+)
+def test_charger_configuration_sensors_are_read_only_views(code, raw, expected) -> None:
+    """The configuration datapoints map to labelled states; unknown values stay empty."""
+    from custom_components.tuya_project_cloud.shadow import (
+        CHARGER_SHADOW_SENSORS,
+        shadow_value,
+    )
+
+    description = next(item for item in CHARGER_SHADOW_SENSORS if item.code == code)
+    shadow = {code: TuyaShadowProperty(code, raw, 1, 1)}
+    value = shadow_value(shadow, description)
+    assert value == expected or (expected is None and value not in description.options)

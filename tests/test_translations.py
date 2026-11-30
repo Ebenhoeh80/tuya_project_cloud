@@ -9,6 +9,7 @@ from typing import Any
 
 from custom_components.tuya_project_cloud import diagnostics, dps
 from custom_components.tuya_project_cloud.interpret import INTERPRETATIONS
+from custom_components.tuya_project_cloud.select import SELECT_DESCRIPTIONS
 from custom_components.tuya_project_cloud.shadow import CHARGER_SHADOW_SENSORS
 
 COMPONENT = (
@@ -83,6 +84,10 @@ def test_every_entity_key_is_translated() -> None:
     used.update(
         ("number", description.translation_key)
         for description in dps.NUMBER_DESCRIPTIONS.values()
+    )
+    used.update(
+        ("select", description.translation_key)
+        for description in SELECT_DESCRIPTIONS.values()
     )
     for platform in ("sensor", "switch", "number"):
         used.add((platform, f"dps_unknown_{platform}"))
