@@ -40,6 +40,7 @@
           "enable_shadow": "Read IoT Core thing shadow data (charger values, refreshed every minute)",
           "enable_camera": "Expose live streams (HLS)",
           "enable_webrtc": "Experimental native WebRTC signalling (off by default; HLS stays active until Tuya answers)",
+          "enable_charge_control": "Allow setting the charger current (writes only the charge-current setpoint, confirmed by readback)",
           "use_entity_categories": "Place configuration and diagnostic controls in Home Assistant categories (opt-in)",
           "normalize_units": "Normalize known Tuya units and device classes (opt-in)"
         }
@@ -398,6 +399,9 @@
       }
     },
     "number": {
+      "charge_current_control": {
+        "name": "Charge current limit"
+      },
       "dps_countdown_1": {
         "name": "Countdown 1"
       },
@@ -452,6 +456,15 @@
     },
     "send_command_failed": {
       "message": "The command could not be delivered to Tuya Cloud. Check the connection and retry."
+    },
+    "charge_control_unavailable": {
+      "message": "Charge-current control is not available: the charger is offline or does not report its allowed current levels."
+    },
+    "charge_current_invalid": {
+      "message": "The requested charge current {requested} A is below the lowest allowed level. Allowed levels (A): {levels}."
+    },
+    "charge_current_unconfirmed": {
+      "message": "Tuya accepted the request, but the charger did not report {target} A in time. The value may still be applied later; check the charge current sensor."
     },
     "device_not_found": {
       "message": "The device is not part of this Tuya cloud project or has not been loaded yet."

@@ -171,3 +171,10 @@ STREAM allocated=True m3u8_in_url=True query_keys=1
 **Addendum 2026-11-29 (0.4.27): changing instead of setting charging current.** Read-only code comparison with Xtend Tuya: there, `x_charge_current` is a number entity with a write path, and `x_do_charge` is a switch with readback via `x_work_state=300`. The current itself has no confirmation DPS and no separate `change` command `(unverified)`; cloud `success` only confirms DPS acceptance. Our integration does not create a writable number for this charger at all because the classic endpoints return `2003`/`2009`. The wallbox therefore stays read-only and **no** write command was sent. Condition for any later approval: cloud success, readback with an advanced timestamp and a plausibly directed change of the measured phase current while charging, all in the same test. The draft (step from `x_adjust_current`, alarm/state checks, restore of the original value) was prepared but not executed. Login remains exclusively `accessid`/`secret`.
 
 Evidence in the SecondBrain wiki: `wiki/fragen/2026-11-27-tuya-ev-charger-werte.md`, `wiki/projekte/tuya-project-cloud-ausbauplan.md`.
+
+## 12. Charge-current control of the dé EV Charger (2026-11-30)
+
+- **Path:** `POST /v2.0/cloud/thing/{id}/shadow/properties/issue` with the plain project token; `properties` is a doubly serialized JSON string. Only `x_charge_current` (DP 150, `rw` in the thing model) is written.
+- **Limits:** Allowed values come from `x_adjust_current` (`ro`, list `[6, 8, 10, 13, 16]`), capped by `x_max_current_cfg`. Requests are rounded down; lower values are rejected.
+- **Proof:** Cloud `success` plus a DP 150 readback with an advanced timestamp (about 3 s live). Confirmed live: 16 → 13 → 10 → 16 A; the project token may execute `issue` (previously `(unverified)`).
+- **Open:** A directed change of the measured phase current during an active charge is `(unverified)`; the test ran while plugged in but not charging.

@@ -23,6 +23,7 @@ from .const import (
     ENDPOINT_MQTT_CONFIG,
     ENDPOINT_STREAM_ALLOCATE,
     ENDPOINT_THING_SHADOW,
+    ENDPOINT_THING_SHADOW_ISSUE,
     ENDPOINT_TOKEN,
     ENDPOINT_WEBRTC_CONFIG,
     ERR_API_NOT_AUTHORIZED,
@@ -357,6 +358,22 @@ class TuyaOpenApi:
             for item in properties
             if isinstance(item, dict) and "code" in item
         }
+
+    async def async_issue_shadow_property(
+        self, device_id: str, code: str, value: Any
+    ) -> None:
+        """Send one thing-shadow property to the device immediately.
+
+        Tuya expects ``properties`` as a JSON string inside the JSON body. A
+        success only means the cloud accepted the request; callers must read
+        the shadow back to learn what the device really applied.
+        """
+        path = ENDPOINT_THING_SHADOW_ISSUE.format(device_id=device_id)
+        await self._request(
+            "POST",
+            path,
+            body={"properties": _json_dumps({code: value})},
+        )
 
     async def async_allocate_stream(
         self, device_id: str, stream_type: str = "hls"

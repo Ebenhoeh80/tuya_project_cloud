@@ -40,6 +40,7 @@
           "enable_shadow": "IoT-Core-Geräteschatten lesen (Ladewerte, Aktualisierung jede Minute)",
           "enable_camera": "Livestreams bereitstellen (HLS)",
           "enable_webrtc": "Experimentelle native WebRTC-Signalisierung (standardmäßig aus; HLS bleibt aktiv, bis Tuya antwortet)",
+          "enable_charge_control": "Einstellen des Ladestroms erlauben (schreibt nur den Ladestrom-Sollwert, per Readback bestätigt)",
           "use_entity_categories": "Konfigurations- und Diagnoseelemente in Home-Assistant-Kategorien einordnen (optional)",
           "normalize_units": "Bekannte Tuya-Einheiten und Geräteklassen normalisieren (optional)"
         }
@@ -398,6 +399,9 @@
       }
     },
     "number": {
+      "charge_current_control": {
+        "name": "Ladestrom-Limit"
+      },
       "dps_countdown_1": {
         "name": "Countdown 1"
       },
@@ -452,6 +456,15 @@
     },
     "send_command_failed": {
       "message": "Der Befehl konnte nicht an Tuya Cloud übermittelt werden. Prüfe die Verbindung und versuche es erneut."
+    },
+    "charge_control_unavailable": {
+      "message": "Die Ladestrom-Steuerung ist nicht verfügbar: Die Wallbox ist offline oder meldet keine erlaubten Stromstufen."
+    },
+    "charge_current_invalid": {
+      "message": "Der gewünschte Ladestrom von {requested} A liegt unter der niedrigsten erlaubten Stufe. Erlaubte Stufen (A): {levels}."
+    },
+    "charge_current_unconfirmed": {
+      "message": "Tuya hat die Anfrage angenommen, aber die Wallbox hat {target} A nicht rechtzeitig gemeldet. Der Wert kann noch später übernommen werden; prüfe den Ladestrom-Sensor."
     },
     "device_not_found": {
       "message": "Das Gerät gehört nicht zu diesem Tuya-Cloud-Projekt oder wurde noch nicht geladen."

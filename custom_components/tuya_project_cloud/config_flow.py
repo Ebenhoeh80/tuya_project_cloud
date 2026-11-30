@@ -24,6 +24,7 @@ from .const import (
     CONF_ACCESS_ID,
     CONF_ACCESS_SECRET,
     CONF_ENABLE_CAMERA,
+    CONF_ENABLE_CHARGE_CONTROL,
     CONF_ENABLE_SHADOW,
     CONF_ENABLE_WEBRTC,
     CONF_NORMALIZE_UNITS,
@@ -31,6 +32,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_USE_ENTITY_CATEGORIES,
     DEFAULT_ENABLE_CAMERA,
+    DEFAULT_ENABLE_CHARGE_CONTROL,
     DEFAULT_ENABLE_SHADOW,
     DEFAULT_ENABLE_WEBRTC,
     DEFAULT_NORMALIZE_UNITS,
@@ -221,6 +223,12 @@ class TuyaProjectCloudOptionsFlow(OptionsFlowWithReload):
                 vol.Optional(
                     CONF_ENABLE_WEBRTC,
                     default=options.get(CONF_ENABLE_WEBRTC, DEFAULT_ENABLE_WEBRTC),
+                ): bool,
+                vol.Optional(
+                    CONF_ENABLE_CHARGE_CONTROL,
+                    default=options.get(
+                        CONF_ENABLE_CHARGE_CONTROL, DEFAULT_ENABLE_CHARGE_CONTROL
+                    ),
                 ): bool,
                 vol.Optional(
                     CONF_USE_ENTITY_CATEGORIES,

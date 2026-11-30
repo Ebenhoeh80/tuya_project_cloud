@@ -171,3 +171,10 @@ STREAM allocated=True m3u8_in_url=True query_keys=1
 **Nachtrag 29.11.2026 (0.4.27): Ladestrom ändern statt setzen.** Rein lesender Codevergleich mit Xtend Tuya: Dort ist `x_charge_current` eine Number-Entity mit Schreibpfad, `x_do_charge` ein Schalter mit Lesebestätigung über `x_work_state=300`. Für die Stromstärke selbst gibt es kein Bestätigungs-DPS und keinen separaten `change`-Befehl `(unbelegt)`; ein Cloud-`success` bestätigt nur die DPS-Annahme. Unsere Installation erzeugt für den Charger wegen `2003`/`2009` auf den klassischen Endpunkten ohnehin keine schreibbare Number. Deshalb bleibt die Wallbox read-only und es wurde **kein** Schreibbefehl gesendet. Bedingung für eine spätere Freigabe: Cloud-Erfolg, Readback mit fortgeschrittenem Zeitstempel und eine plausibel gerichtete Änderung des gemessenen Phasenstroms bei aktivem Laden im selben Test. Der Entwurf (Stufe aus `x_adjust_current`, Alarm-/Zustandsprüfung, Rücksetzung auf den Ursprungswert) wurde erstellt, aber nicht ausgeführt. Die Anmeldung bleibt ausschließlich `accessid`/`secret`.
 
 Nachweis im SecondBrain-Wiki: `wiki/fragen/2026-11-27-tuya-ev-charger-werte.md`, `wiki/projekte/tuya-project-cloud-ausbauplan.md`.
+
+## 12. Ladestrom-Steuerung des dé EV Charger (30.11.2026)
+
+- **Weg:** `POST /v2.0/cloud/thing/{id}/shadow/properties/issue` mit dem reinen Projekt-Token; `properties` ist ein doppelt serialisierter JSON-String. Geschrieben wird ausschließlich `x_charge_current` (DP 150, laut Thing-Modell `rw`).
+- **Grenzen:** Erlaubte Werte stammen aus `x_adjust_current` (`ro`, Liste `[6, 8, 10, 13, 16]`), gedeckelt durch `x_max_current_cfg`. Anfragen werden abgerundet; Werte darunter werden abgelehnt.
+- **Beweis:** Cloud-`success` plus Readback von DP 150 mit fortgeschrittenem Zeitstempel (live etwa 3 s). Live bestätigt: 16 → 13 → 10 → 16 A; der Projekt-Token darf `issue` ausführen (zuvor `(unbelegt)`).
+- **Offen:** Gerichtete Änderung des gemessenen Phasenstroms bei aktivem Laden `(unbelegt)`; der Test lief im Zustand „angesteckt, nicht ladend“.

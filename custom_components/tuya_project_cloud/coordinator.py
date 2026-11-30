@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from datetime import timedelta
@@ -25,7 +26,16 @@ from .api import (
     TuyaOpenApi,
     TuyaUnsupportedError,
 )
+from .charger_control import (
+    allowed_levels,
+    current_setpoint,
+    pick_level,
+    supports_charge_control,
+)
 from .const import (
+    CHARGE_CONFIRM_ATTEMPTS,
+    CHARGE_CONFIRM_INTERVAL,
+    CHARGE_CURRENT_CODE,
     CONF_ENABLE_SHADOW,
     CONF_SCAN_INTERVAL,
     DEFAULT_ENABLE_SHADOW,
@@ -97,6 +107,7 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
         self._last_issue_state: tuple[bool, bool, int] | None = None
         self._last_shadow_refresh: dict[str, float] = {}
         self.webrtc: TuyaWebRTCManager | None = None
+        self._charge_lock = asyncio.Lock()
 
     async def _async_update_data(self) -> dict[str, TuyaDevice]:
         """Fetch devices, functions and status."""
@@ -281,3 +292,76 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
                 self.hass, self.config_entry.entry_id, not_authorized=False
             )
         await self.async_request_refresh()
+
+    async def async_set_charge_current(self, device_id: str, requested: float) -> int:
+        """Set the charger's current and confirm it by reading the shadow back.
+
+        Only ``x_charge_current`` is written, only to an allowed level at or
+        below the installation limit, and only while the device is online. A
+        cloud ``success`` is not trusted: the call succeeds only once the shadow
+        reports the new value.
+        """
+        device = (self.data or {}).get(device_id)
+        shadow = device.shadow if device is not None else {}
+        levels = allowed_levels(shadow)
+        if device is None or not device.online or not supports_charge_control(shadow):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="charge_control_unavailable",
+            )
+        target = pick_level(requested, levels)
+        if target is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="charge_current_invalid",
+                translation_placeholders={
+                    "requested": str(requested),
+                    "levels": ", ".join(str(level) for level in levels),
+                },
+            )
+        async with self._charge_lock:
+            # Read the baseline inside the lock so a queued call never compares
+            # against a setpoint the previous call has just changed.
+            shadow = device.shadow
+            if current_setpoint(shadow) == target:
+                return target
+            baseline_time = getattr(shadow.get(CHARGE_CURRENT_CODE), "time", None)
+            try:
+                await self.client.async_issue_shadow_property(
+                    device_id, CHARGE_CURRENT_CODE, target
+                )
+            except TuyaAuthorizationError as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="command_rejected",
+                ) from err
+            except (TuyaApiError, TuyaConnectionError) as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="send_command_failed",
+                ) from err
+            _LOGGER.debug(
+                "Charge-current write accepted for device %s, target=%s",
+                redact_identifier(device_id),
+                target,
+            )
+            for _ in range(CHARGE_CONFIRM_ATTEMPTS):
+                await asyncio.sleep(CHARGE_CONFIRM_INTERVAL)
+                try:
+                    fresh = await self.client.async_get_thing_shadow(device_id)
+                except (TuyaApiError, TuyaConnectionError):
+                    continue
+                prop = fresh.get(CHARGE_CURRENT_CODE)
+                if current_setpoint(fresh) == target and (
+                    getattr(prop, "time", None) != baseline_time
+                ):
+                    device.shadow = fresh
+                    device.shadow_last_update_success = True
+                    self._last_shadow_refresh[device_id] = time.monotonic()
+                    self.async_update_listeners()
+                    return target
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="charge_current_unconfirmed",
+            translation_placeholders={"target": str(target)},
+        )

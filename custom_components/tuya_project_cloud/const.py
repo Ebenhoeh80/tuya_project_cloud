@@ -17,6 +17,7 @@ CONF_SCAN_INTERVAL = "scan_interval"
 CONF_ENABLE_CAMERA = "enable_camera"
 CONF_ENABLE_SHADOW = "enable_shadow"
 CONF_ENABLE_WEBRTC = "enable_webrtc"
+CONF_ENABLE_CHARGE_CONTROL = "enable_charge_control"
 CONF_USE_ENTITY_CATEGORIES = "use_entity_categories"
 CONF_NORMALIZE_UNITS = "normalize_units"
 
@@ -32,9 +33,17 @@ DEFAULT_NORMALIZE_UNITS = False
 # Experimental until Tuya reliably answers our IPC offers. Keeping it opt-in
 # prevents HA from preferring WebRTC over the working HLS fallback by default.
 DEFAULT_ENABLE_WEBRTC = False
+DEFAULT_ENABLE_CHARGE_CONTROL = True
 
 # Thing shadow data changes while charging; refresh it slower than DPS status.
 SHADOW_REFRESH_INTERVAL = 60
+
+# Charge-current control: the only shadow code the integration ever writes.
+CHARGE_CURRENT_CODE = "x_charge_current"
+CHARGE_LEVELS_CODE = "x_adjust_current"
+CHARGE_MAX_CODE = "x_max_current_cfg"
+CHARGE_CONFIRM_ATTEMPTS = 8
+CHARGE_CONFIRM_INTERVAL = 3.0
 
 # Ordered tuples keep unique IDs stable across restarts when a device exposes
 # more than one compatible DPS code.
@@ -59,6 +68,7 @@ ENDPOINT_DEVICE_FUNCTIONS = "/v1.0/devices/{device_id}/functions"
 ENDPOINT_DEVICE_SPECIFICATIONS = "/v1.0/devices/{device_id}/specifications"
 ENDPOINT_DEVICE_COMMANDS = "/v1.0/devices/{device_id}/commands"
 ENDPOINT_THING_SHADOW = "/v2.0/cloud/thing/{device_id}/shadow/properties"
+ENDPOINT_THING_SHADOW_ISSUE = "/v2.0/cloud/thing/{device_id}/shadow/properties/issue"
 ENDPOINT_STREAM_ALLOCATE = "/v1.0/devices/{device_id}/stream/actions/allocate"
 ENDPOINT_WEBRTC_CONFIG = "/v1.0/devices/{device_id}/webrtc-configs"
 # Custom-project tokens (grant_type=1) use the iot-03 open-hub endpoint.
