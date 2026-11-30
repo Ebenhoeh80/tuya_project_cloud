@@ -444,6 +444,9 @@
       },
       "dps_unknown_switch": {
         "name": "Tuya-Schalter (Code: {code})"
+      },
+      "charge_averaging": {
+        "name": "Gemittelte Ladestrom-Regelung"
       }
     },
     "number": {
@@ -467,6 +470,9 @@
       },
       "dps_unknown_number": {
         "name": "Tuya-Wert (Code: {code})"
+      },
+      "charge_current_target": {
+        "name": "Ladestrom-Ziel"
       }
     },
     "select": {

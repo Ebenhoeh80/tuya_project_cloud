@@ -26,6 +26,7 @@ from .api import (
     TuyaOpenApi,
     TuyaUnsupportedError,
 )
+from .charge_controller import ChargeController
 from .charger_control import (
     allowed_levels,
     current_setpoint,
@@ -108,6 +109,17 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
         self._last_shadow_refresh: dict[str, float] = {}
         self.webrtc: TuyaWebRTCManager | None = None
         self._charge_lock = asyncio.Lock()
+        self.charge_controller = ChargeController(self)
+
+    def shadow_age(self, device_id: str) -> float | None:
+        """Return seconds since the shadow was last read successfully."""
+        last = self._last_shadow_refresh.get(device_id)
+        return None if last is None else time.monotonic() - last
+
+    @property
+    def charge_lock_busy(self) -> bool:
+        """Return whether a charge-current write is in progress."""
+        return self._charge_lock.locked()
 
     async def _async_update_data(self) -> dict[str, TuyaDevice]:
         """Fetch devices, functions and status."""

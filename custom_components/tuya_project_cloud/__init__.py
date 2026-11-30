@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -18,6 +19,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
 from .api import (
@@ -25,6 +27,7 @@ from .api import (
     TuyaAuthenticationError,
     TuyaOpenApi,
 )
+from .charge_controller import DITHER_TICK
 from .const import (
     ATTR_DEVICE_ID,
     ATTR_INCLUDE_SHADOW,
@@ -154,6 +157,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await async_cleanup_device_registry(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(
         entry, [Platform(platform) for platform in PLATFORMS]
+    )
+    entry.async_on_unload(
+        async_track_time_interval(
+            hass,
+            coordinator.charge_controller.async_tick,
+            timedelta(seconds=DITHER_TICK),
+        )
     )
     return True
 

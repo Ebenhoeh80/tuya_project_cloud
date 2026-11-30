@@ -11,6 +11,7 @@ from homeassistant.components.number import (
     NumberEntity,
     NumberEntityDescription,
     NumberMode,
+    RestoreNumber,
 )
 from homeassistant.const import UnitOfElectricCurrent
 from homeassistant.core import HomeAssistant
@@ -49,16 +50,17 @@ EXCLUDED_CODES = {
 
 def _collect_entities(
     entry: Any,
-) -> list[TuyaNumber | TuyaChargeCurrentNumber]:
+) -> list[TuyaNumber | TuyaChargeCurrentNumber | TuyaChargeTargetNumber]:
     """Collect numbers from integer DPS codes with a range."""
     coordinator = entry.runtime_data
-    entities: list[TuyaNumber | TuyaChargeCurrentNumber] = []
+    entities: list[TuyaNumber | TuyaChargeCurrentNumber | TuyaChargeTargetNumber] = []
     charge_control = entry.options.get(
         CONF_ENABLE_CHARGE_CONTROL, DEFAULT_ENABLE_CHARGE_CONTROL
     )
     for device in (coordinator.data or {}).values():
         if charge_control and supports_charge_control(device.shadow):
             entities.append(TuyaChargeCurrentNumber(coordinator, device))
+            entities.append(TuyaChargeTargetNumber(coordinator, device))
         codes = set(device.functions) | set(device.status)
         has_light = any(code in LIGHT_CODES for code in codes)
         for code, function in device.functions.items():
@@ -202,3 +204,95 @@ class TuyaChargeCurrentNumber(
     async def async_set_native_value(self, value: float) -> None:
         """Write the setpoint and wait for the device to report it."""
         await self.coordinator.async_set_charge_current(self._device_id, value)
+
+
+CHARGE_TARGET_DESCRIPTION = NumberEntityDescription(
+    key="charge_current_target",
+    translation_key="charge_current_target",
+    device_class=NumberDeviceClass.CURRENT,
+    native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+    mode=NumberMode.SLIDER,
+    native_step=0.1,
+)
+
+
+class TuyaChargeTargetNumber(
+    CoordinatorEntity[TuyaProjectCloudCoordinator], RestoreNumber
+):
+    """Fine charge-current target, mapped onto the charger's coarse levels.
+
+    With averaging off, a new target is rounded down to the next allowed level
+    and written once. With averaging on, the controller alternates between the
+    two neighbouring levels so that the time-weighted mean follows the target.
+    """
+
+    _attr_has_entity_name = True
+    entity_description = CHARGE_TARGET_DESCRIPTION
+
+    def __init__(self, coordinator: TuyaProjectCloudCoordinator, device: Any) -> None:
+        """Initialize the entity with its own, additive unique ID."""
+        super().__init__(coordinator)
+        self._device_id = device.id
+        self._attr_unique_id = f"{device.id}_shadow_charge_current_target"
+        self._attr_device_info = tuya_device_info(device)
+
+    @property
+    def _tuya_device(self) -> Any:
+        return (self.coordinator.data or {}).get(self._device_id)
+
+    @property
+    def _levels(self) -> list[int]:
+        device = self._tuya_device
+        return allowed_levels(device.shadow) if device else []
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last target; the controller never writes at start-up."""
+        await super().async_added_to_hass()
+        last = await self.async_get_last_number_data()
+        controller = self.coordinator.charge_controller
+        if last is not None and last.native_value is not None:
+            controller.set_target(self._device_id, float(last.native_value))
+
+    @property
+    def available(self) -> bool:
+        """Require an online device with a freshly read shadow and levels."""
+        device = self._tuya_device
+        return super().available and bool(
+            device
+            and device.online
+            and device.shadow_last_update_success
+            and supports_charge_control(device.shadow)
+        )
+
+    @property
+    def native_min_value(self) -> float:
+        """Return the lowest allowed current."""
+        return float(min(self._levels, default=6))
+
+    @property
+    def native_max_value(self) -> float:
+        """Return the highest allowed current."""
+        return float(max(self._levels, default=16))
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the stored target, falling back to the device's setpoint."""
+        target = self.coordinator.charge_controller.target(self._device_id)
+        if target is not None:
+            return target
+        device = self._tuya_device
+        value = current_setpoint(device.shadow) if device else None
+        return float(value) if value is not None else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose the controller state so the behaviour is transparent."""
+        return self.coordinator.charge_controller.snapshot(self._device_id)
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Store the target and, unless averaging is on, write the rounded level."""
+        controller = self.coordinator.charge_controller
+        controller.set_target(self._device_id, float(value))
+        if not controller.enabled(self._device_id):
+            await self.coordinator.async_set_charge_current(self._device_id, value)
+        self.async_write_ha_state()

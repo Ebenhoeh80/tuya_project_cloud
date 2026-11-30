@@ -444,6 +444,9 @@
       },
       "dps_unknown_switch": {
         "name": "Tuya switch (code: {code})"
+      },
+      "charge_averaging": {
+        "name": "Averaged charge control"
       }
     },
     "number": {
@@ -467,6 +470,9 @@
       },
       "dps_unknown_number": {
         "name": "Tuya value (code: {code})"
+      },
+      "charge_current_target": {
+        "name": "Charge current target"
       }
     },
     "select": {
