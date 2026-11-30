@@ -6,21 +6,44 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from .const import (
     CONF_ENABLE_CAMERA,
     CONF_ENABLE_SHADOW,
+    CONF_ENABLE_WEBRTC,
+    CONF_NORMALIZE_UNITS,
     CONF_REGION,
     CONF_SCAN_INTERVAL,
+    CONF_USE_ENTITY_CATEGORIES,
     DEFAULT_ENABLE_CAMERA,
     DEFAULT_ENABLE_SHADOW,
+    DEFAULT_ENABLE_WEBRTC,
+    DEFAULT_NORMALIZE_UNITS,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_USE_ENTITY_CATEGORIES,
 )
 from .utils import redact_identifier, redact_value
 
 # Kept as an alias so existing imports and tests keep working.
 _redact = redact_value
+
+
+def _entity_summary(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+    """Return aggregate entity metadata without IDs, names or entity pictures."""
+    registry = er.async_get(hass)
+    summary: dict[str, Any] = {}
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        bucket = summary.setdefault(
+            entity.domain, {"total": 0, "disabled": 0, "categories": {}}
+        )
+        bucket["total"] += 1
+        if entity.disabled_by is not None:
+            bucket["disabled"] += 1
+        category = str(getattr(entity, "entity_category", None) or "default")
+        bucket["categories"][category] = bucket["categories"].get(category, 0) + 1
+    return summary
 
 
 async def async_get_config_entry_diagnostics(
@@ -44,12 +67,22 @@ async def async_get_config_entry_diagnostics(
             "enable_camera": entry.options.get(
                 CONF_ENABLE_CAMERA, DEFAULT_ENABLE_CAMERA
             ),
+            "enable_webrtc": entry.options.get(
+                CONF_ENABLE_WEBRTC, DEFAULT_ENABLE_WEBRTC
+            ),
+            "use_entity_categories": entry.options.get(
+                CONF_USE_ENTITY_CATEGORIES, DEFAULT_USE_ENTITY_CATEGORIES
+            ),
+            "normalize_units": entry.options.get(
+                CONF_NORMALIZE_UNITS, DEFAULT_NORMALIZE_UNITS
+            ),
             "last_update_success": coordinator.last_update_success,
             "api_not_authorized": coordinator.api_not_authorized,
             "iot_core_not_authorized": getattr(
                 coordinator, "iot_core_not_authorized", False
             ),
             "device_count": len(devices),
+            "entity_summary": _entity_summary(hass, entry),
             "id_redaction": "pseudonymized device ID",
             "devices": [
                 {

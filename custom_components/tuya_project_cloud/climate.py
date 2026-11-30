@@ -14,6 +14,7 @@ from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .discovery import DynamicEntityAdder
 from .entity import TuyaProjectCloudEntity
 from .utils import coerce_float
 
@@ -30,12 +31,8 @@ MODE_VALUES = {
 }
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: Any,
-    async_add_entities: AddEntitiesCallback,
-) -> None:
-    """Set up climate entities from DPS codes."""
+def _collect_entities(entry: Any) -> list[TuyaClimate]:
+    """Collect climate entities from DPS codes."""
     coordinator = entry.runtime_data
     entities: list[TuyaClimate] = []
     for device in (coordinator.data or {}).values():
@@ -51,7 +48,18 @@ async def async_setup_entry(
                 codes,
             )
         )
-    async_add_entities(entities)
+    return entities
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: Any,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up climate entities and add new ones when devices appear later."""
+    adder = DynamicEntityAdder(async_add_entities)
+    adder.add(_collect_entities(entry))
+    adder.register(entry, lambda: _collect_entities(entry))
 
 
 class TuyaClimate(TuyaProjectCloudEntity, ClimateEntity):

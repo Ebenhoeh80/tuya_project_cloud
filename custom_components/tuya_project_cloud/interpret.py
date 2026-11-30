@@ -15,7 +15,7 @@ from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
 from .api import TuyaFunction
-from .utils import coerce_float
+from .utils import coerce_float, normalize_unit
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +67,96 @@ INTERPRETATIONS: dict[str, DpsSensorInterpretation] = {
     ),
 }
 
+# Opt-in extensions. Their units are well known from the Tuya standard, but
+# applying them changes displayed values on existing installations. They are
+# therefore only used when "normalize_units" is enabled in the options.
+EXTENDED_INTERPRETATIONS: dict[str, DpsSensorInterpretation] = {
+    "battery": DpsSensorInterpretation(
+        translation_key="dps_battery_value",
+        device_class=SensorDeviceClass.BATTERY,
+        native_unit="%",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0,
+    ),
+    "humidity": DpsSensorInterpretation(
+        translation_key="dps_humidity_value",
+        device_class=SensorDeviceClass.HUMIDITY,
+        native_unit="%",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
+    "humidity_value": DpsSensorInterpretation(
+        translation_key="dps_humidity_value_2",
+        device_class=SensorDeviceClass.HUMIDITY,
+        native_unit="%",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
+    "temperature": DpsSensorInterpretation(
+        translation_key="dps_temperature_value",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit="°C",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
+    "va_temperature": DpsSensorInterpretation(
+        translation_key="dps_temperature_value_2",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit="°C",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
+    "temp_current": DpsSensorInterpretation(
+        translation_key="dps_temperature_value_3",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit="°C",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
+    "pm25": DpsSensorInterpretation(
+        translation_key="dps_pm25_value",
+        device_class=SensorDeviceClass.PM25,
+        native_unit="µg/m³",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0,
+    ),
+    "pm25_value": DpsSensorInterpretation(
+        translation_key="dps_pm25_value_2",
+        device_class=SensorDeviceClass.PM25,
+        native_unit="µg/m³",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0,
+    ),
+    "pm10": DpsSensorInterpretation(
+        translation_key="dps_pm10_value",
+        device_class=SensorDeviceClass.PM10,
+        native_unit="µg/m³",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0,
+    ),
+    "co2": DpsSensorInterpretation(
+        translation_key="dps_co2_value",
+        device_class=SensorDeviceClass.CO2,
+        native_unit="ppm",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0,
+    ),
+    "co2_value": DpsSensorInterpretation(
+        translation_key="dps_co2_value_2",
+        device_class=SensorDeviceClass.CO2,
+        native_unit="ppm",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0,
+    ),
+    "signal": DpsSensorInterpretation(
+        translation_key="dps_signal_value",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        native_unit="dBm",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0,
+    ),
+}
+
 
 def _has_valid_scale(definition: TuyaFunction | None) -> bool:
     """Return whether the definition carries a usable integer scale."""
@@ -81,16 +171,34 @@ def _has_valid_scale(definition: TuyaFunction | None) -> bool:
 
 
 def interpretation_for(
-    code: str, definition: TuyaFunction | None
+    code: str, definition: TuyaFunction | None, *, extended: bool = False
 ) -> DpsSensorInterpretation | None:
-    """Return verified metadata only for an integer DP with a usable scale."""
+    """Return metadata for an integer DP with a usable scale.
+
+    Extended mappings are opt-in. If the device specification states a unit that
+    normalizes to something else, no interpretation is returned so that a wrong
+    device class or unit is never attached to a reading.
+    """
     if definition is None:
         return None
     if definition.type.lower() != "integer":
         return None
     if not _has_valid_scale(definition):
         return None
-    return INTERPRETATIONS.get(code)
+    table = (
+        {**INTERPRETATIONS, **EXTENDED_INTERPRETATIONS} if extended else INTERPRETATIONS
+    )
+    interpretation = table.get(code)
+    if interpretation is None:
+        return None
+    raw_unit = normalize_unit(definition.values.get("unit"))
+    if (
+        raw_unit
+        and interpretation.native_unit
+        and raw_unit != interpretation.native_unit
+    ):
+        return None
+    return interpretation
 
 
 def interpreted_value(

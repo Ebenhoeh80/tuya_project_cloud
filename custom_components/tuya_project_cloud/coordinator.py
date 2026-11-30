@@ -35,8 +35,14 @@ from .const import (
     ERR_NO_PERMISSION,
     SHADOW_REFRESH_INTERVAL,
 )
+from .device_description import category_description
 from .repairs import async_update_command_issue, async_update_issues
-from .utils import error_label, redact_identifier
+from .utils import (
+    error_label,
+    has_unreadable_text,
+    readable_label,
+    redact_identifier,
+)
 
 if TYPE_CHECKING:
     from .webrtc import TuyaWebRTCManager
@@ -44,13 +50,14 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
-def _device_name(hass: HomeAssistant, raw_name: object) -> str:
-    """Use a readable fallback instead of exposing an internal device ID."""
-    if isinstance(raw_name, str) and raw_name.strip():
-        return raw_name
-    if hass.config.language.lower().startswith("de"):
-        return "Tuya-Gerät"
-    return "Tuya device"
+def _device_name(hass: HomeAssistant, raw_name: object, category: object = "") -> str:
+    """Use a readable label instead of raw CJK text or an internal device ID."""
+    fallback = (
+        "Tuya-Gerät" if hass.config.language.lower().startswith("de") else "Tuya device"
+    )
+    if has_unreadable_text(raw_name):
+        fallback = category_description(str(category or ""), hass.config.language)
+    return readable_label(raw_name, fallback)
 
 
 type TuyaProjectCloudConfigEntry = ConfigEntry[TuyaProjectCloudCoordinator]
@@ -120,7 +127,7 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
                 continue
             device = self._known.get(device_id) or TuyaDevice(
                 id=device_id,
-                name=_device_name(self.hass, raw.get("name")),
+                name=_device_name(self.hass, raw.get("name"), raw.get("category", "")),
                 category=str(raw.get("category", "")),
                 product_id=str(raw.get("product_id", "")),
                 product_name=str(raw.get("product_name", "") or ""),
@@ -129,9 +136,11 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
                 owner_id=str(raw.get("owner_id", "")),
             )
             if isinstance(raw.get("name"), str) and raw["name"].strip():
-                device.name = raw["name"]
+                device.name = _device_name(
+                    self.hass, raw["name"], raw.get("category", "")
+                )
             if isinstance(raw.get("product_name"), str) and raw["product_name"].strip():
-                device.product_name = raw["product_name"].strip()
+                device.product_name = readable_label(raw["product_name"].strip())
             device.online = bool(raw.get("online", device.online))
             label = redact_identifier(device_id)
 
@@ -260,12 +269,12 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
                 ) from err
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
-                translation_key="command_failed",
+                translation_key="command_rejected",
             ) from err
         except (TuyaApiError, TuyaConnectionError) as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
-                translation_key="command_failed",
+                translation_key="send_command_failed",
             ) from err
         if self.config_entry.entry_id:
             async_update_command_issue(

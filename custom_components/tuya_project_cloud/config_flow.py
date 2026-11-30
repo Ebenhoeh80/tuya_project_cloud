@@ -26,11 +26,15 @@ from .const import (
     CONF_ENABLE_CAMERA,
     CONF_ENABLE_SHADOW,
     CONF_ENABLE_WEBRTC,
+    CONF_NORMALIZE_UNITS,
     CONF_REGION,
     CONF_SCAN_INTERVAL,
+    CONF_USE_ENTITY_CATEGORIES,
     DEFAULT_ENABLE_CAMERA,
     DEFAULT_ENABLE_SHADOW,
     DEFAULT_ENABLE_WEBRTC,
+    DEFAULT_NORMALIZE_UNITS,
+    DEFAULT_USE_ENTITY_CATEGORIES,
     DOMAIN,
     REGIONS,
 )
@@ -217,6 +221,16 @@ class TuyaProjectCloudOptionsFlow(OptionsFlowWithReload):
                 vol.Optional(
                     CONF_ENABLE_WEBRTC,
                     default=options.get(CONF_ENABLE_WEBRTC, DEFAULT_ENABLE_WEBRTC),
+                ): bool,
+                vol.Optional(
+                    CONF_USE_ENTITY_CATEGORIES,
+                    default=options.get(
+                        CONF_USE_ENTITY_CATEGORIES, DEFAULT_USE_ENTITY_CATEGORIES
+                    ),
+                ): bool,
+                vol.Optional(
+                    CONF_NORMALIZE_UNITS,
+                    default=options.get(CONF_NORMALIZE_UNITS, DEFAULT_NORMALIZE_UNITS),
                 ): bool,
             }
         )

@@ -1,0 +1,334 @@
+{
+  "entity": {
+    "sensor": {
+      "device_type": {
+        "default": "mdi:identifier"
+      },
+      "work_state": {
+        "default": "mdi:state-machine"
+      },
+      "work_state_debug": {
+        "default": "mdi:state-machine"
+      },
+      "voltage_l1": {
+        "default": "mdi:flash"
+      },
+      "voltage_l2": {
+        "default": "mdi:flash"
+      },
+      "voltage_l3": {
+        "default": "mdi:flash"
+      },
+      "current_l1": {
+        "default": "mdi:current-ac"
+      },
+      "current_l2": {
+        "default": "mdi:current-ac"
+      },
+      "current_l3": {
+        "default": "mdi:current-ac"
+      },
+      "power": {
+        "default": "mdi:ev-station"
+      },
+      "energy_session": {
+        "default": "mdi:counter"
+      },
+      "charge_current": {
+        "default": "mdi:current-ac"
+      },
+      "max_current_cfg": {
+        "default": "mdi:current-ac"
+      },
+      "energy_total": {
+        "default": "mdi:counter"
+      },
+      "firmware": {
+        "default": "mdi:chip"
+      },
+      "rcd_type": {
+        "default": "mdi:shield-check"
+      },
+      "heartbeat": {
+        "default": "mdi:pulse"
+      },
+      "dps_battery": {
+        "default": "mdi:battery"
+      },
+      "dps_humidity": {
+        "default": "mdi:water-percent"
+      },
+      "dps_humidity_2": {
+        "default": "mdi:water-percent"
+      },
+      "dps_pm25": {
+        "default": "mdi:blur"
+      },
+      "dps_pm25_2": {
+        "default": "mdi:blur"
+      },
+      "dps_pm10": {
+        "default": "mdi:blur"
+      },
+      "dps_co2": {
+        "default": "mdi:molecule-co2"
+      },
+      "dps_co2_2": {
+        "default": "mdi:molecule-co2"
+      },
+      "dps_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "dps_temperature_2": {
+        "default": "mdi:thermometer"
+      },
+      "dps_temperature_3": {
+        "default": "mdi:thermometer"
+      },
+      "dps_power": {
+        "default": "mdi:flash"
+      },
+      "dps_power_calibration": {
+        "default": "mdi:tune"
+      },
+      "dps_energy": {
+        "default": "mdi:counter"
+      },
+      "dps_energy_2": {
+        "default": "mdi:counter"
+      },
+      "dps_voltage": {
+        "default": "mdi:flash"
+      },
+      "dps_voltage_2": {
+        "default": "mdi:flash"
+      },
+      "dps_current": {
+        "default": "mdi:current-ac"
+      },
+      "dps_current_2": {
+        "default": "mdi:current-ac"
+      },
+      "dps_power_value": {
+        "default": "mdi:flash"
+      },
+      "dps_energy_value": {
+        "default": "mdi:counter"
+      },
+      "dps_voltage_value": {
+        "default": "mdi:flash"
+      },
+      "dps_current_value": {
+        "default": "mdi:current-ac"
+      },
+      "dps_signal": {
+        "default": "mdi:wifi"
+      },
+      "dps_status": {
+        "default": "mdi:list-status"
+      },
+      "dps_sd_status": {
+        "default": "mdi:micro-sd"
+      },
+      "dps_power_mode": {
+        "default": "mdi:power"
+      },
+      "dps_unknown_sensor": {
+        "default": "mdi:numeric"
+      },
+      "phase_power_l1": {
+        "default": "mdi:flash"
+      },
+      "phase_power_l2": {
+        "default": "mdi:flash"
+      },
+      "phase_power_l3": {
+        "default": "mdi:flash"
+      },
+      "temperature": {
+        "default": "mdi:thermometer"
+      },
+      "session_duration": {
+        "default": "mdi:timer"
+      },
+      "cp_voltage": {
+        "default": "mdi:flash"
+      },
+      "last_session_start": {
+        "default": "mdi:clock-start"
+      },
+      "last_session_duration": {
+        "default": "mdi:timer"
+      },
+      "last_session_energy": {
+        "default": "mdi:counter"
+      },
+      "last_alarm": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "last_alarm_time": {
+        "default": "mdi:clock-alert-outline"
+      },
+      "charge_mode": {
+        "default": "mdi:ev-station"
+      },
+      "dps_battery_value": {
+        "default": "mdi:battery"
+      },
+      "dps_humidity_value": {
+        "default": "mdi:water-percent"
+      },
+      "dps_humidity_value_2": {
+        "default": "mdi:water-percent"
+      },
+      "dps_temperature_value": {
+        "default": "mdi:thermometer"
+      },
+      "dps_temperature_value_2": {
+        "default": "mdi:thermometer"
+      },
+      "dps_temperature_value_3": {
+        "default": "mdi:thermometer"
+      },
+      "dps_pm25_value": {
+        "default": "mdi:blur"
+      },
+      "dps_pm25_value_2": {
+        "default": "mdi:blur"
+      },
+      "dps_pm10_value": {
+        "default": "mdi:blur"
+      },
+      "dps_co2_value": {
+        "default": "mdi:molecule-co2"
+      },
+      "dps_co2_value_2": {
+        "default": "mdi:molecule-co2"
+      },
+      "dps_signal_value": {
+        "default": "mdi:wifi"
+      }
+    },
+    "switch": {
+      "dps_switch": {
+        "default": "mdi:power"
+      },
+      "dps_switch_1": {
+        "default": "mdi:power"
+      },
+      "dps_onoff": {
+        "default": "mdi:power"
+      },
+      "dps_enable": {
+        "default": "mdi:power"
+      },
+      "dps_overcharge": {
+        "default": "mdi:battery-charging"
+      },
+      "dps_child_lock": {
+        "default": "mdi:account-lock"
+      },
+      "dps_inching": {
+        "default": "mdi:timer"
+      },
+      "dps_indicator": {
+        "default": "mdi:led-on"
+      },
+      "dps_flip": {
+        "default": "mdi:flip-horizontal"
+      },
+      "dps_osd": {
+        "default": "mdi:calendar-clock"
+      },
+      "dps_privacy": {
+        "default": "mdi:eye-off"
+      },
+      "dps_sd_format": {
+        "default": "mdi:delete-alert"
+      },
+      "dps_motion_record": {
+        "default": "mdi:record-rec"
+      },
+      "dps_record": {
+        "default": "mdi:record-rec"
+      },
+      "dps_power_saving": {
+        "default": "mdi:leaf"
+      },
+      "dps_wake": {
+        "default": "mdi:wake-up"
+      },
+      "dps_motion_sensor": {
+        "default": "mdi:motion-sensor"
+      },
+      "dps_doorbell": {
+        "default": "mdi:doorbell"
+      },
+      "dps_motion_detection": {
+        "default": "mdi:motion-sensor"
+      },
+      "dps_motion_tracking": {
+        "default": "mdi:target"
+      },
+      "dps_human_filter": {
+        "default": "mdi:human"
+      },
+      "dps_cruise": {
+        "default": "mdi:rotate-right"
+      },
+      "dps_ptz_stop": {
+        "default": "mdi:stop"
+      },
+      "dps_ptz_calibration": {
+        "default": "mdi:cog"
+      },
+      "dps_unknown_switch": {
+        "default": "mdi:toggle-switch"
+      }
+    },
+    "number": {
+      "dps_countdown_1": {
+        "default": "mdi:timer"
+      },
+      "dps_countdown": {
+        "default": "mdi:timer"
+      },
+      "dps_volume": {
+        "default": "mdi:volume-high"
+      },
+      "dps_volume_basic": {
+        "default": "mdi:volume-high"
+      },
+      "dps_power_saving_value": {
+        "default": "mdi:leaf"
+      },
+      "dps_unknown_number": {
+        "default": "mdi:numeric"
+      }
+    },
+    "select": {
+      "dps_enum": {
+        "default": "mdi:list-box-outline"
+      },
+      "dps_unknown_select": {
+        "default": "mdi:list-box-outline"
+      }
+    },
+    "binary_sensor": {
+      "dps_binary": {
+        "default": "mdi:check-circle-outline"
+      },
+      "dps_unknown_binary_sensor": {
+        "default": "mdi:check-circle-outline"
+      }
+    },
+    "button": {
+      "dps_button": {
+        "default": "mdi:button-pointer"
+      },
+      "dps_unknown_button": {
+        "default": "mdi:button-pointer"
+      }
+    }
+  }
+}

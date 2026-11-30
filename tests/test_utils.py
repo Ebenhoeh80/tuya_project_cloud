@@ -5,6 +5,9 @@ from __future__ import annotations
 from custom_components.tuya_project_cloud.utils import (
     coerce_float,
     coerce_int,
+    has_unreadable_text,
+    normalize_unit,
+    readable_label,
     redact_identifier,
     redact_value,
 )
@@ -42,3 +45,21 @@ def test_coerce_helpers_tolerate_unexpected_dps_values() -> None:
     assert coerce_float(True) is None
     assert coerce_int("7") == 7
     assert coerce_int("nope") is None
+
+
+def test_readable_label_removes_cjk_and_full_width_characters() -> None:
+    """Device labels stay readable in German and English interfaces."""
+    mixed = "Socket \u667a\u80fd\uff01"
+    assert has_unreadable_text(mixed) is True
+    assert readable_label(mixed, "Fallback") == "Socket"
+    assert readable_label("\u6e29\u5ea6", "Temperature") == "Temperature"
+    assert readable_label("  Plug  ", "Fallback") == "Plug"
+
+
+def test_normalize_unit_maps_common_tuya_aliases() -> None:
+    """Unit aliases resolve to canonical Home Assistant units."""
+    assert normalize_unit("℃") == "°C"
+    assert normalize_unit(" kwh ") == "kWh"
+    assert normalize_unit("ug/m3") == "µg/m³"
+    assert normalize_unit("dBm") == "dBm"
+    assert normalize_unit("") is None

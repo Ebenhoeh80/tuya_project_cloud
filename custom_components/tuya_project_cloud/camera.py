@@ -28,6 +28,7 @@ from .const import (
     DEFAULT_ENABLE_CAMERA,
     DEFAULT_ENABLE_WEBRTC,
 )
+from .discovery import DynamicEntityAdder
 from .entity import tuya_device_info
 from .stream_proxy import TuyaStreamProxy, async_register_stream_proxy
 from .utils import redact_identifier
@@ -115,13 +116,22 @@ async def async_setup_entry(
     if entry.options.get(CONF_ENABLE_WEBRTC, DEFAULT_ENABLE_WEBRTC):
         manager = TuyaWebRTCManager(hass, coordinator.client)
     coordinator.webrtc = manager
-    entities = []
-    for device in (coordinator.data or {}).values():
-        if not _has_camera_stream(device):
-            continue
-        token = proxy.register(device.id, coordinator)
-        entities.append(TuyaCamera(coordinator, device, token, proxy, manager))
-    async_add_entities(entities)
+    adder = DynamicEntityAdder(async_add_entities)
+    known_devices: set[str] = set()
+
+    def _collect_cameras() -> list[TuyaCamera]:
+        """Collect cameras that are currently justified by coordinator data."""
+        entities: list[TuyaCamera] = []
+        for device in (coordinator.data or {}).values():
+            if device.id in known_devices or not _has_camera_stream(device):
+                continue
+            token = proxy.register(device.id, coordinator)
+            known_devices.add(device.id)
+            entities.append(TuyaCamera(coordinator, device, token, proxy, manager))
+        return entities
+
+    adder.add(_collect_cameras())
+    adder.register(entry, _collect_cameras)
 
 
 class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):

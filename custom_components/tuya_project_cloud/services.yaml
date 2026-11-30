@@ -1,0 +1,19 @@
+get_device_status:
+  name: Get device status
+  description: >-
+    Return the cached, redacted device status from the cloud coordinator.
+    This service never sends a command to the device.
+  fields:
+    device_id:
+      name: Device ID
+      description: The device ID as reported by the Tuya cloud project.
+      required: true
+      selector:
+        text:
+    include_shadow:
+      name: Include shadow
+      description: Include redacted IoT Core thing-shadow properties.
+      required: false
+      default: false
+      selector:
+        boolean:

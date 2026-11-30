@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import LIGHT_CODES
-from .dps import SWITCH_DESCRIPTIONS
+from .const import (
+    CONF_USE_ENTITY_CATEGORIES,
+    DEFAULT_USE_ENTITY_CATEGORIES,
+    LIGHT_CODES,
+)
+from .discovery import DynamicEntityAdder
+from .dps import (
+    CONFIG_SWITCH_CODES,
+    DIAGNOSTIC_SWITCH_CODES,
+    SWITCH_DESCRIPTIONS,
+)
 from .entity import TuyaProjectCloudEntity
 
 PARALLEL_UPDATES = 1
@@ -17,14 +28,13 @@ PARALLEL_UPDATES = 1
 SWITCH_HINTS = ("switch", "onoff", "power", "enable", "pir_switch", "doorbell_active")
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: Any,
-    async_add_entities: AddEntitiesCallback,
-) -> None:
-    """Set up switches from writable boolean DPS codes."""
+def _collect_entities(entry: Any) -> list[TuyaSwitch]:
+    """Collect switches from writable function codes."""
     coordinator = entry.runtime_data
     entities: list[TuyaSwitch] = []
+    use_categories = bool(
+        entry.options.get(CONF_USE_ENTITY_CATEGORIES, DEFAULT_USE_ENTITY_CATEGORIES)
+    )
     for device in (coordinator.data or {}).values():
         for code, function in device.functions.items():
             # Keep the established type/name heuristic for backwards
@@ -42,8 +52,29 @@ async def async_setup_entry(
                 translation_key="dps_unknown_switch",
                 translation_placeholders={"code": code},
             )
+            if use_categories:
+                category = None
+                if code in CONFIG_SWITCH_CODES:
+                    category = EntityCategory.CONFIG
+                elif code in DIAGNOSTIC_SWITCH_CODES:
+                    category = EntityCategory.DIAGNOSTIC
+                if category is not None:
+                    description = dataclasses.replace(
+                        description, entity_category=category
+                    )
             entities.append(TuyaSwitch(coordinator, device, description, code))
-    async_add_entities(entities)
+    return entities
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: Any,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up switches and add new ones when devices appear later."""
+    adder = DynamicEntityAdder(async_add_entities)
+    adder.add(_collect_entities(entry))
+    adder.register(entry, lambda: _collect_entities(entry))
 
 
 class TuyaSwitch(TuyaProjectCloudEntity, SwitchEntity):

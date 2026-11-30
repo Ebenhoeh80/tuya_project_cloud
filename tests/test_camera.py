@@ -75,6 +75,29 @@ async def test_xtend_camera_categories_create_camera(category: str) -> None:
 
 
 @pytest.mark.asyncio
+async def test_camera_appears_after_startup() -> None:
+    """A device that gains camera DPS later gets one additive camera entity."""
+    entry = _entry()
+    device = entry.runtime_data.data["cam1"]
+    device.category = "other"
+    device.status = {}
+    hass = MagicMock()
+    hass.data = {}
+    added: list = []
+
+    await camera_setup(hass, entry, lambda entities: added.extend(entities))
+    assert added == []
+
+    device.category = "sp"
+    listener = entry.runtime_data.async_add_listener.call_args.args[0]
+    listener()
+    assert [entity.unique_id for entity in added] == ["cam1_live"]
+
+    listener()
+    assert len(added) == 1
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "code",
     [

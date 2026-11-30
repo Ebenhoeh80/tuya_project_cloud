@@ -7,13 +7,15 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import TuyaDevice, TuyaFunction
+from .const import CONF_NORMALIZE_UNITS, DEFAULT_NORMALIZE_UNITS
 from .coordinator import TuyaProjectCloudCoordinator
 from .device_description import describe_device, device_attributes
+from .discovery import DynamicEntityAdder
 from .dps import SENSOR_DESCRIPTIONS
 from .entity import (
     TuyaProjectCloudEntity,
@@ -25,7 +27,7 @@ from .interpret import (
     interpretation_for,
     interpreted_value,
 )
-from .shadow import CHARGER_SHADOW_SENSORS, has_shadow_sensors
+from .shadow import CHARGER_SHADOW_SENSORS
 
 PARALLEL_UPDATES = 0
 
@@ -43,14 +45,12 @@ SENSOR_HINTS = (
 )
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: Any,
-    async_add_entities: AddEntitiesCallback,
-) -> None:
-    """Set up sensors from read-only DPS codes."""
-    coordinator = entry.runtime_data
+def _collect_entities(
+    coordinator: TuyaProjectCloudCoordinator, entry: Any
+) -> list[SensorEntity]:
+    """Collect all sensor entities currently justified by coordinator data."""
     entities: list[SensorEntity] = []
+    extended = bool(entry.options.get(CONF_NORMALIZE_UNITS, DEFAULT_NORMALIZE_UNITS))
     for device in (coordinator.data or {}).values():
         entities.append(TuyaDeviceTypeSensor(coordinator, device))
         for code in device.status:
@@ -67,7 +67,7 @@ async def async_setup_entry(
                 translation_placeholders={"code": code},
                 entity_category=EntityCategory.DIAGNOSTIC,
             )
-            interpretation = interpretation_for(code, definition)
+            interpretation = interpretation_for(code, definition, extended=extended)
             if interpretation is not None:
                 description = replace(
                     description,
@@ -88,34 +88,22 @@ async def async_setup_entry(
                     interpretation=interpretation,
                 )
             )
-    known_shadow_ids: set[str] = set()
+        for description in CHARGER_SHADOW_SENSORS:
+            if description.code in device.shadow:
+                entities.append(TuyaShadowSensor(coordinator, device, description))
+    return entities
 
-    def _new_shadow_sensors() -> list[TuyaShadowSensor]:
-        """Collect shadow sensors that do not exist yet."""
-        new: list[TuyaShadowSensor] = []
-        for device in (coordinator.data or {}).values():
-            if not has_shadow_sensors(device):
-                continue
-            for description in CHARGER_SHADOW_SENSORS:
-                if description.code not in device.shadow:
-                    continue
-                unique_id = f"{device.id}_shadow_{description.key}"
-                if unique_id in known_shadow_ids:
-                    continue
-                known_shadow_ids.add(unique_id)
-                new.append(TuyaShadowSensor(coordinator, device, description))
-        return new
 
-    entities.extend(_new_shadow_sensors())
-
-    @callback
-    def _async_add_new_shadow_sensors() -> None:
-        """Add sensors when a charger comes online after HA started."""
-        if new := _new_shadow_sensors():
-            async_add_entities(new)
-
-    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_shadow_sensors))
-    async_add_entities(entities)
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: Any,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up sensors and add new ones when devices appear later."""
+    coordinator = entry.runtime_data
+    adder = DynamicEntityAdder(async_add_entities)
+    adder.add(_collect_entities(coordinator, entry))
+    adder.register(entry, lambda: _collect_entities(coordinator, entry))
 
 
 class TuyaDeviceTypeSensor(

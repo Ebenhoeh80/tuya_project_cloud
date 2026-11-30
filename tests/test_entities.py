@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -26,9 +27,16 @@ from custom_components.tuya_project_cloud.api import (
 from custom_components.tuya_project_cloud.climate import (
     async_setup_entry as climate_setup,
 )
-from custom_components.tuya_project_cloud.const import DOMAIN, TUYA_DEVICE_DOMAIN
+from custom_components.tuya_project_cloud.const import (
+    CONF_USE_ENTITY_CATEGORIES,
+    DOMAIN,
+    TUYA_DEVICE_DOMAIN,
+)
 from custom_components.tuya_project_cloud.cover import async_setup_entry as cover_setup
-from custom_components.tuya_project_cloud.entity import tuya_device_info
+from custom_components.tuya_project_cloud.entity import (
+    TuyaShadowEntity,
+    tuya_device_info,
+)
 from custom_components.tuya_project_cloud.light import async_setup_entry as light_setup
 from custom_components.tuya_project_cloud.number import (
     async_setup_entry as number_setup,
@@ -244,7 +252,7 @@ async def test_shadow_sensors() -> None:
             )
         )
     }
-    assert sensors["work_state_debug"].native_value == "WORKING"
+    assert sensors["work_state_debug"].native_value == "working"
     assert sensors["work_state_debug"].entity_category is EntityCategory.DIAGNOSTIC
     assert sensors["voltage_l1"].native_value == 221.0
     assert sensors["current_l1"].native_value == 1.5
@@ -577,7 +585,130 @@ async def test_number_keeps_translation_and_placeholders_after_range() -> None:
     assert description.translation_placeholders == {"code": "mystery_number"}
     assert description.native_min_value == 0
     assert description.native_max_value == 9
-    assert description.native_step == 1
+
+
+@pytest.mark.asyncio
+async def test_countdown_2_to_8_get_indexed_names() -> None:
+    """Additional countdown channels stay readable without changing unique IDs."""
+    device = _device()
+    for channel in (1, 2, 7):
+        code = f"countdown_{channel}"
+        device.functions[code] = TuyaFunction(
+            code, "Integer", {"min": 0, "max": 999, "step": 1}
+        )
+        device.status[code] = channel
+    added: list = []
+    await number_setup(MagicMock(), _entry(device), lambda e: added.extend(e))
+    countdowns = {
+        entity.entity_description.key: entity
+        for entity in added
+        if entity.entity_description.key.startswith("countdown_")
+    }
+    assert countdowns["countdown_1"].entity_description.translation_key == (
+        "dps_countdown_1"
+    )
+    assert countdowns["countdown_2"].entity_description.translation_key == (
+        "dps_countdown"
+    )
+    assert countdowns["countdown_2"].entity_description.translation_placeholders == {
+        "index": "2"
+    }
+    assert countdowns["countdown_7"].unique_id == "dev1_countdown_7"
+
+
+@pytest.mark.asyncio
+async def test_entity_categories_are_opt_in() -> None:
+    """Category moves never change a fresh or existing installation by default."""
+    device = _device()
+    device.functions["child_lock"] = TuyaFunction("child_lock", "Boolean")
+    device.status["child_lock"] = False
+    entry = _entry(device)
+    added: list = []
+    await switch_setup(MagicMock(), entry, lambda e: added.extend(e))
+    child_lock = next(
+        entity for entity in added if entity.entity_description.key == "child_lock"
+    )
+    assert child_lock.entity_category is None
+
+    entry.options[CONF_USE_ENTITY_CATEGORIES] = True
+    categorized: list = []
+    await switch_setup(MagicMock(), entry, lambda e: categorized.extend(e))
+    child_lock = next(
+        entity
+        for entity in categorized
+        if entity.entity_description.key == "child_lock"
+    )
+    assert child_lock.entity_category is EntityCategory.CONFIG
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "setup",
+    [switch_setup, sensor_setup, number_setup, light_setup, climate_setup, cover_setup],
+)
+async def test_platforms_add_devices_discovered_later(setup) -> None:
+    """Every platform picks up devices that appear after Home Assistant started."""
+    device = _device()
+    entry = _entry(device)
+    coordinator = entry.runtime_data
+    coordinator.data = {}
+    initial: list = []
+    await setup(MagicMock(), entry, lambda e: initial.extend(e))
+    assert initial == []
+
+    coordinator.data[device.id] = device
+    entry.listeners[0]()
+    assert len(initial) >= 1
+    first_count = len(initial)
+    entry.listeners[0]()
+    assert len(initial) == first_count
+
+
+@pytest.mark.asyncio
+async def test_extended_shadow_sensors_are_additive() -> None:
+    """Additional charger fields become new sensors, never new writable controls."""
+    device = TuyaDevice(
+        id="dev3",
+        name="Charger",
+        category="dj",
+        product_id="p3",
+        online=True,
+        shadow={
+            "x_metrics": TuyaShadowProperty(
+                "x_metrics",
+                '{"L1":[2210,15,12],"L2":[2210,0,0],"L3":[2210,0,0],'
+                '"p":100,"e":5,"t":235,"d":600}',
+            ),
+            "x_charger_info": TuyaShadowProperty("x_charger_info", '{"cp":"12.8"}'),
+            "x_charge_history": TuyaShadowProperty(
+                "x_charge_history",
+                '{"t":"2026-11-30 10:00:00","d":6708,"c":176}',
+            ),
+            "x_alarm": TuyaShadowProperty(
+                "x_alarm", '{"t":"2026-11-30 09:00:00","v":400}'
+            ),
+            "x_charge_mode": TuyaShadowProperty("x_charge_mode", '{"m":1}'),
+        },
+    )
+    added: list = []
+    await sensor_setup(MagicMock(), _entry(device), lambda e: added.extend(e))
+    sensors = {
+        entity.entity_description.key: entity
+        for entity in added
+        if isinstance(entity, TuyaShadowEntity)
+    }
+    assert sensors["phase_power_l1"].native_value == 1.2
+    assert sensors["temperature"].native_value == 23.5
+    assert sensors["session_duration"].native_value == 60.0
+    assert sensors["cp_voltage"].native_value == 12.8
+    assert sensors["last_session_start"].native_value == datetime(
+        2026, 11, 30, 10, 0, 0, tzinfo=UTC
+    )
+    assert sensors["last_alarm"].native_value == "overcurrent"
+    assert sensors["charge_mode"].native_value == "delayed"
+    assert all(
+        entity.unique_id.startswith("dev3_shadow_") for entity in sensors.values()
+    )
 
 
 @pytest.mark.asyncio

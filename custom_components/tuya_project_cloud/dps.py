@@ -86,6 +86,26 @@ SWITCH_DESCRIPTIONS["sd_format"] = SwitchEntityDescription(
     entity_registry_enabled_default=False,
 )
 
+# Optional classification follows the original Tuya integration. It is applied
+# only when the user opts in, because moving entities into HA's Configuration or
+# Diagnostics sections changes dashboards and Assist exposure.
+CONFIG_SWITCH_CODES: frozenset[str] = frozenset(
+    {
+        "child_lock",
+        "basic_private",
+        "basic_indicator",
+        "basic_osd",
+        "basic_flip",
+        "ptz_stop",
+        "ptz_calibration",
+        "motion_tracking",
+        "cruise_switch",
+    }
+)
+DIAGNOSTIC_SWITCH_CODES: frozenset[str] = frozenset(
+    {"wireless_awake", "wireless_lowpower", "sd_format"}
+)
+
 NUMBER_DESCRIPTIONS: dict[str, NumberEntityDescription] = {
     code: NumberEntityDescription(key=code, translation_key=translation_key)
     for code, translation_key in (

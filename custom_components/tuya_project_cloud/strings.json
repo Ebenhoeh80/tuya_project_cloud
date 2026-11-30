@@ -39,42 +39,96 @@
           "scan_interval": "Polling interval in seconds (10–900, default 30)",
           "enable_shadow": "Read IoT Core thing shadow data (charger values, refreshed every minute)",
           "enable_camera": "Expose live streams (HLS)",
-          "enable_webrtc": "Experimental native WebRTC signalling (off by default; HLS stays active until Tuya answers)"
+          "enable_webrtc": "Experimental native WebRTC signalling (off by default; HLS stays active until Tuya answers)",
+          "use_entity_categories": "Place configuration and diagnostic controls in Home Assistant categories (opt-in)",
+          "normalize_units": "Normalize known Tuya units and device classes (opt-in)"
         }
       }
     }
   },
   "entity": {
     "sensor": {
-      "device_type": { "name": "Device type" },
+      "device_type": {
+        "name": "Device type"
+      },
       "work_state": {
         "name": "Work state",
         "state": {
           "100": "Offline",
-          "101": "Standby",
-          "300": "Charging"
+          "101": "Not connected",
+          "300": "Charging",
+          "200": "Connected",
+          "201": "Charge complete",
+          "202": "Waiting for schedule",
+          "203": "Waiting for delay",
+          "204": "Paused",
+          "400": "Overcurrent",
+          "401": "Overvoltage",
+          "402": "Undervoltage",
+          "403": "Overtemperature",
+          "500": "Self-test failed",
+          "501": "Residual current",
+          "502": "Relay welded",
+          "503": "Residual-current self-test failed",
+          "504": "CP error",
+          "505": "Other error",
+          "506": "Diode failure",
+          "507": "Earth fault"
         }
       },
       "work_state_debug": {
         "name": "Work state (raw value)",
         "state": {
           "sleep": "Standby",
-          "working": "Working"
+          "working": "Working",
+          "idle": "Idle",
+          "idleins": "Idle (extended)",
+          "wait": "Waiting",
+          "errorpause": "Error pause",
+          "pause": "Paused",
+          "stop": "Stopped",
+          "empty": "Empty"
         }
       },
-      "voltage_l1": { "name": "Voltage L1" },
-      "voltage_l2": { "name": "Voltage L2" },
-      "voltage_l3": { "name": "Voltage L3" },
-      "current_l1": { "name": "Current L1" },
-      "current_l2": { "name": "Current L2" },
-      "current_l3": { "name": "Current L3" },
-      "power": { "name": "Charging power" },
-      "energy_session": { "name": "Energy in this charging session" },
-      "charge_current": { "name": "Charge current" },
-      "max_current_cfg": { "name": "Configured maximum current" },
-      "energy_total": { "name": "Total energy" },
-      "firmware": { "name": "Firmware" },
-      "rcd_type": { "name": "Residual-current device type" },
+      "voltage_l1": {
+        "name": "Voltage L1"
+      },
+      "voltage_l2": {
+        "name": "Voltage L2"
+      },
+      "voltage_l3": {
+        "name": "Voltage L3"
+      },
+      "current_l1": {
+        "name": "Current L1"
+      },
+      "current_l2": {
+        "name": "Current L2"
+      },
+      "current_l3": {
+        "name": "Current L3"
+      },
+      "power": {
+        "name": "Charging power"
+      },
+      "energy_session": {
+        "name": "Energy in this charging session"
+      },
+      "charge_current": {
+        "name": "Charge current"
+      },
+      "max_current_cfg": {
+        "name": "Configured maximum current"
+      },
+      "energy_total": {
+        "name": "Total energy"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "rcd_type": {
+        "name": "Residual-current device type"
+      },
       "heartbeat": {
         "name": "Heartbeat (connection check)",
         "state": {
@@ -82,68 +136,286 @@
           "true": "Heartbeat received"
         }
       },
-      "dps_battery": { "name": "Battery (raw value)" },
-      "dps_humidity": { "name": "Humidity (raw value)" },
-      "dps_humidity_2": { "name": "Humidity (raw value 2)" },
-      "dps_pm25": { "name": "PM2.5 (raw value)" },
-      "dps_pm25_2": { "name": "PM2.5 (raw value 2)" },
-      "dps_pm10": { "name": "PM10 (raw value)" },
-      "dps_co2": { "name": "CO₂ (raw value)" },
-      "dps_co2_2": { "name": "CO₂ (raw value 2)" },
-      "dps_temperature": { "name": "Temperature (raw value)" },
-      "dps_temperature_2": { "name": "Temperature (raw value 2)" },
-      "dps_temperature_3": { "name": "Temperature (raw value 3)" },
-      "dps_power": { "name": "Power (raw value)" },
-      "dps_power_calibration": { "name": "Power calibration (raw value)" },
-      "dps_energy": { "name": "Energy (raw value)" },
-      "dps_energy_2": { "name": "Energy (raw value 2)" },
-      "dps_voltage": { "name": "Voltage (raw value)" },
-      "dps_voltage_2": { "name": "Voltage (raw value 2)" },
-      "dps_current": { "name": "Current (raw value)" },
-      "dps_current_2": { "name": "Current (raw value 2)" },
-      "dps_power_value": { "name": "Power" },
-      "dps_energy_value": { "name": "Energy (meter reading)" },
-      "dps_voltage_value": { "name": "Voltage" },
-      "dps_current_value": { "name": "Current" },
-      "dps_signal": { "name": "Signal strength (raw value)" },
-      "dps_status": { "name": "Device status (raw value)" },
-      "dps_sd_status": { "name": "SD card status (raw value)" },
-      "dps_power_mode": { "name": "Power supply mode (raw value)" },
-      "dps_unknown_sensor": { "name": "Tuya value (code: {code})" }
+      "dps_battery": {
+        "name": "Battery (raw value)"
+      },
+      "dps_humidity": {
+        "name": "Humidity (raw value)"
+      },
+      "dps_humidity_2": {
+        "name": "Humidity (raw value 2)"
+      },
+      "dps_pm25": {
+        "name": "PM2.5 (raw value)"
+      },
+      "dps_pm25_2": {
+        "name": "PM2.5 (raw value 2)"
+      },
+      "dps_pm10": {
+        "name": "PM10 (raw value)"
+      },
+      "dps_co2": {
+        "name": "CO₂ (raw value)"
+      },
+      "dps_co2_2": {
+        "name": "CO₂ (raw value 2)"
+      },
+      "dps_temperature": {
+        "name": "Temperature (raw value)"
+      },
+      "dps_temperature_2": {
+        "name": "Temperature (raw value 2)"
+      },
+      "dps_temperature_3": {
+        "name": "Temperature (raw value 3)"
+      },
+      "dps_power": {
+        "name": "Power (raw value)"
+      },
+      "dps_power_calibration": {
+        "name": "Power calibration (raw value)"
+      },
+      "dps_energy": {
+        "name": "Energy (raw value)"
+      },
+      "dps_energy_2": {
+        "name": "Energy (raw value 2)"
+      },
+      "dps_voltage": {
+        "name": "Voltage (raw value)"
+      },
+      "dps_voltage_2": {
+        "name": "Voltage (raw value 2)"
+      },
+      "dps_current": {
+        "name": "Current (raw value)"
+      },
+      "dps_current_2": {
+        "name": "Current (raw value 2)"
+      },
+      "dps_power_value": {
+        "name": "Power"
+      },
+      "dps_energy_value": {
+        "name": "Energy (meter reading)"
+      },
+      "dps_voltage_value": {
+        "name": "Voltage"
+      },
+      "dps_current_value": {
+        "name": "Current"
+      },
+      "dps_signal": {
+        "name": "Signal strength (raw value)"
+      },
+      "dps_status": {
+        "name": "Device status (raw value)"
+      },
+      "dps_sd_status": {
+        "name": "SD card status (raw value)"
+      },
+      "dps_power_mode": {
+        "name": "Power supply mode (raw value)"
+      },
+      "dps_unknown_sensor": {
+        "name": "Tuya value (code: {code})"
+      },
+      "phase_power_l1": {
+        "name": "Power L1"
+      },
+      "phase_power_l2": {
+        "name": "Power L2"
+      },
+      "phase_power_l3": {
+        "name": "Power L3"
+      },
+      "temperature": {
+        "name": "Charger temperature"
+      },
+      "session_duration": {
+        "name": "Duration of current session"
+      },
+      "cp_voltage": {
+        "name": "Control pilot voltage"
+      },
+      "last_session_start": {
+        "name": "Start of last session"
+      },
+      "last_session_duration": {
+        "name": "Duration of last session"
+      },
+      "last_session_energy": {
+        "name": "Energy of last session"
+      },
+      "last_alarm": {
+        "name": "Last fault",
+        "state": {
+          "offline": "Offline",
+          "not_connected": "Not connected",
+          "connected": "Connected",
+          "charge_complete": "Charge complete",
+          "waiting_scheduled": "Waiting for schedule",
+          "waiting_delayed": "Waiting for delay",
+          "paused": "Paused",
+          "charging": "Charging",
+          "overcurrent": "Overcurrent",
+          "overvoltage": "Overvoltage",
+          "undervoltage": "Undervoltage",
+          "overtemperature": "Overtemperature",
+          "selftest_failed": "Self-test failed",
+          "residual_current": "Residual current",
+          "relay_welded": "Relay welded",
+          "residual_current_selftest_failed": "Residual-current self-test failed",
+          "cp_error": "CP error",
+          "other_error": "Other error",
+          "diode_failure": "Diode failure",
+          "earth_fault": "Earth fault"
+        }
+      },
+      "last_alarm_time": {
+        "name": "Time of last fault"
+      },
+      "charge_mode": {
+        "name": "Charging mode",
+        "state": {
+          "immediate": "Immediate",
+          "delayed": "Delayed",
+          "scheduled": "Scheduled"
+        }
+      },
+      "dps_battery_value": {
+        "name": "Battery"
+      },
+      "dps_humidity_value": {
+        "name": "Humidity"
+      },
+      "dps_humidity_value_2": {
+        "name": "Humidity (channel 2)"
+      },
+      "dps_temperature_value": {
+        "name": "Temperature"
+      },
+      "dps_temperature_value_2": {
+        "name": "Temperature (channel 2)"
+      },
+      "dps_temperature_value_3": {
+        "name": "Temperature (channel 3)"
+      },
+      "dps_pm25_value": {
+        "name": "PM2.5"
+      },
+      "dps_pm25_value_2": {
+        "name": "PM2.5 (channel 2)"
+      },
+      "dps_pm10_value": {
+        "name": "PM10"
+      },
+      "dps_co2_value": {
+        "name": "CO₂"
+      },
+      "dps_co2_value_2": {
+        "name": "CO₂ (channel 2)"
+      },
+      "dps_signal_value": {
+        "name": "Signal strength"
+      }
     },
     "switch": {
-      "dps_switch": { "name": "Switch" },
-      "dps_switch_1": { "name": "Switch 1" },
-      "dps_onoff": { "name": "On/off" },
-      "dps_enable": { "name": "Enable device" },
-      "dps_overcharge": { "name": "Overcharge protection" },
-      "dps_child_lock": { "name": "Child lock" },
-      "dps_inching": { "name": "Inching mode" },
-      "dps_indicator": { "name": "Status light" },
-      "dps_flip": { "name": "Flip image" },
-      "dps_osd": { "name": "On-screen timestamp" },
-      "dps_privacy": { "name": "Privacy mode" },
-      "dps_sd_format": { "name": "Format SD card (erases all data)" },
-      "dps_motion_record": { "name": "Motion recording" },
-      "dps_record": { "name": "Start recording" },
-      "dps_power_saving": { "name": "Power-saving mode" },
-      "dps_wake": { "name": "Wake-up" },
-      "dps_motion_sensor": { "name": "Enable motion sensor" },
-      "dps_doorbell": { "name": "Enable doorbell" },
-      "dps_motion_detection": { "name": "Motion detection" },
-      "dps_motion_tracking": { "name": "Motion tracking" },
-      "dps_human_filter": { "name": "Human-only filter" },
-      "dps_cruise": { "name": "Patrol mode" },
-      "dps_ptz_stop": { "name": "Stop camera movement" },
-      "dps_ptz_calibration": { "name": "Calibrate camera" },
-      "dps_unknown_switch": { "name": "Tuya switch (code: {code})" }
+      "dps_switch": {
+        "name": "Switch"
+      },
+      "dps_switch_1": {
+        "name": "Switch 1"
+      },
+      "dps_onoff": {
+        "name": "On/off"
+      },
+      "dps_enable": {
+        "name": "Enable device"
+      },
+      "dps_overcharge": {
+        "name": "Overcharge protection"
+      },
+      "dps_child_lock": {
+        "name": "Child lock"
+      },
+      "dps_inching": {
+        "name": "Inching mode"
+      },
+      "dps_indicator": {
+        "name": "Status light"
+      },
+      "dps_flip": {
+        "name": "Flip image"
+      },
+      "dps_osd": {
+        "name": "On-screen timestamp"
+      },
+      "dps_privacy": {
+        "name": "Privacy mode"
+      },
+      "dps_sd_format": {
+        "name": "Format SD card (erases all data)"
+      },
+      "dps_motion_record": {
+        "name": "Motion recording"
+      },
+      "dps_record": {
+        "name": "Start recording"
+      },
+      "dps_power_saving": {
+        "name": "Power-saving mode"
+      },
+      "dps_wake": {
+        "name": "Wake-up"
+      },
+      "dps_motion_sensor": {
+        "name": "Enable motion sensor"
+      },
+      "dps_doorbell": {
+        "name": "Enable doorbell"
+      },
+      "dps_motion_detection": {
+        "name": "Motion detection"
+      },
+      "dps_motion_tracking": {
+        "name": "Motion tracking"
+      },
+      "dps_human_filter": {
+        "name": "Human-only filter"
+      },
+      "dps_cruise": {
+        "name": "Patrol mode"
+      },
+      "dps_ptz_stop": {
+        "name": "Stop camera movement"
+      },
+      "dps_ptz_calibration": {
+        "name": "Calibrate camera"
+      },
+      "dps_unknown_switch": {
+        "name": "Tuya switch (code: {code})"
+      }
     },
     "number": {
-      "dps_countdown_1": { "name": "Countdown 1" },
-      "dps_volume": { "name": "Volume" },
-      "dps_volume_basic": { "name": "Volume (basic setting)" },
-      "dps_power_saving_value": { "name": "Power-saving mode (level)" },
-      "dps_unknown_number": { "name": "Tuya value (code: {code})" }
+      "dps_countdown_1": {
+        "name": "Countdown 1"
+      },
+      "dps_countdown": {
+        "name": "Countdown {index}"
+      },
+      "dps_volume": {
+        "name": "Volume"
+      },
+      "dps_volume_basic": {
+        "name": "Volume (basic setting)"
+      },
+      "dps_power_saving_value": {
+        "name": "Power-saving mode (level)"
+      },
+      "dps_unknown_number": {
+        "name": "Tuya value (code: {code})"
+      }
     }
   },
   "selector": {
@@ -174,6 +446,15 @@
     },
     "command_not_authorized": {
       "message": "Tuya rejected the control command (error code 1106: permission denied). Check the cloud project permissions and whether the device is authorized."
+    },
+    "command_rejected": {
+      "message": "Tuya did not accept this command for the device. The device may be offline or the datapoint may not be writable."
+    },
+    "send_command_failed": {
+      "message": "The command could not be delivered to Tuya Cloud. Check the connection and retry."
+    },
+    "device_not_found": {
+      "message": "The device is not part of this Tuya cloud project or has not been loaded yet."
     }
   },
   "issues": {
@@ -192,6 +473,22 @@
     "region_mismatch": {
       "title": "No devices found",
       "description": "No devices were found. Check the selected region and whether an app account is linked to the cloud project in the Tuya console."
+    }
+  },
+  "services": {
+    "get_device_status": {
+      "name": "Get device status",
+      "description": "Return the cached, redacted device status from the cloud coordinator. This service never sends a command to the device.",
+      "fields": {
+        "device_id": {
+          "name": "Device ID",
+          "description": "The device ID as reported by the Tuya cloud project."
+        },
+        "include_shadow": {
+          "name": "Include shadow",
+          "description": "Include redacted IoT Core thing-shadow properties."
+        }
+      }
     }
   }
 }

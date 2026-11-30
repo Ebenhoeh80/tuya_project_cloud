@@ -14,18 +14,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import LIGHT_CODES
+from .discovery import DynamicEntityAdder
 from .entity import TuyaProjectCloudEntity
 from .utils import coerce_float
 
 PARALLEL_UPDATES = 1
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: Any,
-    async_add_entities: AddEntitiesCallback,
-) -> None:
-    """Set up lights from DPS codes."""
+def _collect_entities(entry: Any) -> list[TuyaLight]:
+    """Collect lights from DPS codes."""
     coordinator = entry.runtime_data
     entities: list[TuyaLight] = []
     for device in (coordinator.data or {}).values():
@@ -49,7 +46,18 @@ async def async_setup_entry(
                 color_mode,
             )
         )
-    async_add_entities(entities)
+    return entities
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: Any,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up lights and add new ones when devices appear later."""
+    adder = DynamicEntityAdder(async_add_entities)
+    adder.add(_collect_entities(entry))
+    adder.register(entry, lambda: _collect_entities(entry))
 
 
 class TuyaLight(TuyaProjectCloudEntity, LightEntity):

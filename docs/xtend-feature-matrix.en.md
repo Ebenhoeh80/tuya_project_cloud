@@ -1,6 +1,6 @@
 # Xtend Tuya feature mapping
 
-Status: 2026-11-29. This table maps all relevant Xtend Tuya capabilities to our integration. "Implemented" means functionally available, "partial" means deliberately limited or only for verified cases, "deferred" means a documented decision not to adopt it. No secrets, stream URLs or raw device IDs are listed.
+Status: 2026-11-30. This table maps all relevant Xtend Tuya capabilities to our integration. "Implemented" means functionally available, "partial" means deliberately limited or only for verified cases, "deferred" means a documented decision not to adopt it. No secrets, stream URLs or raw device IDs are listed.
 
 | No. | Xtend Tuya feature | Status here | Implementation / decision |
 | --- | --- | --- | --- |
@@ -24,15 +24,15 @@ Status: 2026-11-29. This table maps all relevant Xtend Tuya capabilities to our 
 | 18 | Generic DPs / "all DPCodes" | partial | Known codes and hints are implemented. An `enable_all_dpcodes` switch with disabled extra entities is possible but not part of this stability release. |
 | 19 | Typed DPS interpretation | implemented | `interpret.py` for the four codes verified live; further codes only with a checked specification. |
 | 20 | Energy history import into the recorder | deferred | Would be a separate service plus endpoint; no benefit for the live image. |
-| 21 | IoT Core shadow (EV charger) | implemented/better | `shadow.py`, `entity.py::TuyaShadowEntity`; availability follows real shadow data, the wallbox stays read-only. |
+| 21 | IoT Core shadow (EV charger) | implemented/better | `shadow.py`, `entity.py::TuyaShadowEntity`; availability follows real shadow data. Since 2026-11-30, additional presence-driven sensors cover phase power, temperature, current session duration, control-pilot voltage, last session and charging mode with DE/EN states; the wallbox stays read-only. |
 | 22 | Special parsers (irrigation, Inkbird) | deferred | Only useful with a concrete device; not mixed into existing entities. |
 | 23 | Further platforms (lock, fan, vacuum, …) | deferred | Additive but large; existing entity IDs stay untouched. |
 | 24 | IR remote control | deferred | Needs its own learn/send platform; high risk. |
 | 25 | Virtual states / functions | deferred | Possible later as a new entity with its own unique ID. |
 | 26 | Services (`call_api`, stream URL) | partial/deferred | `call_api` is not adopted (token/path leak). A stream URL would be harmless as a return value only, but stays out due to secrecy rules. |
-| 27 | Config flow options | implemented | Scan interval, shadow, camera and WebRTC opt-in with DE/EN texts; new options default to `false`. |
+| 27 | Config flow options | implemented | Scan interval, shadow, camera and WebRTC opt-in with DE/EN texts; `use_entity_categories` and `normalize_units` added on 2026-11-30. New options default to `false`. |
 | 28 | DE/EN translations | implemented | Complete pair in `translations/de.json` and `translations/en.json`, synchronized with `strings.json`. |
-| 29 | Diagnostics and redaction | implemented/better | Our diagnostics pseudonymize IDs and remove tokens, `local_key`, UID, location data and stream URLs. Xtend's raw output is not copied. |
+| 29 | Diagnostics and redaction | implemented/better | Our diagnostics pseudonymize IDs and remove tokens, `local_key`, UID, location data and stream URLs; since 2026-11-30 with `entity_summary` and the new option flags. Xtend's raw output is not copied. |
 | 30 | Repairs | implemented | `repairs.py` with four localized issues; an optional WebRTC issue is unnecessary because of the opt-in. |
 
 ## Concrete addition in 0.4.26
@@ -43,6 +43,13 @@ Camera detection now follows Xtend Tuya: besides `sp`, the categories `sp_wnq`, 
 
 Xtend's visible continuous pan-camera stream uses native HA WebRTC with a user-bound token and matching `uid` in the IPC MQTT hub; its HLS proxy is only a fallback. Adopting that path directly would require switching to user-password, QR or code login and is incompatible with our fixed `accessid`/`secret` login. `rc=0` on MQTT publish only confirms the local paho hand-off, not delivery to the device; the auth/hub context is the most likely but unproven cause of the missing answer. WebRTC therefore stays experimental and off by default; the HLS proxy remains the main path. Only the two low-risk quickwins from rows 1 and 2 were adopted. On the dé EV charger, `x_charge_current` has no confirmation DPS: cloud success does not prove a changed current at the device, so the write path remains locked (see `docs/machbarkeit.en.md`).
 
+## Rework on 2026-11-30 (0.4.29)
+
+- **Cause:** Xtend Tuya supplies structured charger shadow fields and DE/EN state texts that we did not use; at the same time, our device names were unreadable for CJK input, extra countdown channels were raw codes, new translation keys had no icons, and platform discovery was limited to setup time.
+- **Fix:** Only read-only shadow paths and state texts were adopted (`x_metrics.L1/2/3`, `x_metrics.t/d`, `x_charger_info.cp`, `x_charge_history.t/d/c`, `x_charge_mode.m`, `x_work_state`, `x_alarm.v`), presence-driven and with new unique IDs. CJK-free labels, indexed countdown names, `icons.json`, separate error messages, `entity_summary` in diagnostics, the read-only `get_device_status` service and `DynamicEntityAdder` for cameras were added as well. Authentication, `uid`, `local_key`, LAN merging, `call_api` and the HTTP debug view remain excluded.
+- **Risk:** `x_*` scaling is not manufacturer-confirmed `(unverified)`; wrong units would corrupt history and assist evaluation. Therefore presence-driven sensors only, a unit cross-check, deterministic UTC interpretation of naive timestamps and opt-in defaults for categories/normalization. The wallbox stays read-only; `x_charge_current`, `x_max_current_cfg` and `x_do_charge` are not added as controls.
+- **Result:** 308 tests passing, Ruff and format clean. Existing entity IDs, unique IDs, device identifiers and automations are unchanged. Publication as `v0.4.29` only after a passed final gate; no force-push and no moving a tag.
+
 ## Result
 
-All relevant Xtend capabilities are mapped and prioritized. The safe, video-related part is implemented; risky features (auth-disabling debug views, raw diagnostics, multi-account, cloud DP mutation) are deliberately excluded. The HLS proxy remains the effective main path for a stable live image.
+All relevant Xtend capabilities are mapped and prioritized. The safe, video- and presentation-related part is implemented; risky features (auth-disabling debug views, raw diagnostics, multi-account, cloud DP mutation, user-bound WebRTC hooks) are deliberately excluded. The HLS proxy remains the effective main path for a stable live image.

@@ -22,6 +22,62 @@ SENSITIVE_FRAGMENTS = (
     "uid",
 )
 _URL_PATTERN = re.compile(r"https?://\S+", re.IGNORECASE)
+# Tuya device and product names may arrive as CJK text or contain full-width
+# punctuation. Neither is readable in a German or English Home Assistant UI, so
+# those characters are replaced with a separator and the remaining ASCII/Latin
+# part is used. An exclusively CJK name falls back to the localized category
+# label supplied by the caller.
+_UNREADABLE_CHARACTERS = re.compile(
+    r"[\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]"
+)
+
+
+def has_unreadable_text(value: object) -> bool:
+    """Return whether a label contains CJK or full-width characters."""
+    return bool(_UNREADABLE_CHARACTERS.search("" if value is None else str(value)))
+
+
+def readable_label(value: object, fallback: str = "") -> str:
+    """Return a UI-safe label without CJK or full-width characters."""
+    text = "" if value is None else str(value)
+    cleaned = _UNREADABLE_CHARACTERS.sub(" ", text)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" \t\r\n-_/:;,.|")
+    return cleaned or fallback
+
+
+_UNIT_ALIASES = {
+    "c": "°C",
+    "℃": "°C",
+    "°c": "°C",
+    "f": "°F",
+    "℉": "°F",
+    "°f": "°F",
+    "%": "%",
+    "percent": "%",
+    "v": "V",
+    "a": "A",
+    "ma": "mA",
+    "w": "W",
+    "kw": "kW",
+    "kwh": "kWh",
+    "ug/m3": "µg/m³",
+    "μg/m3": "µg/m³",
+    "µg/m3": "µg/m³",
+    "ug/m³": "µg/m³",
+    "ppm": "ppm",
+    "dbm": "dBm",
+    "s": "s",
+    "min": "min",
+    "h": "h",
+}
+
+
+def normalize_unit(value: object) -> str | None:
+    """Return a canonical unit for common Tuya aliases, if known."""
+    text = "" if value is None else str(value).strip()
+    if not text:
+        return None
+    return _UNIT_ALIASES.get(re.sub(r"\s+", "", text).casefold(), text)
 
 
 def redact_identifier(value: Any) -> str:

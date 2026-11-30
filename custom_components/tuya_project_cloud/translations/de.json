@@ -39,42 +39,96 @@
           "scan_interval": "Abfrageintervall in Sekunden (10–900, Standard 30)",
           "enable_shadow": "IoT-Core-Geräteschatten lesen (Ladewerte, Aktualisierung jede Minute)",
           "enable_camera": "Livestreams bereitstellen (HLS)",
-          "enable_webrtc": "Experimentelle native WebRTC-Signalisierung (standardmäßig aus; HLS bleibt aktiv, bis Tuya antwortet)"
+          "enable_webrtc": "Experimentelle native WebRTC-Signalisierung (standardmäßig aus; HLS bleibt aktiv, bis Tuya antwortet)",
+          "use_entity_categories": "Konfigurations- und Diagnoseelemente in Home-Assistant-Kategorien einordnen (optional)",
+          "normalize_units": "Bekannte Tuya-Einheiten und Geräteklassen normalisieren (optional)"
         }
       }
     }
   },
   "entity": {
     "sensor": {
-      "device_type": { "name": "Gerätetyp" },
+      "device_type": {
+        "name": "Gerätetyp"
+      },
       "work_state": {
         "name": "Arbeitszustand",
         "state": {
           "100": "Offline",
-          "101": "Bereitschaft",
-          "300": "Lädt"
+          "101": "Nicht verbunden",
+          "300": "Lädt",
+          "200": "Verbunden",
+          "201": "Laden abgeschlossen",
+          "202": "Wartet auf Zeitplan",
+          "203": "Wartet auf Verzögerung",
+          "204": "Pausiert",
+          "400": "Überstrom",
+          "401": "Überspannung",
+          "402": "Unterspannung",
+          "403": "Übertemperatur",
+          "500": "Selbsttest fehlgeschlagen",
+          "501": "Reststrom",
+          "502": "Relais verschweißt",
+          "503": "Reststrom-Selbsttest fehlgeschlagen",
+          "504": "CP-Fehler",
+          "505": "Sonstiger Fehler",
+          "506": "Diodenfehler",
+          "507": "Erdungsfehler"
         }
       },
       "work_state_debug": {
         "name": "Arbeitszustand (Rohwert)",
         "state": {
-          "sleep": "Ruhezustand",
-          "working": "In Betrieb"
+          "sleep": "Bereitschaft",
+          "working": "Arbeitet",
+          "idle": "Leerlauf",
+          "idleins": "Leerlauf (erweitert)",
+          "wait": "Wartet",
+          "errorpause": "Fehlerpause",
+          "pause": "Pausiert",
+          "stop": "Gestoppt",
+          "empty": "Leer"
         }
       },
-      "voltage_l1": { "name": "Spannung L1" },
-      "voltage_l2": { "name": "Spannung L2" },
-      "voltage_l3": { "name": "Spannung L3" },
-      "current_l1": { "name": "Strom L1" },
-      "current_l2": { "name": "Strom L2" },
-      "current_l3": { "name": "Strom L3" },
-      "power": { "name": "Ladeleistung" },
-      "energy_session": { "name": "Energie in dieser Ladesitzung" },
-      "charge_current": { "name": "Ladestrom" },
-      "max_current_cfg": { "name": "Eingestellter Maximalstrom" },
-      "energy_total": { "name": "Gesamtenergie" },
-      "firmware": { "name": "Firmware" },
-      "rcd_type": { "name": "Fehlerstromschutz-Typ" },
+      "voltage_l1": {
+        "name": "Spannung L1"
+      },
+      "voltage_l2": {
+        "name": "Spannung L2"
+      },
+      "voltage_l3": {
+        "name": "Spannung L3"
+      },
+      "current_l1": {
+        "name": "Strom L1"
+      },
+      "current_l2": {
+        "name": "Strom L2"
+      },
+      "current_l3": {
+        "name": "Strom L3"
+      },
+      "power": {
+        "name": "Ladeleistung"
+      },
+      "energy_session": {
+        "name": "Energie in dieser Ladesitzung"
+      },
+      "charge_current": {
+        "name": "Ladestrom"
+      },
+      "max_current_cfg": {
+        "name": "Eingestellter Maximalstrom"
+      },
+      "energy_total": {
+        "name": "Gesamtenergie"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "rcd_type": {
+        "name": "Fehlerstromschutz-Typ"
+      },
       "heartbeat": {
         "name": "Heartbeat (Verbindungsüberwachung)",
         "state": {
@@ -82,68 +136,286 @@
           "true": "Heartbeat empfangen"
         }
       },
-      "dps_battery": { "name": "Batterie (Rohwert)" },
-      "dps_humidity": { "name": "Luftfeuchtigkeit (Rohwert)" },
-      "dps_humidity_2": { "name": "Luftfeuchtigkeit (Rohwert 2)" },
-      "dps_pm25": { "name": "Feinstaub PM2,5 (Rohwert)" },
-      "dps_pm25_2": { "name": "Feinstaub PM2,5 (Rohwert 2)" },
-      "dps_pm10": { "name": "Feinstaub PM10 (Rohwert)" },
-      "dps_co2": { "name": "CO₂ (Rohwert)" },
-      "dps_co2_2": { "name": "CO₂ (Rohwert 2)" },
-      "dps_temperature": { "name": "Temperatur (Rohwert)" },
-      "dps_temperature_2": { "name": "Temperatur (Rohwert 2)" },
-      "dps_temperature_3": { "name": "Temperatur (Rohwert 3)" },
-      "dps_power": { "name": "Leistung (Rohwert)" },
-      "dps_power_calibration": { "name": "Leistungskalibrierung (Rohwert)" },
-      "dps_energy": { "name": "Energie (Rohwert)" },
-      "dps_energy_2": { "name": "Energie (Rohwert 2)" },
-      "dps_voltage": { "name": "Spannung (Rohwert)" },
-      "dps_voltage_2": { "name": "Spannung (Rohwert 2)" },
-      "dps_current": { "name": "Strom (Rohwert)" },
-      "dps_current_2": { "name": "Strom (Rohwert 2)" },
-      "dps_power_value": { "name": "Leistung" },
-      "dps_energy_value": { "name": "Energie (Zählerstand)" },
-      "dps_voltage_value": { "name": "Spannung" },
-      "dps_current_value": { "name": "Strom" },
-      "dps_signal": { "name": "Signalstärke (Rohwert)" },
-      "dps_status": { "name": "Gerätestatus (Rohwert)" },
-      "dps_sd_status": { "name": "Speicherkartenstatus (Rohwert)" },
-      "dps_power_mode": { "name": "Stromversorgungsmodus (Rohwert)" },
-      "dps_unknown_sensor": { "name": "Tuya-Wert (Code: {code})" }
+      "dps_battery": {
+        "name": "Batterie (Rohwert)"
+      },
+      "dps_humidity": {
+        "name": "Luftfeuchtigkeit (Rohwert)"
+      },
+      "dps_humidity_2": {
+        "name": "Luftfeuchtigkeit (Rohwert 2)"
+      },
+      "dps_pm25": {
+        "name": "Feinstaub PM2,5 (Rohwert)"
+      },
+      "dps_pm25_2": {
+        "name": "Feinstaub PM2,5 (Rohwert 2)"
+      },
+      "dps_pm10": {
+        "name": "Feinstaub PM10 (Rohwert)"
+      },
+      "dps_co2": {
+        "name": "CO₂ (Rohwert)"
+      },
+      "dps_co2_2": {
+        "name": "CO₂ (Rohwert 2)"
+      },
+      "dps_temperature": {
+        "name": "Temperatur (Rohwert)"
+      },
+      "dps_temperature_2": {
+        "name": "Temperatur (Rohwert 2)"
+      },
+      "dps_temperature_3": {
+        "name": "Temperatur (Rohwert 3)"
+      },
+      "dps_power": {
+        "name": "Leistung (Rohwert)"
+      },
+      "dps_power_calibration": {
+        "name": "Leistungskalibrierung (Rohwert)"
+      },
+      "dps_energy": {
+        "name": "Energie (Rohwert)"
+      },
+      "dps_energy_2": {
+        "name": "Energie (Rohwert 2)"
+      },
+      "dps_voltage": {
+        "name": "Spannung (Rohwert)"
+      },
+      "dps_voltage_2": {
+        "name": "Spannung (Rohwert 2)"
+      },
+      "dps_current": {
+        "name": "Strom (Rohwert)"
+      },
+      "dps_current_2": {
+        "name": "Strom (Rohwert 2)"
+      },
+      "dps_power_value": {
+        "name": "Leistung"
+      },
+      "dps_energy_value": {
+        "name": "Energie (Zählerstand)"
+      },
+      "dps_voltage_value": {
+        "name": "Spannung"
+      },
+      "dps_current_value": {
+        "name": "Strom"
+      },
+      "dps_signal": {
+        "name": "Signalstärke (Rohwert)"
+      },
+      "dps_status": {
+        "name": "Gerätestatus (Rohwert)"
+      },
+      "dps_sd_status": {
+        "name": "Speicherkartenstatus (Rohwert)"
+      },
+      "dps_power_mode": {
+        "name": "Stromversorgungsmodus (Rohwert)"
+      },
+      "dps_unknown_sensor": {
+        "name": "Tuya-Wert (Code: {code})"
+      },
+      "phase_power_l1": {
+        "name": "Leistung L1"
+      },
+      "phase_power_l2": {
+        "name": "Leistung L2"
+      },
+      "phase_power_l3": {
+        "name": "Leistung L3"
+      },
+      "temperature": {
+        "name": "Temperatur des Ladegeräts"
+      },
+      "session_duration": {
+        "name": "Dauer der aktuellen Ladung"
+      },
+      "cp_voltage": {
+        "name": "Steuerpilot-Spannung"
+      },
+      "last_session_start": {
+        "name": "Beginn der letzten Ladung"
+      },
+      "last_session_duration": {
+        "name": "Dauer der letzten Ladung"
+      },
+      "last_session_energy": {
+        "name": "Energie der letzten Ladung"
+      },
+      "last_alarm": {
+        "name": "Letzte Störung",
+        "state": {
+          "offline": "Offline",
+          "not_connected": "Nicht verbunden",
+          "connected": "Verbunden",
+          "charge_complete": "Laden abgeschlossen",
+          "waiting_scheduled": "Wartet auf Zeitplan",
+          "waiting_delayed": "Wartet auf Verzögerung",
+          "paused": "Pausiert",
+          "charging": "Lädt",
+          "overcurrent": "Überstrom",
+          "overvoltage": "Überspannung",
+          "undervoltage": "Unterspannung",
+          "overtemperature": "Übertemperatur",
+          "selftest_failed": "Selbsttest fehlgeschlagen",
+          "residual_current": "Reststrom",
+          "relay_welded": "Relais verschweißt",
+          "residual_current_selftest_failed": "Reststrom-Selbsttest fehlgeschlagen",
+          "cp_error": "CP-Fehler",
+          "other_error": "Sonstiger Fehler",
+          "diode_failure": "Diodenfehler",
+          "earth_fault": "Erdungsfehler"
+        }
+      },
+      "last_alarm_time": {
+        "name": "Zeit der letzten Störung"
+      },
+      "charge_mode": {
+        "name": "Lademodus",
+        "state": {
+          "immediate": "Sofort",
+          "delayed": "Verzögert",
+          "scheduled": "Geplant"
+        }
+      },
+      "dps_battery_value": {
+        "name": "Akku"
+      },
+      "dps_humidity_value": {
+        "name": "Luftfeuchtigkeit"
+      },
+      "dps_humidity_value_2": {
+        "name": "Luftfeuchtigkeit (Kanal 2)"
+      },
+      "dps_temperature_value": {
+        "name": "Temperatur"
+      },
+      "dps_temperature_value_2": {
+        "name": "Temperatur (Kanal 2)"
+      },
+      "dps_temperature_value_3": {
+        "name": "Temperatur (Kanal 3)"
+      },
+      "dps_pm25_value": {
+        "name": "PM2.5"
+      },
+      "dps_pm25_value_2": {
+        "name": "PM2.5 (Kanal 2)"
+      },
+      "dps_pm10_value": {
+        "name": "PM10"
+      },
+      "dps_co2_value": {
+        "name": "CO₂"
+      },
+      "dps_co2_value_2": {
+        "name": "CO₂ (Kanal 2)"
+      },
+      "dps_signal_value": {
+        "name": "Signalstärke"
+      }
     },
     "switch": {
-      "dps_switch": { "name": "Schalter" },
-      "dps_switch_1": { "name": "Schalter 1" },
-      "dps_onoff": { "name": "Ein/Aus" },
-      "dps_enable": { "name": "Gerät aktivieren" },
-      "dps_overcharge": { "name": "Überladungsschutz" },
-      "dps_child_lock": { "name": "Kindersicherung" },
-      "dps_inching": { "name": "Impulsmodus" },
-      "dps_indicator": { "name": "Status-LED" },
-      "dps_flip": { "name": "Bild spiegeln" },
-      "dps_osd": { "name": "Zeitstempel im Bild" },
-      "dps_privacy": { "name": "Privatsphäre-Modus" },
-      "dps_sd_format": { "name": "Speicherkarte formatieren (löscht alle Daten)" },
-      "dps_motion_record": { "name": "Bewegungsaufnahme" },
-      "dps_record": { "name": "Aufnahme starten" },
-      "dps_power_saving": { "name": "Energiesparmodus" },
-      "dps_wake": { "name": "Aufwecken" },
-      "dps_motion_sensor": { "name": "Bewegungsmelder aktivieren" },
-      "dps_doorbell": { "name": "Klingel aktivieren" },
-      "dps_motion_detection": { "name": "Bewegungserkennung" },
-      "dps_motion_tracking": { "name": "Motivverfolgung" },
-      "dps_human_filter": { "name": "Nur-Personen-Filter" },
-      "dps_cruise": { "name": "Patrouillenmodus" },
-      "dps_ptz_stop": { "name": "Kamerafahrt stoppen" },
-      "dps_ptz_calibration": { "name": "Kamera kalibrieren" },
-      "dps_unknown_switch": { "name": "Tuya-Schalter (Code: {code})" }
+      "dps_switch": {
+        "name": "Schalter"
+      },
+      "dps_switch_1": {
+        "name": "Schalter 1"
+      },
+      "dps_onoff": {
+        "name": "Ein/Aus"
+      },
+      "dps_enable": {
+        "name": "Gerät aktivieren"
+      },
+      "dps_overcharge": {
+        "name": "Überladungsschutz"
+      },
+      "dps_child_lock": {
+        "name": "Kindersicherung"
+      },
+      "dps_inching": {
+        "name": "Impulsmodus"
+      },
+      "dps_indicator": {
+        "name": "Status-LED"
+      },
+      "dps_flip": {
+        "name": "Bild spiegeln"
+      },
+      "dps_osd": {
+        "name": "Zeitstempel im Bild"
+      },
+      "dps_privacy": {
+        "name": "Privatsphäre-Modus"
+      },
+      "dps_sd_format": {
+        "name": "Speicherkarte formatieren (löscht alle Daten)"
+      },
+      "dps_motion_record": {
+        "name": "Bewegungsaufnahme"
+      },
+      "dps_record": {
+        "name": "Aufnahme starten"
+      },
+      "dps_power_saving": {
+        "name": "Energiesparmodus"
+      },
+      "dps_wake": {
+        "name": "Aufwecken"
+      },
+      "dps_motion_sensor": {
+        "name": "Bewegungsmelder aktivieren"
+      },
+      "dps_doorbell": {
+        "name": "Klingel aktivieren"
+      },
+      "dps_motion_detection": {
+        "name": "Bewegungserkennung"
+      },
+      "dps_motion_tracking": {
+        "name": "Motivverfolgung"
+      },
+      "dps_human_filter": {
+        "name": "Nur-Personen-Filter"
+      },
+      "dps_cruise": {
+        "name": "Patrouillenmodus"
+      },
+      "dps_ptz_stop": {
+        "name": "Kamerafahrt stoppen"
+      },
+      "dps_ptz_calibration": {
+        "name": "Kamera kalibrieren"
+      },
+      "dps_unknown_switch": {
+        "name": "Tuya-Schalter (Code: {code})"
+      }
     },
     "number": {
-      "dps_countdown_1": { "name": "Countdown 1" },
-      "dps_volume": { "name": "Lautstärke" },
-      "dps_volume_basic": { "name": "Lautstärke (Grundeinstellung)" },
-      "dps_power_saving_value": { "name": "Energiesparmodus (Stufe)" },
-      "dps_unknown_number": { "name": "Tuya-Wert (Code: {code})" }
+      "dps_countdown_1": {
+        "name": "Countdown 1"
+      },
+      "dps_countdown": {
+        "name": "Countdown {index}"
+      },
+      "dps_volume": {
+        "name": "Lautstärke"
+      },
+      "dps_volume_basic": {
+        "name": "Lautstärke (Grundeinstellung)"
+      },
+      "dps_power_saving_value": {
+        "name": "Energiesparmodus (Stufe)"
+      },
+      "dps_unknown_number": {
+        "name": "Tuya-Wert (Code: {code})"
+      }
     }
   },
   "selector": {
@@ -174,6 +446,15 @@
     },
     "command_not_authorized": {
       "message": "Tuya hat den Steuerbefehl abgelehnt (Fehlercode 1106: Berechtigung verweigert). Prüfe die Berechtigungen des Cloud-Projekts und ob das Gerät freigegeben ist."
+    },
+    "command_rejected": {
+      "message": "Tuya hat diesen Befehl für das Gerät nicht angenommen. Das Gerät ist möglicherweise offline oder der Datenpunkt ist nicht schreibbar."
+    },
+    "send_command_failed": {
+      "message": "Der Befehl konnte nicht an Tuya Cloud übermittelt werden. Prüfe die Verbindung und versuche es erneut."
+    },
+    "device_not_found": {
+      "message": "Das Gerät gehört nicht zu diesem Tuya-Cloud-Projekt oder wurde noch nicht geladen."
     }
   },
   "issues": {
@@ -192,6 +473,22 @@
     "region_mismatch": {
       "title": "Keine Geräte gefunden",
       "description": "Es wurden keine Geräte gefunden. Prüfe die ausgewählte Region und ob in der Tuya-Konsole ein App-Konto mit dem Cloud-Projekt verknüpft ist."
+    }
+  },
+  "services": {
+    "get_device_status": {
+      "name": "Gerätestatus abrufen",
+      "description": "Gibt den zwischengespeicherten, bereinigten Gerätestatus aus dem Cloud-Koordinator zurück. Es wird kein Befehl an das Gerät gesendet.",
+      "fields": {
+        "device_id": {
+          "name": "Geräte-ID",
+          "description": "Die Geräte-ID, wie sie vom Tuya-Cloud-Projekt gemeldet wird."
+        },
+        "include_shadow": {
+          "name": "Shadow einschließen",
+          "description": "Bereinigte IoT-Core-Shadow-Eigenschaften einschließen."
+        }
+      }
     }
   }
 }

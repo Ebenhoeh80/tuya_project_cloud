@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .utils import readable_label
+
 # Codes and English wording follow homeassistant/components/tuya/const.py
 # (DeviceCategory, Tuya standard description). German labels are added here.
 CATEGORY_LABELS: dict[str, tuple[str, str]] = {
@@ -180,7 +182,7 @@ def category_description(category: str | None, language: str = "de") -> str:
 def describe_device(device: Any, language: str = "de") -> str:
     """Return a short, readable device description for UI and diagnostics."""
     category = category_description(getattr(device, "category", ""), language)
-    product_name = str(getattr(device, "product_name", "") or "").strip()
+    product_name = readable_label(getattr(device, "product_name", ""))
     if not product_name or product_name.casefold() in category.casefold():
         return category
     return f"{product_name} ({category})"
@@ -189,7 +191,7 @@ def describe_device(device: Any, language: str = "de") -> str:
 def device_attributes(device: Any, language: str = "de") -> dict[str, Any]:
     """Return non-sensitive metadata attributes for the device-type sensor."""
     category = str(getattr(device, "category", "") or "")
-    product_name = str(getattr(device, "product_name", "") or "").strip()
+    product_name = readable_label(getattr(device, "product_name", ""))
     product_id = str(getattr(device, "product_id", "") or "").strip()
     attributes: dict[str, Any] = {
         "category": category,

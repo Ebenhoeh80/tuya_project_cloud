@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONTROL_CODES
+from .discovery import DynamicEntityAdder
 from .entity import TuyaProjectCloudEntity
 from .utils import coerce_int
 
@@ -22,12 +23,8 @@ PARALLEL_UPDATES = 1
 COVER_CATEGORIES = {"cl", "curtain", "jc"}
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: Any,
-    async_add_entities: AddEntitiesCallback,
-) -> None:
-    """Set up covers from DPS codes."""
+def _collect_entities(entry: Any) -> list[TuyaCover]:
+    """Collect covers from DPS codes."""
     coordinator = entry.runtime_data
     entities: list[TuyaCover] = []
     for device in (coordinator.data or {}).values():
@@ -52,7 +49,18 @@ async def async_setup_entry(
                 position,
             )
         )
-    async_add_entities(entities)
+    return entities
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: Any,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up covers and add new ones when devices appear later."""
+    adder = DynamicEntityAdder(async_add_entities)
+    adder.add(_collect_entities(entry))
+    adder.register(entry, lambda: _collect_entities(entry))
 
 
 class TuyaCover(TuyaProjectCloudEntity, CoverEntity):

@@ -12,6 +12,7 @@ from homeassistant.const import EntityCategory
 
 from custom_components.tuya_project_cloud.api import TuyaDevice, TuyaFunction
 from custom_components.tuya_project_cloud.interpret import (
+    EXTENDED_INTERPRETATIONS,
     INTERPRETATIONS,
     interpretation_for,
     interpreted_value,
@@ -236,7 +237,10 @@ def test_all_interpretations_have_translation_keys() -> None:
         )["entity"]["sensor"]
         for name in ("strings", "de", "en")
     }
-    for interpretation in INTERPRETATIONS.values():
+    for interpretation in (
+        *INTERPRETATIONS.values(),
+        *EXTENDED_INTERPRETATIONS.values(),
+    ):
         key = interpretation.translation_key
         assert key.startswith("dps_")
         for name, sensors in resources.items():
@@ -244,3 +248,17 @@ def test_all_interpretations_have_translation_keys() -> None:
             assert sensors[key]["name"].strip(), (name, key)
             assert "raw value" not in sensors[key]["name"].lower(), (name, key)
             assert "Rohwert" not in sensors[key]["name"], (name, key)
+
+
+def test_extended_interpretations_are_opt_in_and_unit_safe() -> None:
+    """Unit normalization only applies when enabled and units actually match."""
+    definition = _spec("temperature", scale=1, unit="℃")
+    assert interpretation_for("temperature", definition) is None
+
+    interpretation = interpretation_for("temperature", definition, extended=True)
+    assert interpretation is not None
+    assert interpretation.device_class is SensorDeviceClass.TEMPERATURE
+    assert interpretation.native_unit == "°C"
+
+    mismatched = _spec("temperature", scale=1, unit="ppm")
+    assert interpretation_for("temperature", mismatched, extended=True) is None

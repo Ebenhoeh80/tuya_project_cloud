@@ -6,14 +6,30 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    ServiceValidationError,
+)
+from homeassistant.helpers import device_registry as dr
 
-from custom_components.tuya_project_cloud import async_remove_entry, async_setup_entry
+from custom_components.tuya_project_cloud import (
+    async_cleanup_device_registry,
+    async_remove_entry,
+    async_setup,
+    async_setup_entry,
+)
 from custom_components.tuya_project_cloud.api import (
     TuyaApiError,
     TuyaAuthenticationError,
     TuyaAuthorizationError,
     TuyaConnectionError,
+    TuyaDevice,
+    TuyaShadowProperty,
+)
+from custom_components.tuya_project_cloud.const import (
+    DOMAIN,
+    SERVICE_GET_DEVICE_STATUS,
 )
 
 
@@ -96,6 +112,66 @@ async def test_setup_not_ready(hass, mock_config_entry) -> None:
 
 
 @pytest.mark.asyncio
+async def test_status_service_is_read_only_and_redacted(
+    hass, mock_config_entry
+) -> None:
+    """The status service returns cached data and never writes to a device."""
+    assert await async_setup(hass, {})
+    mock_config_entry.add_to_hass(hass)
+    coordinator = MagicMock()
+    client = MagicMock()
+    client.async_send_command = AsyncMock()
+    coordinator.client = client
+    coordinator.data = {
+        "dev1": TuyaDevice(
+            id="dev1",
+            name="Socket",
+            category="cz",
+            product_id="p1",
+            online=True,
+            status={"switch": True, "hls_url": "https://example.invalid/live.m3u8"},
+            shadow={
+                "x_debug": TuyaShadowProperty("x_debug", {"token": "secret-value"})
+            },
+        )
+    }
+    mock_config_entry.runtime_data = coordinator
+
+    result = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_GET_DEVICE_STATUS,
+        {"device_id": "dev1", "include_shadow": True},
+        blocking=True,
+        return_response=True,
+    )
+
+    assert result["name"] == "Socket"
+    assert result["status"]["switch"] is True
+    assert result["status"]["hls_url"] == "**REDACTED**"
+    assert result["shadow"]["x_debug"]["token"] == "**REDACTED**"
+    client.async_send_command.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_status_service_rejects_unknown_device(hass, mock_config_entry) -> None:
+    """Unknown devices produce a localized validation error."""
+    assert await async_setup(hass, {})
+    mock_config_entry.add_to_hass(hass)
+    coordinator = MagicMock()
+    coordinator.data = {}
+    mock_config_entry.runtime_data = coordinator
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_GET_DEVICE_STATUS,
+            {"device_id": "unknown"},
+            blocking=True,
+            return_response=True,
+        )
+
+
+@pytest.mark.asyncio
 async def test_remove_entry_deletes_issues(hass, mock_config_entry) -> None:
     """Deleting a config entry also removes its repairs."""
     with patch(
@@ -127,6 +203,38 @@ async def test_setup_authorization_error_retries(hass, mock_config_entry) -> Non
     ):
         await hass.config_entries.async_setup(mock_config_entry.entry_id)
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+@pytest.mark.asyncio
+async def test_registry_cleanup_is_conservative(hass, mock_config_entry) -> None:
+    """Only stale devices of this integration are removed after a full refresh."""
+    mock_config_entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    current = registry.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={(DOMAIN, "dev1")},
+    )
+    stale = registry.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={(DOMAIN, "dev2")},
+    )
+    foreign = registry.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={("tuya", "dev3")},
+    )
+    coordinator = MagicMock()
+    coordinator.data = {"dev1": MagicMock()}
+    coordinator.last_update_success = True
+
+    await async_cleanup_device_registry(hass, mock_config_entry, coordinator)
+
+    assert registry.async_get(current.id) is not None
+    assert registry.async_get(stale.id) is None
+    assert registry.async_get(foreign.id) is not None
+
+    coordinator.data = {}
+    await async_cleanup_device_registry(hass, mock_config_entry, coordinator)
+    assert registry.async_get(foreign.id) is not None
 
 
 @pytest.mark.asyncio

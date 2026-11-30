@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import UTC
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import (
@@ -21,7 +22,10 @@ from homeassistant.const import (
     UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
 )
+from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
     from .api import TuyaDevice, TuyaShadowProperty
@@ -34,19 +38,78 @@ class ShadowSensorDescription(SensorEntityDescription):
     code: str
     json_path: tuple[str | int, ...] = ()
     scale: float = 1.0
+    value_map: dict[str, str] | None = None
 
+
+WORK_STATE_LABELS: dict[str, str] = {
+    "100": "offline",
+    "101": "not_connected",
+    "200": "connected",
+    "201": "charge_complete",
+    "202": "waiting_scheduled",
+    "203": "waiting_delayed",
+    "204": "paused",
+    "300": "charging",
+    "400": "overcurrent",
+    "401": "overvoltage",
+    "402": "undervoltage",
+    "403": "overtemperature",
+    "500": "selftest_failed",
+    "501": "residual_current",
+    "502": "relay_welded",
+    "503": "residual_current_selftest_failed",
+    "504": "cp_error",
+    "505": "other_error",
+    "506": "diode_failure",
+    "507": "earth_fault",
+}
+WORK_STATE_CODES: tuple[str, ...] = tuple(WORK_STATE_LABELS)
+DEBUG_STATES: tuple[str, ...] = (
+    "sleep",
+    "idle",
+    "idleins",
+    "working",
+    "wait",
+    "errorpause",
+    "pause",
+    "stop",
+    "empty",
+)
+CHARGE_MODES: tuple[str, ...] = ("immediate", "delayed", "scheduled")
+
+_NUMERIC_SHADOW_CLASSES: frozenset[SensorDeviceClass] = frozenset(
+    {
+        SensorDeviceClass.BATTERY,
+        SensorDeviceClass.CO2,
+        SensorDeviceClass.CURRENT,
+        SensorDeviceClass.DURATION,
+        SensorDeviceClass.ENERGY,
+        SensorDeviceClass.HUMIDITY,
+        SensorDeviceClass.PM10,
+        SensorDeviceClass.PM25,
+        SensorDeviceClass.POWER,
+        SensorDeviceClass.SIGNAL_STRENGTH,
+        SensorDeviceClass.TEMPERATURE,
+        SensorDeviceClass.VOLTAGE,
+    }
+)
 
 CHARGER_SHADOW_SENSORS: tuple[ShadowSensorDescription, ...] = (
     ShadowSensorDescription(
         key="work_state",
         translation_key="work_state",
         code="x_work_state",
+        device_class=SensorDeviceClass.ENUM,
+        options=WORK_STATE_CODES,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     ShadowSensorDescription(
         key="work_state_debug",
         translation_key="work_state_debug",
         code="x_work_st_debug",
+        device_class=SensorDeviceClass.ENUM,
+        options=DEBUG_STATES,
+        value_map={state.upper(): state for state in DEBUG_STATES},
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     ShadowSensorDescription(
@@ -186,6 +249,131 @@ CHARGER_SHADOW_SENSORS: tuple[ShadowSensorDescription, ...] = (
         code="x_heartbeat",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
+    # Additive sensors from the Xtend charger mapping. They only appear when the
+    # device actually reports the underlying shadow property or JSON field.
+    ShadowSensorDescription(
+        key="phase_power_l1",
+        translation_key="phase_power_l1",
+        code="x_metrics",
+        json_path=("L1", 2),
+        scale=0.1,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    ShadowSensorDescription(
+        key="phase_power_l2",
+        translation_key="phase_power_l2",
+        code="x_metrics",
+        json_path=("L2", 2),
+        scale=0.1,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    ShadowSensorDescription(
+        key="phase_power_l3",
+        translation_key="phase_power_l3",
+        code="x_metrics",
+        json_path=("L3", 2),
+        scale=0.1,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    ShadowSensorDescription(
+        key="temperature",
+        translation_key="temperature",
+        code="x_metrics",
+        json_path=("t",),
+        scale=0.1,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+    ),
+    ShadowSensorDescription(
+        key="session_duration",
+        translation_key="session_duration",
+        code="x_metrics",
+        json_path=("d",),
+        scale=0.1,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_unit_of_measurement=UnitOfTime.MINUTES,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+    ),
+    ShadowSensorDescription(
+        key="cp_voltage",
+        translation_key="cp_voltage",
+        code="x_charger_info",
+        json_path=("cp",),
+        device_class=SensorDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        suggested_display_precision=1,
+    ),
+    ShadowSensorDescription(
+        key="last_session_start",
+        translation_key="last_session_start",
+        code="x_charge_history",
+        json_path=("t",),
+        device_class=SensorDeviceClass.TIMESTAMP,
+    ),
+    ShadowSensorDescription(
+        key="last_session_duration",
+        translation_key="last_session_duration",
+        code="x_charge_history",
+        json_path=("d",),
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+    ),
+    ShadowSensorDescription(
+        key="last_session_energy",
+        translation_key="last_session_energy",
+        code="x_charge_history",
+        json_path=("c",),
+        scale=0.1,
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=1,
+    ),
+    ShadowSensorDescription(
+        key="last_alarm",
+        translation_key="last_alarm",
+        code="x_alarm",
+        json_path=("v",),
+        device_class=SensorDeviceClass.ENUM,
+        options=tuple(WORK_STATE_LABELS.values()),
+        value_map=WORK_STATE_LABELS,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    ShadowSensorDescription(
+        key="last_alarm_time",
+        translation_key="last_alarm_time",
+        code="x_alarm",
+        json_path=("t",),
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    ShadowSensorDescription(
+        key="charge_mode",
+        translation_key="charge_mode",
+        code="x_charge_mode",
+        json_path=("m",),
+        device_class=SensorDeviceClass.ENUM,
+        options=CHARGE_MODES,
+        value_map={str(index): state for index, state in enumerate(CHARGE_MODES)},
+    ),
 )
 
 
@@ -230,7 +418,35 @@ def shadow_value(
             return None
         if value is None:
             return None
-    if description.device_class is not None and isinstance(value, str):
+    if description.value_map is not None:
+        key = str(value)
+        if (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and float(value).is_integer()
+        ):
+            key = str(int(value))
+        mapped = (
+            description.value_map.get(key)
+            or description.value_map.get(key.casefold())
+            or description.value_map.get(key.upper())
+        )
+        if mapped is not None:
+            return mapped
+    if description.device_class is SensorDeviceClass.TIMESTAMP and isinstance(
+        value, str
+    ):
+        parsed = dt_util.parse_datetime(value)
+        if parsed is None:
+            return None
+        # Tuya does not send a timezone; treat naive device timestamps as UTC
+        # instead of silently reinterpreting them in the HA host's timezone.
+        return (
+            parsed.replace(tzinfo=UTC)
+            if parsed.tzinfo is None
+            else dt_util.as_utc(parsed)
+        )
+    if description.device_class in _NUMERIC_SHADOW_CLASSES and isinstance(value, str):
         try:
             value = float(value)
         except ValueError:

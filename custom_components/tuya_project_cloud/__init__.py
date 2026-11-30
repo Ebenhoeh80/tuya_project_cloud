@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
+import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    ServiceValidationError,
+)
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .api import (
     TuyaApiError,
@@ -17,6 +26,8 @@ from .api import (
     TuyaOpenApi,
 )
 from .const import (
+    ATTR_DEVICE_ID,
+    ATTR_INCLUDE_SHADOW,
     CONF_ACCESS_ID,
     CONF_ACCESS_SECRET,
     CONF_REGION,
@@ -25,16 +36,90 @@ from .const import (
     ISSUE_IOT_CORE_NOT_AUTHORIZED,
     ISSUE_REGION_MISMATCH,
     PLATFORMS,
+    SERVICE_GET_DEVICE_STATUS,
 )
 from .const import (
     DOMAIN as DOMAIN,
 )
 from .coordinator import TuyaProjectCloudCoordinator
 from .stream_proxy import TuyaStreamProxy
-from .utils import error_label
+from .utils import error_label, redact_value
 from .webrtc import TuyaWebRTCManager
 
 _LOGGER = logging.getLogger(__name__)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the read-only status service once per Home Assistant instance."""
+
+    async def _async_get_device_status(call: ServiceCall) -> dict[str, Any]:
+        """Return cached, redacted device data without contacting the device."""
+        device_id = str(call.data[ATTR_DEVICE_ID])
+        include_shadow = bool(call.data.get(ATTR_INCLUDE_SHADOW, False))
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            coordinator = getattr(entry, "runtime_data", None)
+            devices = getattr(coordinator, "data", None)
+            if not isinstance(devices, dict) or device_id not in devices:
+                continue
+            device = devices[device_id]
+            result: dict[str, Any] = {
+                "name": getattr(device, "name", ""),
+                "online": bool(getattr(device, "online", False)),
+                "status": redact_value(getattr(device, "status", {})),
+            }
+            if include_shadow:
+                result["shadow"] = {
+                    code: redact_value(getattr(prop, "value", prop))
+                    for code, prop in getattr(device, "shadow", {}).items()
+                }
+            return result
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="device_not_found",
+        )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_GET_DEVICE_STATUS,
+        _async_get_device_status,
+        schema=vol.Schema(
+            {
+                vol.Required(ATTR_DEVICE_ID): cv.string,
+                vol.Optional(ATTR_INCLUDE_SHADOW, default=False): cv.boolean,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    return True
+
+
+async def async_cleanup_device_registry(
+    hass: HomeAssistant, entry: ConfigEntry, coordinator: Any
+) -> None:
+    """Remove registry devices that the cloud project no longer reports.
+
+    Only entries carrying this integration's own identifier are considered, so
+    devices belonging to the original Tuya or Xtend Tuya integration are never
+    touched. Entity IDs and unique IDs of existing devices stay unchanged.
+    """
+    data = coordinator.data if isinstance(coordinator.data, dict) else {}
+    if not data or not getattr(coordinator, "last_update_success", True):
+        # An empty or failed refresh must never delete devices from the registry.
+        return
+    registry = dr.async_get(hass)
+    current_ids = set(data)
+    removed = 0
+    for device_entry in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        own_ids = {
+            identifier[1]
+            for identifier in device_entry.identifiers
+            if identifier[0] == DOMAIN
+        }
+        if own_ids and not own_ids.intersection(current_ids):
+            registry.async_remove_device(device_entry.id)
+            removed += 1
+    if removed:
+        _LOGGER.debug("Removed %s stale Tuya device registry entries", removed)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -66,6 +151,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ) from err
 
     entry.runtime_data = coordinator
+    await async_cleanup_device_registry(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(
         entry, [Platform(platform) for platform in PLATFORMS]
     )

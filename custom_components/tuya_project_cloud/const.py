@@ -17,10 +17,18 @@ CONF_SCAN_INTERVAL = "scan_interval"
 CONF_ENABLE_CAMERA = "enable_camera"
 CONF_ENABLE_SHADOW = "enable_shadow"
 CONF_ENABLE_WEBRTC = "enable_webrtc"
+CONF_USE_ENTITY_CATEGORIES = "use_entity_categories"
+CONF_NORMALIZE_UNITS = "normalize_units"
+
+SERVICE_GET_DEVICE_STATUS = "get_device_status"
+ATTR_DEVICE_ID = "device_id"
+ATTR_INCLUDE_SHADOW = "include_shadow"
 
 DEFAULT_SCAN_INTERVAL = timedelta(seconds=30)
 DEFAULT_ENABLE_CAMERA = True
 DEFAULT_ENABLE_SHADOW = True
+DEFAULT_USE_ENTITY_CATEGORIES = False
+DEFAULT_NORMALIZE_UNITS = False
 # Experimental until Tuya reliably answers our IPC offers. Keeping it opt-in
 # prevents HA from preferring WebRTC over the working HLS fallback by default.
 DEFAULT_ENABLE_WEBRTC = False

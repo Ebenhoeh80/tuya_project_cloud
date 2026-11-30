@@ -12,6 +12,7 @@ from .api import TuyaDevice
 from .const import DOMAIN, TUYA_DEVICE_DOMAIN
 from .coordinator import TuyaProjectCloudCoordinator
 from .shadow import ShadowSensorDescription, shadow_firmware, shadow_value
+from .utils import readable_label
 
 
 def tuya_device_info(device: TuyaDevice) -> DeviceInfo:
@@ -22,14 +23,15 @@ def tuya_device_info(device: TuyaDevice) -> DeviceInfo:
     product name falls back to the product ID so existing registries stay
     unchanged.
     """
-    model = str(getattr(device, "product_name", "") or "").strip()
     model_id = str(getattr(device, "product_id", "") or "").strip()
+    # Product names sometimes arrive as CJK text; keep the registry readable.
+    model = readable_label(getattr(device, "product_name", ""), model_id)
     info = DeviceInfo(
         identifiers={
             (DOMAIN, device.id),
             (TUYA_DEVICE_DOMAIN, device.id),
         },
-        name=device.name,
+        name=readable_label(device.name) or "Tuya",
         manufacturer="Tuya",
         model=model or model_id,
         model_id=model_id,

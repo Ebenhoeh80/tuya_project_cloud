@@ -563,15 +563,36 @@ async def test_missing_device_name_uses_readable_fallback(
 
 
 @pytest.mark.asyncio
+async def test_cjk_device_name_uses_localized_category(hass, mock_config_entry) -> None:
+    """An unreadable device name falls back to a localized category label."""
+    hass.config.language = "de"
+    coordinator = _make_coordinator(hass, mock_config_entry)
+    coordinator.client.async_get_devices = AsyncMock(
+        return_value=[
+            {
+                "id": "dev-secret-cjk",
+                "name": "\u667a\u80fd\u63d2\u5ea7",
+                "category": "cz",
+                "product_id": "p1",
+                "online": True,
+            }
+        ]
+    )
+    data = await coordinator._async_update_data()
+    assert data["dev-secret-cjk"].name == "Steckdose"
+    assert "\u667a\u80fd" not in data["dev-secret-cjk"].name
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "error",
+    ("error", "expected_key"),
     [
-        TuyaAuthorizationError("denied", code=1234),
-        TuyaApiError("secret-detail"),
+        (TuyaAuthorizationError("denied", code=1234), "command_rejected"),
+        (TuyaApiError("secret-detail"), "send_command_failed"),
     ],
 )
 async def test_other_command_errors_are_localized(
-    hass, mock_config_entry, error
+    hass, mock_config_entry, error, expected_key
 ) -> None:
     """Non-1106 command failures are friendly and do not create a repair."""
     coordinator = _make_coordinator(hass, mock_config_entry)
@@ -584,7 +605,7 @@ async def test_other_command_errors_are_localized(
         pytest.raises(HomeAssistantError) as err,
     ):
         await coordinator.async_send_command("dev1", "switch", True)
-    assert err.value.translation_key == "command_failed"
+    assert err.value.translation_key == expected_key
     assert err.value.translation_domain == "tuya_project_cloud"
     assert "secret-detail" not in str(err.value)
     update_issue.assert_not_called()
