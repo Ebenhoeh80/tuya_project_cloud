@@ -5,8 +5,12 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
-from homeassistant.const import EntityCategory
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+)
+from homeassistant.const import EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -23,6 +27,7 @@ from .entity import (
     tuya_device_info,
 )
 from .interpret import (
+    PRIMARY_MEASUREMENT_CLASSES,
     DpsSensorInterpretation,
     interpretation_for,
     interpreted_value,
@@ -69,14 +74,26 @@ def _collect_entities(
             )
             interpretation = interpretation_for(code, definition, extended=extended)
             if interpretation is not None:
+                native_unit = interpretation.native_unit
+                # The device reports its display unit in temp_unit_convert.
+                if (
+                    interpretation.device_class is SensorDeviceClass.TEMPERATURE
+                    and str(device.status.get("temp_unit_convert", "")).lower() == "f"
+                ):
+                    native_unit = UnitOfTemperature.FAHRENHEIT
                 description = replace(
                     description,
                     translation_key=interpretation.translation_key,
                     device_class=interpretation.device_class,
-                    native_unit_of_measurement=interpretation.native_unit,
+                    native_unit_of_measurement=native_unit,
                     suggested_unit_of_measurement=interpretation.suggested_unit,
                     state_class=interpretation.state_class,
                     suggested_display_precision=interpretation.precision,
+                    entity_category=(
+                        None
+                        if interpretation.device_class in PRIMARY_MEASUREMENT_CLASSES
+                        else description.entity_category
+                    ),
                 )
             entities.append(
                 TuyaSensor(

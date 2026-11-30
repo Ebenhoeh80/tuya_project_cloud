@@ -218,6 +218,18 @@
       "dps_power_mode": {
         "name": "Stromversorgungsmodus (Rohwert)"
       },
+      "dps_battery_level": {
+        "name": "Akku"
+      },
+      "dps_fault": {
+        "name": "Fehlercode"
+      },
+      "dps_temperature_unit": {
+        "name": "Temperatureinheit"
+      },
+      "dps_sd_format_state": {
+        "name": "Status der SD-Karten-Formatierung"
+      },
       "dps_unknown_sensor": {
         "name": "Tuya-Wert (Code: {code})"
       },
@@ -291,16 +303,16 @@
         "name": "Luftfeuchtigkeit"
       },
       "dps_humidity_value_2": {
-        "name": "Luftfeuchtigkeit (Kanal 2)"
+        "name": "Luftfeuchtigkeit"
       },
       "dps_temperature_value": {
         "name": "Temperatur"
       },
       "dps_temperature_value_2": {
-        "name": "Temperatur (Kanal 2)"
+        "name": "Temperatur"
       },
       "dps_temperature_value_3": {
-        "name": "Temperatur (Kanal 3)"
+        "name": "Temperatur (aktuell)"
       },
       "dps_pm25_value": {
         "name": "PM2.5"

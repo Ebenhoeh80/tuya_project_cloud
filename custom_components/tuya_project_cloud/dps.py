@@ -8,9 +8,13 @@ are additionally interpreted in :mod:`interpret.py`; all other values stay raw.
 from __future__ import annotations
 
 from homeassistant.components.number import NumberEntityDescription
-from homeassistant.components.sensor import SensorEntityDescription
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntityDescription,
+    SensorStateClass,
+)
 from homeassistant.components.switch import SwitchEntityDescription
-from homeassistant.const import EntityCategory
+from homeassistant.const import PERCENTAGE, EntityCategory
 
 SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
     code: SensorEntityDescription(
@@ -44,6 +48,29 @@ SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         ("wireless_powermode", "dps_power_mode"),
     )
 }
+
+# Read-only datapoints found by scanning every device through the cloud API on
+# 2026-11-30. The battery level is enabled by default; the technical ones start
+# disabled so that existing dashboards do not fill up with diagnostics.
+SENSOR_DESCRIPTIONS["wireless_electricity"] = SensorEntityDescription(
+    key="wireless_electricity",
+    translation_key="dps_battery_level",
+    device_class=SensorDeviceClass.BATTERY,
+    native_unit_of_measurement=PERCENTAGE,
+    state_class=SensorStateClass.MEASUREMENT,
+    entity_category=EntityCategory.DIAGNOSTIC,
+)
+for _code, _key in (
+    ("fault", "dps_fault"),
+    ("temp_unit_convert", "dps_temperature_unit"),
+    ("sd_format_state", "dps_sd_format_state"),
+):
+    SENSOR_DESCRIPTIONS[_code] = SensorEntityDescription(
+        key=_code,
+        translation_key=_key,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    )
 
 # No EntityCategory is assigned deliberately: moving existing switches into
 # HA's "Configuration" section would change dashboards and Assist exposure.

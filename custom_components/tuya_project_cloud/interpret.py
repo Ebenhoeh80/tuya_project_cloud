@@ -65,7 +65,37 @@ INTERPRETATIONS: dict[str, DpsSensorInterpretation] = {
         state_class=SensorStateClass.TOTAL_INCREASING,
         precision=3,
     ),
+    # Room sensors such as a TH06 temperature/humidity sensor. Verified on
+    # 2026-11-30: the raw readings 161 and 55 match the 16.1 degC and 55 % that
+    # the original Tuya integration shows for the same device (scale 1 and 0).
+    "humidity_value": DpsSensorInterpretation(
+        translation_key="dps_humidity_value_2",
+        device_class=SensorDeviceClass.HUMIDITY,
+        native_unit="%",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
+    "va_temperature": DpsSensorInterpretation(
+        translation_key="dps_temperature_value_2",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit="°C",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
+    "temp_current": DpsSensorInterpretation(
+        translation_key="dps_temperature_value_3",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit="°C",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
 }
+
+# Measurement sensors are primary entities in the original Tuya integration;
+# only battery and technical values are diagnostics.
+PRIMARY_MEASUREMENT_CLASSES = frozenset(
+    {SensorDeviceClass.TEMPERATURE, SensorDeviceClass.HUMIDITY}
+)
 
 # Opt-in extensions. Their units are well known from the Tuya standard, but
 # applying them changes displayed values on existing installations. They are
@@ -85,29 +115,8 @@ EXTENDED_INTERPRETATIONS: dict[str, DpsSensorInterpretation] = {
         state_class=SensorStateClass.MEASUREMENT,
         precision=1,
     ),
-    "humidity_value": DpsSensorInterpretation(
-        translation_key="dps_humidity_value_2",
-        device_class=SensorDeviceClass.HUMIDITY,
-        native_unit="%",
-        state_class=SensorStateClass.MEASUREMENT,
-        precision=1,
-    ),
     "temperature": DpsSensorInterpretation(
         translation_key="dps_temperature_value",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit="°C",
-        state_class=SensorStateClass.MEASUREMENT,
-        precision=1,
-    ),
-    "va_temperature": DpsSensorInterpretation(
-        translation_key="dps_temperature_value_2",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit="°C",
-        state_class=SensorStateClass.MEASUREMENT,
-        precision=1,
-    ),
-    "temp_current": DpsSensorInterpretation(
-        translation_key="dps_temperature_value_3",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit="°C",
         state_class=SensorStateClass.MEASUREMENT,

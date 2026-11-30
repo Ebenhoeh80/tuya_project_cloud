@@ -218,6 +218,18 @@
       "dps_power_mode": {
         "name": "Power supply mode (raw value)"
       },
+      "dps_battery_level": {
+        "name": "Battery"
+      },
+      "dps_fault": {
+        "name": "Fault code"
+      },
+      "dps_temperature_unit": {
+        "name": "Temperature unit"
+      },
+      "dps_sd_format_state": {
+        "name": "SD card format state"
+      },
       "dps_unknown_sensor": {
         "name": "Tuya value (code: {code})"
       },
@@ -291,16 +303,16 @@
         "name": "Humidity"
       },
       "dps_humidity_value_2": {
-        "name": "Humidity (channel 2)"
+        "name": "Humidity"
       },
       "dps_temperature_value": {
         "name": "Temperature"
       },
       "dps_temperature_value_2": {
-        "name": "Temperature (channel 2)"
+        "name": "Temperature"
       },
       "dps_temperature_value_3": {
-        "name": "Temperature (channel 3)"
+        "name": "Temperature (current)"
       },
       "dps_pm25_value": {
         "name": "PM2.5"
