@@ -470,3 +470,11 @@ MIT – siehe [LICENSE](LICENSE).
 [workflow-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml
 
 </details>
+
+## Support
+
+If this project saves you time or helps you, you can support continued development:
+
+- [Sponsor on GitHub](https://github.com/sponsors/Ebenhoeh80)
+- [Donate via PayPal](https://www.paypal.com/pool/9p84qTHCFr?sr=wccr)
+- [Buy me a Coffee](https://buymeacoffee.com/daneben)
