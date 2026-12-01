@@ -1,4 +1,6 @@
-# Machbarkeit: `tuya_project_cloud` (Stand 2026-11-27)
+# Machbarkeit: `tuya_project_cloud` (Entwicklungsstand 2026-11-27)
+
+> Historische Entwicklungsdokumentation. Aktueller Stand: [README](../README.md) und [CHANGELOG](../CHANGELOG.md).
 
 [English](machbarkeit.en.md)
 
@@ -8,7 +10,7 @@ Status: **Phase 0/1 abgeschlossen – Live-Beweis erbracht, Implementierung frei
 
 > Nicht coden, bevor bewiesen wurde, dass die Tuya OpenAPI die benötigten Gerätezugriffe ohne Smart-Life-Benutzerkonzept zulässt.
 
-Diese Regel wurde eingehalten. Zuerst wurde ausschließlich recherchiert und dokumentiert – **ohne jeglichen Implementierungscode**. Die Zugangsdaten wurden später im Bitwarden-Item `Credential_Tuya_AccessID` lokalisiert (siehe `SecondBrain/wiki/konzepte/zugangsdaten-fundorte.md`) und gezielt für die Live-Tests verwendet (Werte nur im Prozess, nie ausgegeben oder gespeichert). Erst nach dem erfolgreichen Steuerbeweis (Abschnitt 8) wurde Code erzeugt.
+Diese Regel wurde eingehalten. Zuerst wurde ausschließlich recherchiert und dokumentiert – **ohne jeglichen Implementierungscode**. Die Zugangsdaten wurden später aus einem eigenen Passwortmanager gezielt für die Live-Tests verwendet (Werte nur im Prozess, nie ausgegeben oder gespeichert). Erst nach dem erfolgreichen Steuerbeweis (Abschnitt 8) wurde Code erzeugt.
 
 ## 2. Zentrale Erkenntnis
 
@@ -42,7 +44,7 @@ Auflösung nur durch Live-Test T6 (siehe `docs/api-testplan.md`).
 
 ## 4. Lokale Evidenz (nicht öffentlich reproduzierbar)
 
-Aus `SecondBrain/wiki/projekte/aosu.md` und `research_notes/AoSu OEM Pfad Risiken/technik.md` (26.11.2026):
+Aus internen, nicht Teil dieses Repositoriums liegenden Notizen zum AoSu-OEM-Pfad (26.11.2026):
 
 - Projekt `SmartHome` (vormals `aosu-desktop-local`), Region EU: Token, Geräteliste mit **6 Geräten (5 online)** und Stream-Allokation waren echt erfolgreich – **alle Geräte stammten aus SmartLife**.
 - `from=sharing` ergab `count=0`.
@@ -82,7 +84,7 @@ Die Live-Tests haben gezeigt, dass die `v1.0/devices`-Familie für verlinkte Ger
 
 ## 8. Live-Beweis (2026-11-27) – Important rule erfüllt
 
-Gezielter Abruf des **einzelnen** Bitwarden-Items `Credential_Tuya_AccessID` (Tresor entsperrt, Werte nur im Prozess, nie ausgegeben oder gespeichert). Echte OpenAPI-Calls gegen `https://openapi.tuyaeu.com`:
+Gezielter Abruf der Zugangsdaten aus einem eigenen Passwortmanager (Werte nur im Prozess, nie ausgegeben oder gespeichert). Echte OpenAPI-Calls gegen `https://openapi.tuyaeu.com`:
 
 | Test | Ergebnis | Beweis |
 |---|---|---|
@@ -138,11 +140,11 @@ Anschließend wurde rein lesend geprüft, ob derselbe Projekt-Token auch ein Liv
 
 Beide Stream-Endpunkte sind im offiziellen User Permission Package (Stand 05.11.2026) gelistet. Die signierte URL wurde **weder ausgegeben noch gespeichert**; der Probe meldete nur Erfolg, Fehlerklassen und die URL-Form (Schema/Port/Suffix). Kein App-Passwort, kein User-Token, keine Geräteveränderung.
 
-**Einordnung:** Die historische HA-Entität `camera.turspion` lieferte 404-Streams und riss am 06.10.2026 das Setup in `setup_error` (ADR 0009 im SecondBrain-Wiki). Die damalige Ursache bleibt unbelegt; die OpenAPI liefert den Stream mit dem Projekt-Token jetzt aber echt. Eine `camera`-Plattform ist für diese Integration damit machbar und in 0.2.0 **implementiert** (siehe Abschnitt 11).
+**Einordnung:** Die historische HA-Entität `camera.turspion` lieferte 404-Streams und riss am 06.10.2026 das Setup in `setup_error` (interne Notiz, nicht Teil dieses Repositoriums). Die damalige Ursache bleibt unbelegt; die OpenAPI liefert den Stream mit dem Projekt-Token jetzt aber echt. Eine `camera`-Plattform ist für diese Integration damit machbar und in 0.2.0 **implementiert** (siehe Abschnitt 11).
 
 **Umsetzung:** Seit 0.4.0 allokiert `stream_source()` bei jedem Streamstart eine frische Quelle. Die Pan/Tilt-Kamera nutzt RTSP (rein lesende PyAV-Probe am 28.11.2026: 884 Frames in 60 s), der batteriebetriebene Türspion nutzt HLS, erkannt über `wireless_lowpower=true` (zusätzlich `wireless_awake` und `wireless_powermode`; ein einzelner Power-Code genügt nicht) (911 Frames in 61 s; RTSP lieferte dort nach 30 s nur ein Packet). Seit 0.4.1 läuft die Videowiedergabe des Türspions wieder über den lokalen HLS-Re-Proxy aus 0.3.0: Die direkte HLS-Quelle dekodiert in der PyAV-Probe, brach aber in der HA-Wiedergabe nach wenigen Paketen ab (`Stream ended; no additional packets`). Der Proxy liefert eine stabile lokale `index.m3u8` und allokiert bei jedem Start im Hintergrund frisch. Bei einem Worker-Fehler wird die Proxy-Allokation verworfen und `Stream.update_source()` mit derselben lokalen URL gerufen (Mindestabstand 10 s); seit 0.4.7 nutzen auch netzversorgte Kameras den Proxy; die frische RTSP-Quelle bleibt Stillbildern und dem Fallback ohne Proxy vorbehalten. Seit 0.4.2 liefert dieser Proxy eine konforme Live-Playlist mit gleitendem Vier-Segment-Fenster, steigender `EXT-X-MEDIA-SEQUENCE`, Version 6 und passender `EXT-X-DISCONTINUITY-SEQUENCE`; erstarrte Playlists werden seit 0.4.28 nach 2 s erkannt und mit mindestens 2 s Abstand erzwungen erneuert. Seit 0.4.3 rebasiert der Proxy PCR/PTS/DTS neu allokierter Segmente, weil FFmpeg den HLS-Offset nicht anwendet; ein 91,7-s-Live-Soak mit HA-Validierung ergab 2734 Frames, 3 Allokationen und 0 Zeitstempel-Sprünge. Nach Installation in HA blieb der Türspion 140 s durchgehend `streaming` ohne Zeitstempel-Sprung, Playlist-Reload, korrupte Pakete oder Stream-Ende. Ohne Proxy-Route bleibt die direkte Fallback-Kette (bevorzugter Typ, anderer Typ, Proxy) unverändert erhalten. WebRTC wird nicht angeboten; optional go2rtc-`tuya://` für Gegensprechen. Seit 0.4.4 sind die sichtbaren Namen eindeutig und beschreibend; seit 0.4.5 ist der destruktive `sd_format`-Schalter bei neuen Installationen deaktiviert. Seit 0.4.6 normalisiert der Proxy Upstream-MIME-Typen und begrenzt den Stopp eines fehlgeschlagenen Streamworkers auf zwei Sekunden, damit der More-info-Dialog nicht durch eine hängende `camera/stream`-Anfrage in der Ladeanimation bleibt. Die PAN-Kamera startete im Live-Test mit einem einmaligen RTSP-404, den die bestehende `Stream.update_source()`-Resilienz sofort mit einer frischen Allokation behob; danach lief der Stream zunächst stabil weiter. Ein 8-Minuten-UI-Soak am 28.11.2026 widerlegte diese Einschätzung: Der WebRTC-Player verschwand nach rund fünf Minuten, während HA weiter `streaming` meldete; die signierte RTSP-URL war abgelaufen, und go2rtc hielt die tote URL. Seit 0.4.7 läuft auch die PAN-Kamera über den lokalen HLS-Re-Proxy, dessen stabile URL im Hintergrund erneuert wird; die erneute Dauerprüfung ist in den Release Notes dokumentiert. Dabei zeigte sich, dass der HLS-Stream der PAN-Kamera fehlerhafte ADTS-AAC-Audioframes enthält; HA's `aac_adtstoasc`-Filter brach das Muxen ab. Seit 0.4.9 erkennt der Proxy die PMT über die PAT-Programmtabelle, tolerant gegenüber Tuyas ungültiger CRC, entfernt Audioeinträge mit frischer CRC und ersetzt Audio-Pakete durch Null-Pakete, bei unveränderter Paketanzahl und AES-Ausrichtung. Seit 0.4.10 erfolgt die Bereinigung beim Ausliefern jedes verschlüsselten Segments, unabhängig davon, ob das Timestamp-Rebasing es überspringt. Seit 0.4.11 werden auch Segmente mit nicht durch vier teilbarer Paketanzahl bearbeitet, indem vollständige AES-Blöcke entschlüsselt und der unvollständige Rest unverändert belassen wird.
 
-Nachweis im SecondBrain-Wiki: `wiki/fragen/2026-11-27-tuya-tuer-spion-livebild.md` (nicht Teil dieses Repos).
+Nachweis in einer internen Notiz, nicht Teil dieses Repositoriums.
 
 ## 11. Umsetzung in 0.2.0: Laderdaten und Livebild (27.11.2026)
 
@@ -166,11 +168,11 @@ STREAM allocated=True m3u8_in_url=True query_keys=1
 | `camera`-Plattform | RTSP mit frischer Allokation für netzversorgte Kameras, lokaler HLS-Re-Proxy als Hauptpfad für Low-Power-Kameras, kein WebRTC |
 | Redaction | Stream-URL und `m3u8` in Diagnostics maskiert, `_unrecorded_attributes = frozenset(MATCH_ALL)` |
 
-**Grenzen:** Die Skalierung der `x_*`-Werte folgt Community-Referenzen (evcc/tuya-local), nicht dem Hersteller `(unbelegt im Detail)`. `d`/`t` aus `x_metrics` und `x_charge_history` bleiben wegen unklarer Einheit unbewertet. Es werden keine Schreibbefehle an die Wallbox gesendet. Die Installation in einer laufenden HA-Instanz ist auch für 0.3.0 verifiziert: HACS-Upgrade, bestätigter Neustart, Config Entry `loaded`, **13/13 Live-Checks grün** mit 85/85 unveränderten Entity-IDs und Unique-IDs gegenüber 0.2.8 (0 fehlend, 0 neu), 0 `unavailable`, 0 `unknown`, 0 Repairs und keinen neuen Stream-Fehlern. Der Proxy ist zusätzlich in einer End-to-End-Probe beider Kameras je 180 Sekunden mit PyAV und ffmpeg/go2rtc-kompatibel fehlerfrei gelaufen; ein 10-Minuten-Soak je Kamera über die volle `RESOURCE_TTL` von 600 s endete mit `exit=0` und leerer Fehlerliste. Eine aktive Wiedergabe im HA-Frontend bleibt in dieser Automatisierung `(unbelegt)`.
+**Grenzen:** Die Skalierung der `x_*`-Werte folgt Community-Referenzen (evcc/tuya-local), nicht dem Hersteller `(unbelegt im Detail)`. `d`/`t` aus `x_metrics` und `x_charge_history` bleiben wegen unklarer Einheit unbewertet. Zum Stand dieses Abschnitts (0.3.0) wurden keine Schreibbefehle an die Wallbox gesendet; seit 0.4.31 ist ausschließlich der Ladestrom-Sollwert erlaubt. Die Installation in einer laufenden HA-Instanz ist auch für 0.3.0 verifiziert: HACS-Upgrade, bestätigter Neustart, Config Entry `loaded`, **13/13 Live-Checks grün** mit 85/85 unveränderten Entity-IDs und Unique-IDs gegenüber 0.2.8 (0 fehlend, 0 neu), 0 `unavailable`, 0 `unknown`, 0 Repairs und keinen neuen Stream-Fehlern. Der Proxy ist zusätzlich in einer End-to-End-Probe beider Kameras je 180 Sekunden mit PyAV und ffmpeg/go2rtc-kompatibel fehlerfrei gelaufen; ein 10-Minuten-Soak je Kamera über die volle `RESOURCE_TTL` von 600 s endete mit `exit=0` und leerer Fehlerliste. Eine aktive Wiedergabe im HA-Frontend bleibt in dieser Automatisierung `(unbelegt)`.
 
 **Nachtrag 29.11.2026 (0.4.27): Ladestrom ändern statt setzen.** Rein lesender Codevergleich mit Xtend Tuya: Dort ist `x_charge_current` eine Number-Entity mit Schreibpfad, `x_do_charge` ein Schalter mit Lesebestätigung über `x_work_state=300`. Für die Stromstärke selbst gibt es kein Bestätigungs-DPS und keinen separaten `change`-Befehl `(unbelegt)`; ein Cloud-`success` bestätigt nur die DPS-Annahme. Unsere Installation erzeugt für den Charger wegen `2003`/`2009` auf den klassischen Endpunkten ohnehin keine schreibbare Number. Deshalb bleibt die Wallbox read-only und es wurde **kein** Schreibbefehl gesendet. Bedingung für eine spätere Freigabe: Cloud-Erfolg, Readback mit fortgeschrittenem Zeitstempel und eine plausibel gerichtete Änderung des gemessenen Phasenstroms bei aktivem Laden im selben Test. Der Entwurf (Stufe aus `x_adjust_current`, Alarm-/Zustandsprüfung, Rücksetzung auf den Ursprungswert) wurde erstellt, aber nicht ausgeführt. Die Anmeldung bleibt ausschließlich `accessid`/`secret`.
 
-Nachweis im SecondBrain-Wiki: `wiki/fragen/2026-11-27-tuya-ev-charger-werte.md`, `wiki/projekte/tuya-project-cloud-ausbauplan.md`.
+Nachweis in internen Notizen, nicht Teil dieses Repositoriums.
 
 ## 12. Ladestrom-Steuerung des dé EV Charger (30.11.2026)
 

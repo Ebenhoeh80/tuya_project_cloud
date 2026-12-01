@@ -1,4 +1,6 @@
-# Architektur `tuya_project_cloud` (Stand 2026-11-27)
+# Architektur `tuya_project_cloud` (Entwicklungsstand 2026-11-27)
+
+> Historische Entwicklungsdokumentation. Aktueller Stand: [README](../README.md) und [CHANGELOG](../CHANGELOG.md).
 
 [English](architektur.en.md)
 
@@ -8,7 +10,7 @@ Home-Assistant-Custom-Integration, die **ausschließlich die Tuya OpenAPI** mit 
 
 **Bewiesener Scope (Live 2026-11-27):** Geräte, die über `GET /v1.0/iot-01/associated-users/devices` mit dem Projekt-Token sichtbar sind. Lesen und Steuern über `GET/POST /v1.0/devices/...` sind mit dem Projekt-Token verifiziert. Ergänzt: IoT-Core-Shadow (`GET /v2.0/cloud/thing/{id}/shadow/properties`, 23 DPS-Werte) und Stream-Allokation (`POST /v1.0/devices/{id}/stream/actions/allocate`, HLS).
 
-**Nicht im Scope:** Geräte ohne App-Konto-Verknüpfung (unsichtbar), `iot-03`-Familie ( für dieses Projekt nicht autorisiert), LAN/local_key, Pulsar-Push (spätere Phase).
+**Nicht im Scope:** Geräte ohne App-Konto-Verknüpfung (unsichtbar), `iot-03`-Familie (für dieses Projekt nicht autorisiert), LAN/local_key, Pulsar-Push (spätere Phase).
 
 ## 2. Entscheidungen
 
@@ -25,7 +27,7 @@ Home-Assistant-Custom-Integration, die **ausschließlich die Tuya OpenAPI** mit 
 | Flache Sensoren statt JSON-Attribute | `x_metrics` und `x_charger_info` werden in `shadow.py` zerlegt, skaliert und als eigene Sensoren mit `device_class`/Einheit/`state_class` abgebildet. |
 | Kamera mit frischer RTSP- und HLS-Allokation | `stream_source()` allokiert pro Streamstart eine neue Quelle: RTSP für die Pan/Tilt-Kamera, HLS für Kameras mit `wireless_lowpower=true` oder dem Paar `wireless_awake` + `wireless_powermode`. Seit 0.4.1 ist der lokale HLS-Re-Proxy mit opakem Token für batteriebetriebene Kameras der Hauptpfad; bei netzversorgten Kameras wird er erst nach dem anderen Typ als Ausweichpfad versucht. Der Proxy hält signed URLs, AES-Keys und Segmente nur im Speicher und liefert seit 0.4.2 ein gleitendes Vier-Segment-Fenster mit steigender `EXT-X-MEDIA-SEQUENCE`, stabilen lokalen Segment-URIs, Version 6 mit `EXT-X-DISCONTINUITY-SEQUENCE`, genau einer `EXT-X-DISCONTINUITY` beim Allokationswechsel und seit 0.4.28 2-s-Erkennung mit mindestens 2 s Abstand zwischen erzwungenen Reallokationen bei erstarrter Playlist. Seit 0.4.3 rebasiert er PCR/PTS/DTS neu allokierter Segmente, weil FFmpeg den HLS-Offset nicht anwendet. Meldet der Worker eine unbrauchbare Quelle, setzt `Stream.update_source()` eine neu allokierte Quelle ein (Mindestabstand 10 s). Keine Stream-URL erscheint in State, Logs oder Diagnostics. Stillbilder rufen `ffmpeg.async_get_image()` über die Manifest-Abhängigkeit `ffmpeg` auf. Seit 0.4.15 bleibt der opake Token je Gerät über Reloads stabil, `restore()` belebt Routen laufender Worker, und HA's `preload_stream`-Pref verhindert den blockierenden `Stream.stop()`-Pfad. Seit 0.4.19 wird die Rebase-Referenz gegen das Maximum aller im Playlist-Fenster gemessenen DTS abgesichert, damit übersprungene Segmente keine DTS-Rücksprünge erzeugen. Seit 0.4.20 bildet ausschließlich der erste echte Video-PES-DTS die Grundlage des Rebase; PCR-only-Fragmente werden kurz erneut geholt und nicht gecacht. Seit 0.4.21 wird der Delta pro Segment aus dem eigenen rohen DTS und einem monotonen Ziel berechnet, weil Tuya innerhalb einer Generation unterschiedliche DTS-Basen liefert. Seit 0.4.22 erkennt der Proxy den PMT-Videoeintrag frischer Segmente und blendet Mainstream-Fragmente aus, damit HA nicht ein vom Worker nicht mehr demuxbares zweites Video-Stream-Objekt erhält. Seit 0.4.23 wartet er im ersten Fenster auf eine klare Format-Mehrheit, bevor er Segmente bekannt gibt, und entfernt bereits bekannte Fragmente mit abweichendem Fingerprint; ein 10-s-Fallback verhindert ein dauerhaftes Warten. Seit 0.4.24 gilt eine 2:1-Mehrheit aus zwei Mainstream- und einem Substream-Fragment nicht mehr als klar; der Fallback setzt nach 10 s immer das neueste lesbare Format. Keine Stream-URL erscheint in State, Logs oder Diagnostics.muxtes zweites Video-Stream-Objekt erhält. |
 | `OptionsFlowWithReload` | Shadow- und Kamera-Optionen erfordern einen Neuaufbau der Plattformen; HA lädt den Entry nach dem Speichern automatisch neu. |
-| Additive Aufbereitung nach Original-/Xtend-Tuya (30.11.2026) | Lesbare CJK-freie Namen, dynamische Ergänzung auch für Kameras, indizierte Countdown-Kanäle, Icons, klare Fehlertexte und ein lesender Service erhöhen die UX. Kategorien und Einheiten bleiben Opt-in, die Wallbox bleibt read-only, bestehende IDs und Automationen werden nicht verändert. |
+| Additive Aufbereitung nach Original-/Xtend-Tuya (30.11.2026) | Lesbare CJK-freie Namen, dynamische Ergänzung auch für Kameras, indizierte Countdown-Kanäle, Icons, klare Fehlertexte und ein lesender Service erhöhen die UX. Kategorien und Einheiten bleiben Opt-in, die Wallbox ist bis auf den seit 0.4.31 erlaubten Ladestrom-Sollwert schreibgeschützt, bestehende IDs und Automationen werden nicht verändert. |
 
 ## 3. Datenfluss
 

@@ -1,107 +1,232 @@
 # Tuya Project Cloud für Home Assistant
 
-[English](README.en.md)
+[Deutsch](README.md) · [English](README.en.md)
 
-Eine Home-Assistant-Custom-Integration, die Geräte **ausschließlich über die Tuya OpenAPI** mit einem eigenen Cloud-Projekt (Access ID + Access Secret) steuert. **Zur Laufzeit kein App-Login, kein App-Passwort, kein QR-Code und kein User-Token.** Das App-Konto wird einmalig in der Tuya-Konsole verknüpft, damit dessen Geräte in der OpenAPI sichtbar sind.
+[![HACS][badge-hacs]][hacs-action]
+[![Release][badge-release]][releases]
+[![Validate][badge-validate]][workflow-validate]
+[![Tests][badge-tests]][workflow-tests]
 
-## Status
+**Tuya-Geräte über das eigene Cloud-Projekt steuern – ausschließlich mit Access ID und Access Secret. Kein App-Login, kein Benutzer-Token und kein QR-Code in Home Assistant; der einmalige QR-Scan in der Tuya-Konsole bleibt nötig.**
 
-**0.4.35 (01.12.2026):** Sicherheits- und UX-Überarbeitung, ohne dass eine Funktion wegfällt. Sicherheit: Der lokale HLS-Proxy ruft nur noch http(s)-Adressen öffentlicher Hosts ab, prüft Weiterleitungen, begrenzt Antwortgrößen und setzt Sicherheits-Header; das Access Secret wird verdeckt eingegeben, eingefügte Leerzeichen werden entfernt, leere oder fehlerhafte Werte erreichen die Cloud nicht; neue [SECURITY.md](SECURITY.md) mit Meldeweg und Sicherheitsmodell. UX: Jedes Formularfeld hat einen Hilfetext (inklusive Fundort in der Tuya-Konsole), neuere Entitäten haben passende Icons, der Wallbox-Sensor „Arbeitszustand (Klartext des Geräts)“ ist klarer benannt. Entity-IDs und Unique-IDs bleiben unverändert.
+Diese Integration ist bewusst schlank: Sie fragt die offizielle Tuya-OpenAPI ab, erzeugt Entitäten aus den tatsächlich gemeldeten Datenpunkten (DPS) und ergänzt IoT-Core-Shadow-Werte sowie Kameras. Sie ist **kein Ersatz** für die offizielle Tuya-Integration, sondern eine spezialisierte Alternative, wenn die Anmeldung nur über ein Cloud-Projekt erfolgen soll.
 
-**0.4.34 (30.11.2026):** Optimierter Umgang mit den groben Ladestrom-Stufen (6/8/10/13/16 A) der `dé EV Charger`, nach Befragung dreier Experten. Neu sind der Number „Ladestrom-Ziel“ (0,1-A-Schritte, rundet ab und schreibt einmal) und der Switch „Gemittelte Ladestrom-Regelung“ (Standard aus): Eingeschaltet wechselt ein Regler zwischen den zwei Nachbarstufen, sodass der zeitgewichtete Mittelwert dem Ziel folgt (Mindestverweildauer 90 s, Totband 0,15 A, kein Schreiben ohne laufende Ladung oder bei veralteten Daten, Backoff bei Fehlern, einziger Schreibweg wie beim Ladestrom-Limit). Er senkt den Netzbezug nicht auf null (ein Drittel der Mehrenergie bleibt Bezug) und pausiert nie. Wirkung bei einer echten Ladung `(unbelegt)`; live nur im Zustand „nicht ladend“ geprüft. Bestehende Entity-IDs und Unique-IDs bleiben unverändert.
+## Inhalt
 
-**0.4.33 (30.11.2026):** Neue Plattform `select` für beschreibbare Aufzählungs-Datenpunkte (löst die Kandidaten aus 0.4.32 ein; Live-Test mit manuell kopierten Dateien): Verhalten nach Stromausfall und Anzeigelicht-Modus (Steckdosen), Aufnahmemodus, Bewegungsempfindlichkeit, Nachtsicht und Rundgangmodus (Kameras) sowie Klingelton (Türspion). Die Optionen kommen immer vom Gerät, gesendet wird nur eine angebotene Option; Entitäten entstehen nur bei gemeldeter Enum-Funktion mit mindestens zwei Optionen. Live bestätigt bei Steckdose und Pan/Tilt-Kamera (Ändern und Zurücksetzen per Statusabgleich); beim batteriebetriebenen Türspion nimmt die Cloud den Befehl an, der Zustand meldet sich aber nicht zurück `(unbelegt)`. Für die Wallbox kommen fünf schreibgeschützte Diagnose-Sensoren hinzu (Plug and Charge, NFC-Freigabe, Option ohne Erdung, Aktion bei Erdungsabfrage, Produktvariante); sie werden bewusst nicht beschrieben. Bestehende Entity-IDs und Unique-IDs bleiben unverändert.
+- [Für wen geeignet](#für-wen-geeignet)
+- [Vergleich mit anderen Tuya-Integrationen](#vergleich-mit-anderen-tuya-integrationen)
+- [Voraussetzungen](#voraussetzungen)
+- [Tuya Developer Platform: Projekt und App-Konto einrichten](#tuya-developer-platform-projekt-und-app-konto-einrichten)
+- [Installation](#installation)
+- [Konfiguration in Home Assistant](#konfiguration-in-home-assistant)
+- [Entitäten und Dienste](#entitäten-und-dienste)
+- [Sicherheit und Datenschutz](#sicherheit-und-datenschutz)
+- [Fehlerbehebung](#fehlerbehebung)
+- [Bekannte Grenzen](#bekannte-grenzen)
+- [Entwicklung und Mitmachen](#entwicklung-und-mitmachen)
+- [Projektstatus und Aufnahme in den Katalog](#projektstatus-und-aufnahme-in-den-katalog)
+- [Lizenz](#lizenz)
 
-**0.4.32 (30.11.2026):** Der „Raumsensor Flur“ zeigt jetzt 16,1 °C und 55 % als normale Messsensoren (Messklasse, Einheit, ohne „Diagnose“) statt „Rohwert 161/55“; die Skalierung stammt aus der Gerätespezifikation und ist gegen die originale Tuya-Integration belegt. Ohne Spezifikation bleibt der Rohwert. Neue, rein additive Sensoren aus einem Abgleich aller neun Geräte: Akku des Türspions (`wireless_electricity`, aktiv) sowie Fehlercode der Steckdosen, Temperatureinheit des Raumsensors und SD-Formatierungsstatus (standardmäßig deaktiviert). Gefundene beschreibbare Datenpunkte (`relay_status`, `light_mode`, `record_mode`, `motion_sensitivity`, `basic_nightvision`, `cruise_mode`, `chime_ring_tune`) sind Kandidaten für eine spätere Select-Plattform. Entity-IDs und Unique-IDs bleiben unverändert; der Flur-Sensor liefert jetzt `16.1` statt `161`.
+## Für wen geeignet
 
-**0.4.31 (30.11.2026):** Der Ladestrom des `dé EV Charger` ist jetzt regelbar. Neu ist die Number-Entität „Ladestrom-Limit“ (Unique-ID `<Geräte-ID>_shadow_charge_current_control`, additiv). Sie schreibt ausschließlich den Sollwert `x_charge_current` über `POST /v2.0/cloud/thing/{id}/shadow/properties/issue`, nur auf eine vom Gerät gemeldete Stufe aus `x_adjust_current` (6, 8, 10, 13, 16 A) und höchstens bis zum Installationsmaximum `x_max_current_cfg`; Anfragen werden auf die nächste Stufe abgerundet, Werte unter der niedrigsten Stufe werden abgelehnt. Ein Cloud-`success` genügt nicht: der Aufruf gilt erst als erfolgreich, wenn der Shadow-Readback den neuen Wert mit fortgeschrittenem Zeitstempel meldet (live etwa 3 s), sonst gibt es einen Fehler. Live geprüft am 30.11.2026 im Stand „angesteckt, nicht ladend“: 16 → 13 → 10 → 16 A jeweils bestätigt, Rundung 12 → 10 A, Ablehnung von 3 A; Gerätewirkung auf den gemessenen Phasenstrom **während eines aktiven Ladevorgangs** ist `(unbelegt)`. Die Steuerung ist über die Option `enable_charge_control` abschaltbar (Standard an). Start/Stop (`x_do_charge`) und das Installationsmaximum werden nicht geschrieben. Außerdem korrigiert: Die Tuya-HLS-Quelle des Türspions liefert nur einen Platzhalter-Spinner (kein Kamerabild); die frühere Angabe „1920x1080 schwarz“ ist überholt, die echte Auflösung bleibt unbekannt und der Türspion ist weiterhin **nicht** behoben. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen bleiben unverändert.
+Du möchtest …
 
-**Stand 0.4.29 (30.11.2026, veröffentlicht):** Die Aufbereitung nach dem Vorbild der Original-Tuya-Integration ist umgesetzt: CJK-freie Geräte-, Produkt- und Modellnamen, dynamisches Nachladen neu erscheinender Entitäten auf allen Plattformen, lesbare Namen für `countdown_2` bis `countdown_8`, ein neues `icons.json`, klar getrennte Fehlermeldungen, konservativer Registry-Cleanup und gehärtete Diagnostics. Zusätzlich gibt es den rein lesenden Service `tuya_project_cloud.get_device_status`, opt-in-Einstellungen für Entity-Kategorien und Einheits-Normalisierung sowie zusätzliche, präsenzgesteuerte Charger-Shadow-Sensoren mit DE/EN-Zustandstexten. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only. Ergebnis der veröffentlichten Fassung: 308 Tests grün, `ruff check` und `ruff format --check` sauber.
+- … deine Tuya-Geräte mit den Zugangsdaten deines **eigenen Cloud-Projekts** nutzen und dich nicht zur Laufzeit mit einem App-Konto anmelden.
+- … zusätzliche Werte sehen, die die offizielle Integration nicht anzeigt – zum Beispiel IoT-Core-Shadow-Daten einer Wallbox.
+- … den Ladestrom einer kompatiblen Wallbox über einen einzigen, klar begrenzten Datenpunkt regeln (`x_charge_current`, mit Readback bestätigt).
+- … eine Kamera über einen lokalen HLS-Proxy betreiben, der ablaufende signierte Tuya-URLs transparent erneuert.
+- … deutsche **und** englische Oberfläche, gepflegte Dokumentation und stabile Entity-IDs – neue Entitäten sind immer additiv.
 
-**0.4.30 (30.11.2026, veröffentlicht):** Die Streamwahl wurde anhand des nativen Home-Assistant-Frontends korrigiert. `device.functions` gilt nicht mehr als Low-Power-Beweis; netzgebundene Pan-Tilt-Kameras erhalten direkt RTSP statt des dunklen 1920x1080-HLS-Mainstreams. Batteriekameras behalten den HLS-Proxy. Eine zwischenzeitlich getestete Proxy-Sonderregel für eine Substream-Mehrheit wurde wieder entfernt: Das Live-Log zeigte `best=7, next=0` und erst nach Timeout dieselbe 1080p-Konfiguration – Tuya liefert dort also gar keinen wechselnden Substream im HLS. Ergebnis der Frontend-Messung: Pan-Tilt 640x360, `readyState=4`, laufende Zeit 12,15 → 20,24 s, Bildhelligkeit 118,65/118,67 und Zeitstempelregion 125,71/125,36 mit 12,07 % geänderten Pixeln. Die Batteriekamera bleibt dagegen bei 1920x1080, Helligkeit 0,4 und leerer Zeitstempelregion; ein Test mit direktem RTSP lieferte sogar gar kein Video. Sie ist daher **nicht behoben**; `stream_proxy.py` ist gegenüber 0.4.29 unverändert. Ein 7-Minuten-Vordergrund-Soak der Pan-Tilt-Kamera blieb bei 640x360 und `readyState=4` von 8,00 bis 421,74 s ohne Rücksetzer oder Stalls (Helligkeit 107,93–113,61, Zeitstempelregion 121,62–126,92); ein rein lesender RTSP-Snapshot war 1280x720 mit Helligkeit 117,18. Eine PTZ-Bewegung wurde nicht ausgeführt. Als weiterer Quick Win wird die RTSP-Quelle jetzt proaktiv alle 240 s erneuert – vor dem beobachteten etwa 300 s langen URL-Ablauf; der Timer greift nur für direkte RTSP-Kameras und wird beim Entfernen der Entität abgebrochen. Ein 12-Minuten-Vordergrund-Soak über zwei Erneuerungs- und mehrere Ablaufintervalle lief mit 35/36 Video-Proben, 640x360, `readyState=4`, Zeit 13,78 → 694,52 s (680,74 s Fortschritt bei 681 s Wandzeit), 0 Rücksetzern, 0 Stalls und Helligkeit 121,44–124,11. Der letzte `404`-Worker-Fehler stammte um 12:15:53 von der alten Quelle; danach wurde die proaktive Erneuerung um 12:19:53 im Log belegt, und ein 6-Minuten-Debug-Soak bis 12:21:45 blieb ohne weiteren `404`. 311 Tests, `ruff check`, `ruff format --check`, `git diff --check` und der Geheimnis-Scan sind sauber. Die Tuya-Cloud-Allokation kennt nur `rtsp`/`hls` und keine HD/SD-Wahl; die 640x360 des Pan-Tilt ist die gelieferte RTSP-Variante, während der 1280x720-Snapshot aus einer separaten Allokation stammt. HD wäre nur über den bewusst deaktivierten WebRTC-Pfad erreichbar. Der Türspion bleibt bei 1920x1080, Helligkeit 0,4 und leerer Zeitstempelregion schwarz, obwohl dort eine geringere Auflösung erwartet wird; er ist nicht behoben. Eine echte PTZ-Bewegung bleibt `(unbelegt)`. Das Final Gate lehnte zuerst einen stabilen Release ab und gab nach dem Soak **APPROVE (bedingt)** für einen reinen Pan-Tilt-Patch; nach ausdrücklicher Nutzerfreigabe und erneutem Final Gate wurde der Patch als `v0.4.30` veröffentlicht. Ein HACS-Upgrade bleibt einer separaten Freigabe vorbehalten.
+Wenn du dagegen möglichst viele Geräteklassen mit möglichst wenig Einrichtung brauchst, ist die [offizielle Tuya-Integration](https://www.home-assistant.io/integrations/tuya/) meist die bessere Wahl. Wenn dir vor allem fehlende DPS-Werte und Energie-Dashboard-Entitäten wichtig sind, ist [Xtend Tuya](https://github.com/azerty9971/xtend_tuya) einen Blick wert.
 
-Machbarkeit am 27.11.2026 live bewiesen: Token, Geräteliste, Status, Funktionen und ein idempotenter Steuerbefehl (`POST /v1.0/devices/{id}/commands`) funktionieren mit dem reinen Projekt-Token. Ebenfalls live umgesetzt: Der `dé EV Charger` liefert über den IoT-Core-Shadow 23 DPS-Werte, aus denen 16 Sensoren entstehen; der Türspion liefert über `stream/actions/allocate` ein kurzlebiges HLS-Livebild. Siehe [Machbarkeitsbericht](docs/machbarkeit.md), Abschnitte 10 und 11.
+## Vergleich mit anderen Tuya-Integrationen
 
-Zuvor 0.4.28: 291 Tests grün, Ruff sauber, Mindestversion Home Assistant 2025.8.0. Der HLS-Proxy übernimmt jetzt alle frischen Segmente einer Allokation, erkennt ein erstarrtes Upstream-Fenster nach 2 s und begrenzt erzwungene Erneuerungen auf mindestens 2 s Abstand; Segmentnamen werden über die vorherige Allokation hinweg dedupliziert, ältere Namen dürfen jedoch wiederkehren, damit Tuyas Namenswiederverwendung den Live-Fenster nicht aushungert. Ein 9-Minuten-Vordergrund-Soak mit aktiver PAN-Wiedergabe lief ohne 404, Zeit-Rücksetzer oder Konsolenfehler durch. Der Xtend-WebRTC-Streampfad wurde geprüft: Er setzt einen benutzergebundenen Token voraus und ist mit unserer festen Anmeldung über `accessid`/`secret` nicht direkt übernehmbar; zwei risikoarme Quickwins (Offer-Header ohne leere Felder, MQTT-Gültigkeit aus `expire_time`) sind umgesetzt, der HLS-Proxy bleibt Hauptpfad. Der Ladestrom des dé EV Chargers bleibt read-only, weil ein Cloud-Erfolg ohne Bestätigungs-DPS keine geänderte Stromstärke am Gerät beweist (siehe [Machbarkeitsbericht](docs/machbarkeit.md)). Neu in 0.4.26 sind der Gerätetyp-Sensor mit offiziellen Tuya-Kategorie-Codes, die um Xtend-Kategorien und IPC-DPS-Codes erweiterte Kameraerkennung (siehe [Feature-Matrix](docs/xtend-feature-matrix.md)) und der experimentelle native WebRTC-Signalisierungspfad, der standardmäßig aus ist (Option `enable_webrtc`); die Dauerfreigabe für PAN bleibt an den Final Gate gebunden: Ein 10,5-Minuten-Vordergrund-Soak mit aktiver Wiedergabe lief am 29.11.2026 fehlerfrei durch (125 Proben, keine 404, keine Zeit-Rücksetzer); frühere Abbrüche bei ~111 s waren ein CDP-Hintergrund-Artefakt zusammen mit HAs `OUTPUT_IDLE_TIMEOUT = 30`, kein `stream_proxy`-Fehler (siehe CHANGELOG 0.4.26). Der Stand 0.4.24 umfasste 248 grüne Tests; 0.4.25 war ein reines CodeQL-Wartungsrelease ohne Laufzeitänderung. Der HLS-Proxy wartet seit 0.4.23 im ersten Fenster auf eine klare Videoformat-Mehrheit und entfernt Mainstream-Fragmente mit abweichendem PMT-Videoeintrag, damit FFmpeg und HA dauerhaft dasselbe Video-Stream-Objekt demuxen. Seit 0.4.24 akzeptiert er keine 2:1-Mehrheit aus zwei Mainstream- und einem Substream-Fragment mehr und setzt nach dem 10-s-Fallback immer das neueste lesbare Format. Seit 0.4.22 blendet er Mainstream-Fragmente generell aus. Der HLS-Proxy normalisiert seit 0.4.6 Upstream-MIME-Typen und begrenzt das Stoppen eines fehlgeschlagenen Streamworkers, damit der More-info-Dialog beim Türspion nicht in der Ladeanimation hängen bleibt. Sichtbare Entitätsnamen sind seit 0.4.4 eindeutig und beschreibend (DPS-Aliase mit eigenen Namen inklusive `basic_device_volume`, gekennzeichnete Codes, Warnung beim Formatieren der Speicherkarte), DE/EN vollständig lokalisiert. Seit 0.4.5 ist der destruktive `sd_format`-Schalter bei neuen Installationen standardmäßig deaktiviert. Seit 0.4.7 laufen beide Kameras für das Video über den lokalen HLS-Re-Proxy mit gleitendem Vier-Segment-Fenster, steigender `EXT-X-MEDIA-SEQUENCE`, stabilen lokalen Segment-URIs und 30-s-Reallokation bei erstarrter Playlist: Eine frisch allokierte RTSP-URL läuft nach etwa fünf Minuten ab, und go2rtc kann ihre Kopie nicht durch `Stream.update_source()` ersetzen. Ohne Proxy-Route bleibt die direkte RTSP/HLS-Fallback-Kette erhalten. Seit 0.4.3 rebasiert der Proxy die PCR/PTS/DTS-Zeitstempel der entschlüsselten Segmente bei jeder frischen Allokation, sodass HA keinen ~30-s-Sprung mehr sieht; FFmpeg ignoriert HLS-Diskontinuitäten bekanntermaßen. Seit 0.4.9 erkennt der Proxy die PMT über die PAT-Programmtabelle, tolerant gegenüber Tuyas ungültiger CRC, entfernt fehlerhafte ADTS-Audioeinträge mit frischer CRC und ersetzt Audio-Pakete durch Null-Pakete, damit HA's `aac_adtstoasc`-Filter das Muxen nicht abbricht. Seit 0.4.10 geschieht das für jedes ausgelieferte verschlüsselte Segment, auch wenn das Timestamp-Rebasing ein älteres Segment überspringt. Seit 0.4.11 funktioniert es auch bei Segmenten, deren Paketanzahl nicht durch vier teilbar ist: vollständige AES-Blöcke werden entschlüsselt, der unvollständige Rest bleibt bytegleich erhalten. Stillbilder nutzen weiterhin die direkt allokierte Quelle über `ffmpeg`. Seit 0.4.15 bleibt der opake Proxy-Token je Gerät auch über einen Integrations-Reload stabil, sodass ein noch laufender Worker seine Playlist nicht mehr mit `404` anfragt; die Integration setzt zusätzlich HA's `preload_stream`-Pref, damit der blockierende `Stream.stop()`-Pfad beim Inaktivwerden des Players vermieden wird. Seit 0.4.19 wird die Rebase-Referenz gegen das Maximum aller im Playlist-Fenster gemessenen DTS abgesichert. Seit 0.4.20 wird der Offset einer neuen Allokation ausschließlich aus dem ersten echten Video-PES-DTS berechnet; PCR-only-Fragmente werden kurz erneut geholt und nie gecacht. Seit 0.4.21 wird der Delta zusätzlich pro Segment statt pro Allokation berechnet, weil Tuya innerhalb einer Generation unterschiedliche rohe DTS-Basen liefern kann. Damit bleiben die DTS auch dann monoton, wenn HA Segmente überspringt und die Playlist-Referenz hinter dem tatsächlichen Maximum zurückbleibt. Signierte URLs, AES-Keys und Gerätekennungen erscheinen nicht in State, Attributen, eigenen Logs, Recorder oder Diagnostics. UI-Nachweis vom 28.11.2026: In einem frischen Browser-Tab mit aktivem HA-WebSocket zeigt der More-info-Dialog des Türspions ein laufendes Video (`readyState=4`, 1920×1080, fortlaufende Wiedergabezeit, keine Player-Fehler). Frühere Ladeanimationen in automatisierten Proben gingen auf einen wiederverwendeten Tab im Back-Forward Cache zurück. Die PAN-Kamera lieferte auf dem direkten RTSP-Pfad im 8-Minuten-Soak nur rund fünf Minuten Video; 0.4.7 verlegt auch sie auf den Proxy, die erneute Dauerprüfung nach Installation ist in den Release Notes dokumentiert.
+| Merkmal | Offizielle Tuya-Integration | Xtend Tuya | Tuya Project Cloud |
+| --- | --- | --- | --- |
+| Anmeldung in Home Assistant | User Code aus der App, QR-Code in der App scannen | Optional ohne Cloud-Zugangsdaten **neben** der offiziellen Integration; für volle Abdeckung Cloud-Zugangsdaten möglich | Nur Access ID + Access Secret des eigenen Cloud-Projekts |
+| App-Konto zur Laufzeit nötig | Ja (User Code/QR) | Nein, wenn Cloud-Zugangsdaten verwendet werden; sonst App-Konto | **Nein.** Das App-Konto wird einmalig in der Tuya-Konsole verknüpft |
+| Datenquelle | Tuya SDK, Cloud Push, unterstützte Gerätekategorien | Ergänzt Entitäten der offiziellen Integration und liest zusätzliche DPs; laut [Projekt-README](https://github.com/azerty9971/xtend_tuya) teilweise mit „Hacks“ | Tuya-OpenAPI, Cloud-Polling (10–900 s), zusätzlich IoT-Core-Shadow |
+| Geräteabdeckung | Breit, aber auf SDK-Kategorien begrenzt | Sehr breit, auch „versteckte“ DPs | Dynamisch aus `status`/`functions` und vorhandenen Shadow-Properties; unbekannte Codes werden nicht erfunden |
+| Zusätzliche Sensoren | Nur vom SDK gemeldete Felder | Viele, teils mit Autokorrektur | Präsenzgesteuerte Shadow-Sensoren (z. B. Phasenleistung, Temperaturen, letzte Ladung), vier verifizierte Messcodes mit `scale` |
+| IoT-Core-Thing-Shadow | Nicht Bestandteil der Integration | Ja | Ja, mit Readback-bestätigter Ladestromsteuerung; alle anderen Konfigurationswerte bleiben lesend |
+| Livebild | Kein eigener Proxy für ablaufende URLs | Eigener WebRTC-/HLS-Pfad, setzt teilweise benutzergebundene Tokens voraus | RTSP bei netzversorgten, lokaler HLS-Proxy bei batteriebetriebenen Kameras; WebRTC experimentell (Opt-in) |
+| Lokale Steuerung / `local_key` | Nein | Nein im Standardpfad | **Nein.** Cloud only, kein LAN und kein `local_key` |
+| Deutsche und englische UI | Ja | Überwiegend englisch | Vollständig DE/EN inklusive Formularhilfen, Icons, Fehlertexten und Doku |
+| Lizenz | Apache-2.0 (Home Assistant Core) | GPL-3.0 | MIT |
+| Gleichzeitiger Betrieb | – | Kann neben der offiziellen Integration laufen | Ja; gemeinsamer `tuya`-Identifier verknüpft Geräte ab HA 2026.8 |
 
-Seit 0.3.1 tragen die Registry-Einträge zusätzlich den gemeinsamen `tuya`-Identifier; dadurch erscheinen sie unter „Verknüpfte Geräte“ zusammen mit den Einträgen von `tuya` und Xtend Tuya. Dieses Verknüpfungsverhalten setzt Home Assistant 2026.8 oder neuer voraus; auf älteren Versionen kann der gemeinsame Identifier Registry-Einträge verschiedener Tuya-Integrationen zusammenführen. Live-Verifikation für 0.3.1: nach HACS-Upgrade und bestätigtem Neustart 17/17 Checks grün – 8 Geräte, 85 Entitäten, unveränderte Entity-/Unique-ID-Hashes, alle Geräte verknüpft, das Beispielgerät mit `tuya` und `xtend_tuya`, 0 `unavailable`, 0 `unknown`, 0 Repairs, 0 Automationen, keine neuen Stream-Fehler; unabhängige Freigabe durch Claude Sonnet 5.5 ohne verbleibende Blocker.
-
-Die Installation ist für 0.3.0 live verifiziert: HACS-Upgrade, bestätigter Neustart und 13/13 Checks grün – 8 Geräte, 85/85 unveränderte Entity-IDs und Unique-IDs gegenüber 0.2.8, Config Entry `loaded`, beide Kameras mit `STREAM`, 0 `unavailable`, 0 `unknown`, 0 Repairs, keine neuen Stream-Fehler. Zwei 10-Minuten-Soaks über die volle Ressourcen-Gültigkeit liefen fehlerfrei; aktive Frontend-Wiedergabe bleibt `(unbelegt)`. 0.2.6 behebt, dass der `dé EV Charger` trotz frischer IoT-Core-Shadow-Werte als unverfügbar erschien: Tuya lehnt für dieses Gerät die klassischen `status`/`functions`-Endpunkte ab (errno `2003`/`2009`), weshalb die Shadow-Sensoren ihre Verfügbarkeit jetzt aus den tatsächlichen Shadow-Daten ableiten. Bestehende Entity-IDs, Automationen und Konfigurationen bleiben unverändert.
+**Wichtig:** Die drei Integrationen haben unterschiedliche Ziele. Dieses Projekt richtet sich an Nutzer mit eigenem Tuya-Cloud-Projekt und interoperablen, stabilen Entitäten. Wer nur „möglichst alle Datenpunkte“ will, ist bei Xtend Tuya besser aufgehoben; wer eine möglichst einfache Standardeinrichtung will, bei der offiziellen Integration. Eine detaillierte, technische Abbildung der Xtend-Funktionen findest du in [docs/xtend-feature-matrix.md](docs/xtend-feature-matrix.md) / [docs/xtend-feature-matrix.en.md](docs/xtend-feature-matrix.en.md).
 
 ## Voraussetzungen
 
-- Home Assistant 2025.8.0 oder neuer (wegen `OptionsFlowWithReload`).
+- Home Assistant **2026.8.0** oder neuer. Ab dieser Version werden Geräte mit gemeinsamem `tuya`-Identifier zuverlässig als verknüpft dargestellt; `OptionsFlowWithReload` ist bereits seit 2025.8 verfügbar. Auf älteren Installationen bleibt Version 0.4.35 nutzbar.
+- Ein Konto auf der [Tuya Developer Platform](https://platform.tuya.com/) und ein Smart-Life- oder Tuya-App-Konto mit mindestens einem Gerät.
+- Ein Cloud-Projekt mit Authorization Key (Access ID und Access Secret) und freigeschalteten API-Diensten.
+- HACS oder der Home-Assistant-Marketplace (beide zeigen die Integration an, sobald sie im Katalog gelistet ist).
 
-1. Tuya-IoT-Projekt in der [Tuya Developer Console](https://platform.tuya.com/) anlegen.
-2. Access ID und Access Secret notieren.
-3. In der Konsole **Link App Account** nutzen und das Smart-Life-/Tuya-App-Konto per QR bestätigen. Die Geräte des App-Kontos werden dadurch im Projekt sichtbar.
-4. Die Geräte-API unter **Service API → Add Authorization** freischalten. Ohne diese Freischaltung antwortet Tuya mit `28841105`.
-5. Für Laderdaten IoT Core aktivieren und das Cloud-Projekt autorisieren; sonst verweigert die Thing-Shadow-API den Zugriff.
+## Tuya Developer Platform: Projekt und App-Konto einrichten
 
-> Die Integration benötigt keinen App-Login zur Laufzeit. Das einmalige Verknüpfen eines App-Kontos in der Tuya-Konsole ist jedoch nötig, damit Geräte in der OpenAPI erscheinen. Geräte ohne diese Verknüpfung sind für jedes Cloud-Projekt unsichtbar.
+Die folgenden Schritte geschehen **einmalig in der Tuya-Konsole**. In Home Assistant gibst du später nur die Zugangsdaten und die Region ein.
+
+### 1. Cloud-Projekt anlegen
+
+1. Anmelden auf [platform.tuya.com](https://platform.tuya.com/).
+2. Im linken Menü **Cloud → Development** öffnen und **Create Cloud Project** wählen.
+3. Einen Projektnamen vergeben, als **Development Method** zwingend **Smart Home** wählen und den zur App passenden **Data Center** auswählen.
+4. Im Konfigurationsassistenten die angebotenen API-Dienste autorisieren. Für Smart-Home-Projekte sind das üblicherweise *Smart Home Device Management* (bzw. *Smart Home Basic Service*), *IoT Core* und *Device Status Notification*. Die Menünamen weichen je nach Projekttyp und Konsolenversion ab.
+5. Das Projekt öffnen. Auf der Seite **Overview** stehen unter **Authorization Key** die **Access ID** (auch *Client ID*) und das **Access Secret** (auch *Client Secret*). Beide sicher aufbewahren; das Secret wird in dieser Anleitung nie angezeigt.
+
+**Region bestimmen:** In der App unter **Me → Settings → Account and Security → Region** nachsehen. Der Data Center des Projekts muss zu dieser Region passen, sonst bleiben die Geräte unsichtbar. Die Zuordnung lautet: China → `cn`, Western America → `us`, Eastern America → `us_east`, Central Europe → `eu`, Western Europe → `eu_west`, India → `in`, Singapur → `sg`.
+
+### 2. App-Konto mit dem Projekt verknüpfen
+
+1. Im Projekt den Reiter **Devices** öffnen.
+2. **Link Tuya App Account → Add App Account** wählen. Es erscheint ein QR-Code.
+3. Den QR-Code mit der **Smart-Life- oder Tuya-App** scannen und in der App die Anmeldung bestätigen (*Confirm login*).
+4. In der Konsole die Geräteverknüpfung wählen: für den schnellen Start **Automatic Link** und die Berechtigungen **Read, Write, Manage**. Mit **OK** abschließen.
+5. Unter **All Devices** prüfen, ob die Geräte in der Liste stehen. Erst dort sichtbare Geräte sind für die OpenAPI erreichbar.
+
+Ein App-Konto kann mit höchstens zwei Projekten verknüpft werden. Wer ein drittes Projekt braucht, muss die Verknüpfung zuvor in der Konsole lösen. Nachdem in der App neue Geräte hinzugefügt wurden, die Geräteliste im Projekt prüfen und bei Bedarf die Verknüpfung erneuern.
+
+> **Unterschied zur offiziellen Integration:** Deren Setup fragt einen **User Code** ab (App: **Me → ⚙ → Account and Security → User Code**) und lässt Home Assistant einen QR-Code von der App scannen. Diese Integration nutzt bewusst **keinen** User Code und kein App-Passwort. Die einmalige Verknüpfung des App-Kontos in der Tuya-Konsole ist trotzdem nötig, weil Geräte sonst in keinem Cloud-Projekt erscheinen.
+
+### 3. API-Dienste freischalten
+
+1. Im Projekt den Reiter **Service API** öffnen und **Go to Authorize** wählen. Alternativ: **Cloud → Cloud Services**, Dienst suchen, ein Abo bzw. die kostenlose Testversion aktivieren und anschließend dem Projekt zuordnen.
+2. Folgende Dienste freischalten, je nachdem, welche Funktionen genutzt werden sollen:
+   - **Smart Home Device Management** (oder *Smart Home Basic Service*): Geräteliste, Status und Befehle. Ohne Freischaltung antwortet Tuya mit `28841105`.
+   - **IoT Core**: Thing-Shadow-Daten, zum Beispiel die Wallbox-Werte. Ohne Freischaltung verweigert die Shadow-API den Zugriff.
+   - **IoT Video Live Stream** (in der API-Referenz auch *IoT Live Video Stream*): Stream-Allokation für Kameras.
+3. Die Zuordnung mit **OK** bestätigen. Änderungen an API-Diensten wirken in Home Assistant nach einem Reload des Integrations-Eintrags.
+
+Für Geräte-, Status- und Shadow-APIs wird `iot-03` bewusst nicht verwendet (nicht autorisiert: `28841105`). Der optional aktivierte WebRTC-Pfad nutzt `/v1.0/iot-03/open-hub/access-config` ausschließlich für die MQTT-Konfiguration; er ist standardmäßig aus.
 
 ## Installation
 
-1. In HACS → Integrationen → Benutzerdefiniertes Repository hinzufügen.
-2. Repository `Ebenhoeh80/tuya_project_cloud`, Kategorie `Integration`.
-3. Integration „Tuya Project Cloud“ installieren und Home Assistant neu starten.
-4. Einstellungen → Geräte & Dienste → Integration hinzufügen → „Tuya Project Cloud“.
-5. Access ID, Access Secret und Region eingeben.
+### Marketplace / HACS
 
-Alternativ: `custom_components/tuya_project_cloud` nach `/config/custom_components/` kopieren.
+1. In Home Assistant den **Marketplace** (ab 2026.11) bzw. **HACS → Integrationen** öffnen.
+2. Nach **Tuya Project Cloud** suchen und installieren. Noch nicht im Katalog? Unter HACS **Benutzerdefiniertes Repository hinzufügen**, URL `https://github.com/Ebenhoeh80/tuya_project_cloud`, Kategorie **Integration**.
+3. Home Assistant neu starten.
+4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Tuya Project Cloud** wählen.
 
-## Konfiguration
+### Manuell
+
+Den Ordner `custom_components/tuya_project_cloud` nach `/config/custom_components/` kopieren und Home Assistant neu starten. Danach wie oben den Integrations-Eintrag anlegen.
+
+## Konfiguration in Home Assistant
 
 | Feld | Bedeutung |
-|---|---|
-| Access ID | Client ID des Tuya-Projekts |
-| Access Secret | Client Secret des Tuya-Projekts |
-| Region | `cn`, `us`, `us_east`, `eu`, `eu_west`, `in`, `sg` |
+| --- | --- |
+| Access ID | Access ID / Client ID aus **Overview → Authorization Key** des Tuya-Projekts |
+| Access Secret | Das zugehörige Secret; wird im Formular verdeckt eingegeben |
+| Region | Data Center des Projekts: `cn`, `us`, `us_east`, `eu`, `eu_west`, `in`, `sg` |
 
-Unter Optionen lassen sich das Abfrageintervall (10–900 s, Standard 30 s), das Lesen der IoT-Core-Shadow-Daten und die Kamera-Plattform einstellen. Laderwerte werden dabei einmal pro Minute aktualisiert; bei leerer Antwort wird sofort erneut versucht. Die experimentelle WebRTC-Option `enable_webrtc` ist standardmäßig aus. Neu und ebenfalls standardmäßig aus sind `use_entity_categories` (Konfigurations-/Diagnosebereiche) und `normalize_units` (bekannte Tuya-Einheiten und Device-Classes). Beide Optionen sind Opt-in, damit bestehende Dashboards und Verläufe nicht still verändert werden. Optionen lösen einen Reload des Eintrags aus.
+Eingefügte Werte werden getrimmt; leere Werte oder Werte mit Leerzeichen werden vor dem Cloud-Aufruf abgewiesen (`credentials_format`). Bei einem rotierten Secret nutzt die Integration die HA-Reauthentifizierung: **Geräte & Dienste → Tuya Project Cloud → Neu authentifizieren**.
 
-## Unterstützte Entitäten
+| Option | Standard | Wirkung |
+| --- | --- | --- |
+| Abfrageintervall | 30 s | Cloud-Polling-Intervall, erlaubt 10–900 s. Shadow-Werte werden etwa einmal pro Minute aktualisiert |
+| IoT-Core-Shadow lesen | an | Erzeugt die zusätzlichen Wallbox-Sensoren |
+| Kamera-Plattform | an | Erzeugt die Kamera-Entitäten |
+| WebRTC (experimentell) | aus | Bietet native WebRTC-Hooks an; Tuya antwortet derzeit nicht zuverlässig, HLS bleibt Hauptpfad |
+| Ladestromsteuerung | an | Erlaubt das Schreiben von `x_charge_current` über die Number-Entität |
+| Entitätskategorien nutzen | aus | Ordnet Konfigurations-/Diagnose-Entitäten in die entsprechenden Bereiche ein |
+| Einheiten normalisieren | aus | Wendet bekannte Tuya-Einheiten und Device-Classes an |
 
-Die Integration erzeugt Entitäten dynamisch aus den DPS-Funktionen und Statuscodes jedes Geräts:
+Beide Opt-in-Optionen (`use_entity_categories`, `normalize_units`) sind standardmäßig aus, damit bestehende Dashboards und Verläufe nicht still verändert werden. Das Speichern der Optionen lädt den Eintrag neu.
+
+## Entitäten und Dienste
+
+Die Integration erzeugt Entitäten dynamisch aus den Datenpunkten der Geräte. Die Tabelle nennt die wichtigsten Erkennungsregeln, nicht jede Kombination. Neue Entitäten kommen hinzu, vorhandene Entity-IDs und Unique-IDs bleiben unverändert.
 
 | Plattform | Erkennung |
-|---|---|
-| Switch | Functions mit `switch`, `onoff`, `power`, `enable`, …; Boolean und bestehende Enum-/Integer-/String-Codes bleiben erhalten, Light-Codes sind ausgeschlossen |
-| Sensor | Lesbare Statuscodes wie `battery`, `temperature`, `humidity`, …; vier verifizierte Integer-Messcodes mit `scale` aus den Specifications und fest hinterlegten Einheiten/Klassen |
-| Number | Integer-Functions mit `min`/`max`/`step` |
-| Light | `switch_led`/`led_switch`, optional `bright_value` |
+| --- | --- |
+| Switch | Functions mit `switch`, `onoff`, `power`, `enable`; Boolean- und bestehende Enum-/Integer-/String-Codes bleiben erhalten, Light-Codes sind ausgeschlossen |
+| Sensor | Lesbare Statuscodes wie `battery`, `temperature`, `humidity`; vier verifizierte Messcodes (`cur_power`, `cur_voltage`, `cur_current`, `add_ele`) mit `scale` aus den Specifications und festen Einheiten |
+| Number | Integer-Functions mit `min`/`max`/`step`; zusätzlich der Ladestrom-Sollwert der Wallbox |
+| Select | Enum-Functions mit mindestens zwei Optionen (z. B. Aufnahmemodus, Verhalten nach Stromausfall); Optionen kommen immer vom Gerät |
+| Light | `switch_led` / `led_switch`, optional `bright_value` |
 | Climate | Kategorie `kt`/`ykq`/`hvac` oder `temp_set` |
 | Cover | Kategorie `cl`/`curtain`/`jc` oder `control`/`position` |
-| Sensor (Shadow) | Geräte mit IoT-Core-`x_*`-Properties: Arbeitszustand, Spannungen, Ströme, Leistung, Energie, Ladestrom, Firmware; neue Sensoren erscheinen, sobald Daten eintreffen |
-| Sensor (Gerätetyp) | Seit 0.4.26 ein Diagnose-Sensor pro Gerät mit dem offiziellen Tuya-Kategorie-Code und einer DE/EN-Lesebezeichnung; bleibt auch bei offline-Geräten verfügbar |
-| Number (Ladestrom) | Seit 0.4.31 „Ladestrom-Limit“ für den `dé EV Charger`: schreibt nur `x_charge_current` auf eine erlaubte Stufe, bestätigt per Readback (Option `enable_charge_control`) |
-| Camera | Kategorie `sp` oder Functions mit `stream`: RTSP für netzversorgte Kameras, lokaler HLS-Re-Proxy als Hauptpfad für batteriebetriebene Kameras |
+| Sensor (Shadow) | Vorhandene IoT-Core-`x_*`-Properties: Arbeitszustand, Spannungen, Ströme, Leistung, Energie, Ladestrom, Firmware, Phasenwerte, Temperaturen, letzte Ladung |
+| Kamera | Kategorien `sp`, `sp_wnq`, `jtmspro`, `videolock`, `jtmsbh` oder IPC-typische Statuscodes / Functions mit `stream` |
 
-Zusätzlich entstehen seit dem Arbeitsstand 30.11.2026 nur bei tatsächlich vorhandenen Shadow-Properties weitere schreibgeschützte Sensoren: Phasenleistung L1–L3, Ladegerät-Temperatur, laufende Ladedauer, Steuerpilot-Spannung, Start/Dauer/Energie der letzten Ladung, letzte Störung mit DE/EN-Zustandstext und Lademodus. Der Service `tuya_project_cloud.get_device_status` gibt zwischengespeicherte, redaktierte Status- und optional Shadow-Werte zurück; er sendet keinen Befehl und akzeptiert `device_id` sowie `include_shadow`.
+**Wallbox:** Der Ladestrom ist als Number-Entität mit den vom Gerät gemeldeten Stufen (beispielsweise 6/8/10/13/16 A) einstellbar. Es wird ausschließlich `x_charge_current` geschrieben, nie über das Installationsmaximum hinaus. Der Readback bestätigt die gemeldete Property-Änderung, nicht die physische Wirkung bei aktiver Ladung; diese ist nicht verifiziert. `x_do_charge`, `x_max_current_cfg`, Erdungs-, NFC- und Plug-and-Charge-Einstellungen werden **nie** geschrieben. Zusätzlich gibt es das Ziel und den Schalter „Gemittelte Ladestrom-Regelung“ (standardmäßig aus), der zwischen Nachbarstufen wechselt, wenn ein Zielwert nicht exakt erreichbar ist. Die Regelung greift implementierungsseitig nur bei aktivem Laden; „nicht verifiziert“ bedeutet hier die fehlende physikalische Prüfung am gemessenen Phasenstrom, nicht ein fehlender Codepfad. Sie ersetzt keine PV-Überschusssteuerung.
 
-Unbekannte Codes werden nicht geraten und nicht gesteuert. Für die vier verifizierten Integer-Messcodes `cur_power`, `cur_voltage`, `cur_current` und `add_ele` übernimmt die Integration `scale` aus den Geräte-Specifications und verwendet fest hinterlegte, live bestätigte Einheiten sowie passende Device-/State-Classes – entsprechend der Original-`tuya`-Integration, aber ohne festen Skalierungsfaktor. Die Auslegung wird beim Setup festgehalten; Änderungen der Specifications wirken erst nach einem Reload. Alle übrigen DPS-Werte bleiben ausdrücklich Rohwerte. Für den Lader werden nur live beobachtete und plausibel skalierte Shadow-Werte abgebildet; nicht eindeutige Zeiten und Zähler-Rohwerte bleiben außen vor. Es werden keine Schreibbefehle an die Wallbox gesendet.
+**Kamera:** Netzbetriebene Kameras nutzen direkt RTSP mit proaktiver Erneuerung vor Ablauf der URL. Batteriebetriebene Kameras laufen über den lokalen HLS-Re-Proxy mit stabiler Playlist. Beim Türspion sind historisch sowohl sichtbares Video nach der MIME-Normalisierung als auch später erneut Lade-Spinner-Probleme dokumentiert; die Ursache ist nicht abschließend geklärt. Der Proxy erneuert die Tuya-Quelle automatisch; ein Stream-Neustart hilft bei einem Spinner. Es gibt in der Smart-Life-App keinen ONVIF- oder RTSP-Schalter.
 
-## Technische Grenzen
+**Dienst:** `tuya_project_cloud.get_device_status` gibt zwischengespeicherte, redaktierte Statusdaten und optional Shadow-Werte zurück. Er sendet keine Befehle. Die Parameter sind `device_id` und `include_shadow`; die Antwort enthält `name`, `online`, `status` und bei `include_shadow` zusätzlich `shadow`.
 
-- Nur Cloud-Polling (`cloud_polling`), kein LAN, kein `local_key`, kein Pulsar-Push (derzeit).
-- Die `iot-03`-Endpunktfamilie wird bewusst nicht verwendet; sie ist für das getestete Projekt nicht autorisiert (`28841105`).
-- Geräte müssen über „Link App Account“ im Projekt sichtbar sein.
-- Tuya-Rate-Limits gelten pro Projekt (z. B. Commands ~4/s).
-- Diagnostics redaktieren Tokens, Secrets, `local_key`, UID, Standortdaten, Stream-URLs und `m3u8`; Geräte-IDs werden pseudonymisiert. Der lesende Status-Service nutzt dieselbe Redaction und gibt keine Rohgeräte-ID im Ergebnis zurück.
-- Livevideo läuft als `camera`-Plattform mit einer bei jedem Streamstart frisch allokierten RTSP-Quelle – derselbe Weg, den HA-Core und Xtend Tuya nutzen. Batteriebetriebene Kameras (erkannt über `wireless_lowpower=true` oder das Paar `wireless_awake` + `wireless_powermode` in Status/Functions) nutzen HLS, weil ihr RTSP-Stream in der live Probe schlief. Für batteriebetriebene Kameras ist der lokale HLS-Re-Proxy mit stabiler `index.m3u8` seit 0.4.1 der Hauptpfad; für netzversorgte Kameras bleibt RTSP der Hauptpfad, und der Proxy ist nur ein Ausweichpfad, falls beide direkten Allokationen scheitern. Seit 0.4.2 begrenzt er die Playlist auf vier Segmente, erhöht `EXT-X-MEDIA-SEQUENCE` beim Herausfallen alter Segmente und allokiert nach 30 s neu, wenn Tuya keine neuen Segmente mehr liefert. Seit 0.4.3 verschiebt er die PCR/PTS/DTS-Werte neu allokierter Segmente auf die bisherige Zeitleiste, weil FFmpeg den HLS-Discontinuity-Offset nicht anwendet. Meldet der Worker eine unbrauchbare Quelle, setzt `Stream.update_source()` eine neue Allokation ein (Mindestabstand 10 s). Die Integration schreibt keine Stream-URLs in State, Attribute, eigene Logs, Recorder oder Diagnostics. Stillbilder nutzen dieselbe frische Quelle. Der 144-Bit-Pfad-Token des Proxy-Pfads ist opak und enthält keine Tuya-Geheimnisse, gewährt aber Zugriff auf den Livestream und sollte nicht öffentlich geteilt werden. Seit 0.4.26 kann die Kamera optional native HA-WebRTC-Hooks und einen experimentellen Tuya-IPC-Signalisierungspfad mit derselben Access-ID/Secret-Anmeldung nutzen (Option `enable_webrtc`, standardmäßig aus); der HLS-Proxy bleibt der wirksame Hauptpfad. Ist die Option aus oder die Signalisierung nicht vorbereitet, delegieren die WebRTC-Hooks an HA/go2rtc statt den Offer abzulehnen. Das Gerätemodell zeigt `product_name` aus der Geräteliste (Fallback `product_id`), die Modell-ID `product_id`.
-- Die DPS-Skalierung folgt `Wert / 10**scale` mit dem `scale` aus den Specifications des Geräts; Einheiten und Klassen der vier verifizierten Codes sind fest hinterlegt. Ohne verlässliche Specification bleibt der Rohwert sichtbar.
-- Die Skalierung der `x_*`-Werte stammt aus Community-Referenzen, nicht vom Hersteller; `(unbelegt)`.
+## Sicherheit und Datenschutz
 
-## Entwicklung
+- Zur Laufzeit werden nur Access ID und Access Secret des Projekts verwendet – kein App-Passwort, kein User Code und kein Benutzer-Token.
+- Zugangsdaten liegen im Home-Assistant-Konfigurationseintrag und werden dort nicht zusätzlich verschlüsselt. Das Secret wird im Formular verdeckt eingegeben.
+- Diagnostics und der Status-Dienst entfernen Tokens, Secrets, `local_key`, UID, Standortdaten, Stream-URLs und `m3u8`; Geräte-IDs werden pseudonymisiert.
+- Die lokalen Proxy-URLs enthalten einen opaken 144-Bit-Token. Er wirkt wie ein Zugangsschlüssel zum Livestream und sollte nicht geteilt werden.
+- Der Proxy ruft nur öffentliche http(s)-Hosts ab, prüft Weiterleitungen, begrenzt Antwortgrößen und setzt Sicherheits-Header. Aufgelöste DNS-Namen werden nicht erneut geprüft.
+- Die Wallbox-Steuerung ist eine physische Funktion: Automationen mit niedriger Schreibrate verwenden und bei echter Ladung prüfen.
+
+Details: [SECURITY.md](SECURITY.md).
+
+## Fehlerbehebung
+
+| Symptom | Wahrscheinliche Ursache | Lösung |
+| --- | --- | --- |
+| Keine Geräte nach der Einrichtung | App-Konto nicht verknüpft oder falsche Region | In der Tuya-Konsole **Devices → Link Tuya App Account** prüfen; Region mit der App vergleichen |
+| Fehler `28841105` | API-Dienst nicht freigeschaltet | **Service API → Go to Authorize** bzw. **Cloud → Cloud Services** prüfen |
+| `invalid_auth` | Secret falsch, rotiert oder mit Leerzeichen | Neu authentifizieren; Werte aus der Konsole kopieren und Leerzeichen entfernen |
+| `cannot_connect` | Falsche Region oder keine Netzwerkverbindung | Region korrigieren und Erreichbarkeit der OpenAPI prüfen |
+| Wallbox zeigt `2003` / `2009` | Gerät bot die klassischen `/status`- und `/functions`-Endpunkte nicht an | Erwartet bei IoT-Core-Geräten; die Shadow-Sensoren funktionieren trotzdem |
+| Kamera zeigt nur einen Spinner | Tuya-Quelle oder MIME-/Playlist-Problem; historisch uneinheitlich | Stream neu starten; der Proxy erneuert die Quelle. Kein ONVIF/RTSP-Schalter in der App |
+| Stream endet mit `404` | Signierte Tuya-URL abgelaufen | Der Proxy allokiert neu; bei Bedarf den Stream neu starten |
+| WebRTC-Fehler beim HA-Start | Experimenteller Pfad ohne Antwort des Geräts | Bekannt und harmlos; `enable_webrtc` ist standardmäßig aus. Falls aktiviert, Option deaktivieren und HLS nutzen |
+
+## Bekannte Grenzen
+
+- Nur Cloud-Polling; kein LAN, kein `local_key`, kein Pulsar-Push und keine Geräte-Erkennung über MQTT.
+- Für Geräte-, Status- und Shadow-APIs wird `iot-03` nicht verwendet (nicht autorisiert: `28841105`); nur der optionale WebRTC-Pfad holt darüber seine MQTT-Konfiguration.
+- Tuya-Rate-Limits gelten pro Projekt; Befehle liegen bei etwa 4 pro Sekunde.
+- Die Skalierung der `x_*`-Shadow-Werte stammt aus Community-Referenzen und ist nicht vom Hersteller bestätigt. Unklare Zeiten und Zählerstände bleiben außen vor.
+- Die experimentelle WebRTC-Option ist standardmäßig aus; der HLS-Proxy bleibt der wirksame Hauptpfad.
+- Ein vollständiges PTZ-Testprotokoll und die Wirkung der gemittelten Ladestromregelung bei echter Ladung sind nicht verifiziert.
+
+## Entwicklung und Mitmachen
 
 ```bash
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements_test.txt
-.venv\Scripts\pytest tests/
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check custom_components tests
+.venv\Scripts\python -m ruff format --check custom_components tests
 ```
 
-Architektur und Annahmen (jeweils de/en): [docs/architektur.md](docs/architektur.md) / [docs/architektur.en.md](docs/architektur.en.md), [docs/machbarkeit.md](docs/machbarkeit.md) / [docs/machbarkeit.en.md](docs/machbarkeit.en.md), [docs/api-testplan.md](docs/api-testplan.md) / [docs/api-testplan.en.md](docs/api-testplan.en.md), [docs/xtend-feature-matrix.md](docs/xtend-feature-matrix.md) / [docs/xtend-feature-matrix.en.md](docs/xtend-feature-matrix.en.md).
+Hintergründe und Entscheidungen (jeweils DE/EN): [Architektur](docs/architektur.md) / [Architecture](docs/architektur.en.md), [Machbarkeit](docs/machbarkeit.md) / [Feasibility](docs/machbarkeit.en.md), [API-Testplan](docs/api-testplan.md) / [API test plan](docs/api-testplan.en.md), [Xtend-Feature-Matrix](docs/xtend-feature-matrix.md) / [Xtend feature matrix](docs/xtend-feature-matrix.en.md).
+
+Bug-Reports und Feature-Wünsche bitte über [GitHub Issues](https://github.com/Ebenhoeh80/tuya_project_cloud/issues). In Logs und Screenshots bitte keine Zugangsdaten, Tokens, Stream-URLs oder Rohgeräte-IDs veröffentlichen. Änderungen an der Dokumentation erfolgen immer in Deutsch **und** Englisch.
+
+## Projektstatus und Aufnahme in den Katalog
+
+Die aktuelle Versionsübersicht steht im [CHANGELOG.md](CHANGELOG.md). Die technischen Voraussetzungen für die Aufnahme in den HACS-/Marketplace-Katalog sind erfüllt:
+
+- ein Repository, eine Integration unter `custom_components/tuya_project_cloud/`;
+- `hacs.json` und `manifest.json` mit `domain`, `name`, `version`, `documentation`, `issue_tracker`, `codeowners` und `categories`;
+- vollständige `translations/en.json` und `translations/de.json` sowie `icons.json`;
+- Brand-Assets unter `custom_components/tuya_project_cloud/brand/`, MIT-Lizenz, Repository-Beschreibung, Topics und aktivierte Issues;
+- GitHub Actions für **Hassfest** und **HACS Action** bei jedem Push und Pull Request;
+- vollständige GitHub-Releases mit ZIP-Asset (`tuya_project_cloud.zip`) und DE/EN-Release-Notes; Tag und Manifest-Version stimmen überein.
+
+Die Aufnahme selbst erfolgt über einen Pull Request in `hacs/default` (`integration` Liste, alphabetisch sortiert) durch den Repository-Inhaber, mit Links zu den grünen Validierungsläufen und zum neuesten Release. Bis zur Aufnahme kann die Integration als benutzerdefiniertes Repository installiert werden.
 
 ## Lizenz
 
-MIT
+MIT – siehe [LICENSE](LICENSE).
+
+[badge-hacs]: https://img.shields.io/badge/HACS-Custom-orange.svg
+[hacs-action]: https://hacs.xyz/docs/publish/integration/
+[badge-release]: https://img.shields.io/github/v/release/Ebenhoeh80/tuya_project_cloud
+[releases]: https://github.com/Ebenhoeh80/tuya_project_cloud/releases
+[badge-validate]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/validate.yml/badge.svg
+[workflow-validate]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/validate.yml
+[badge-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml/badge.svg
+[workflow-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml

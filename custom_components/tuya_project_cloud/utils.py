@@ -20,7 +20,14 @@ SENSITIVE_FRAGMENTS = (
     "localkey",
     "ownerid",
     "uid",
+    "latitude",
+    "longitude",
+    "location",
+    "gps",
 )
+# Location-like keys are matched exactly: a generic "address" fragment would
+# also redact unrelated fields such as ip_address.
+_SENSITIVE_EXACT_KEYS = frozenset({"address", "homeaddress", "postaladdress"})
 _URL_PATTERN = re.compile(r"https?://\S+", re.IGNORECASE)
 # Tuya device and product names may arrive as CJK text or contain full-width
 # punctuation. Neither is readable in a German or English Home Assistant UI, so
@@ -93,7 +100,9 @@ def redact_identifier(value: Any) -> str:
 def _is_sensitive_key(key: Any) -> bool:
     """Return True when a diagnostics key may carry a secret or a stream URL."""
     normalized = re.sub(r"[^a-z0-9]", "", str(key).lower())
-    return any(fragment in normalized for fragment in SENSITIVE_FRAGMENTS)
+    return normalized in _SENSITIVE_EXACT_KEYS or any(
+        fragment in normalized for fragment in SENSITIVE_FRAGMENTS
+    )
 
 
 def redact_value(value: Any) -> Any:

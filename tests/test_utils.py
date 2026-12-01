@@ -38,6 +38,26 @@ def test_redact_value_is_case_insensitive_and_handles_tuples() -> None:
     }
 
 
+def test_redact_value_removes_location_fields() -> None:
+    """Diagnostics and the status service never expose location data."""
+    result = redact_value(
+        {
+            "latitude": 51.0,
+            "longitude": 8.0,
+            "HomeAddress": "hidden",
+            "GPS": {"lat": 51.0},
+            "ip_address": "192.0.2.1",
+            "temperature": 20,
+        }
+    )
+    assert result["latitude"] == "**REDACTED**"
+    assert result["longitude"] == "**REDACTED**"
+    assert result["HomeAddress"] == "**REDACTED**"
+    assert result["GPS"] == "**REDACTED**"
+    assert result["ip_address"] == "192.0.2.1"
+    assert result["temperature"] == 20
+
+
 def test_coerce_helpers_tolerate_unexpected_dps_values() -> None:
     """Malformed Tuya payloads return None instead of raising."""
     assert coerce_float("12.5") == 12.5

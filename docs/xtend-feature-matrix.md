@@ -1,6 +1,6 @@
 # Xtend-Tuya-Feature-Abbildung
 
-Stand: 30.11.2026. Diese Tabelle bildet alle relevanten Fähigkeiten von Xtend Tuya auf unsere Integration ab. „Umgesetzt“ bedeutet funktional vorhanden, „teilweise“ bedeutet bewusst eingeschränkt oder nur für verifizierte Fälle, „zurückgestellt“ bedeutet dokumentierte Entscheidung gegen eine Übernahme. Es werden keine Geheimnisse, Stream-URLs oder Rohgeräte-IDs aufgeführt.
+Stand: 01.12.2026. Diese Tabelle bildet alle relevanten Fähigkeiten von Xtend Tuya auf unsere Integration ab. „Umgesetzt“ bedeutet funktional vorhanden, „teilweise“ bedeutet bewusst eingeschränkt oder nur für verifizierte Fälle, „zurückgestellt“ bedeutet dokumentierte Entscheidung gegen eine Übernahme. Es werden keine Geheimnisse, Stream-URLs oder Rohgeräte-IDs aufgeführt.
 
 | Nr. | Xtend-Tuya-Funktion | Status bei uns | Umsetzung / Entscheidung |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Stand: 30.11.2026. Diese Tabelle bildet alle relevanten Fähigkeiten von Xtend T
 | 18 | Generische DPs / „alle DPCodes“ | teilweise | Bekannte Codes und Hints sind umgesetzt. Ein `enable_all_dpcodes`-Schalter mit deaktivierten Zusatzentitäten ist möglich, aber nicht Teil dieses Stabilitätsreleases. |
 | 19 | Typgerechte DPS-Auslegung | umgesetzt | `interpret.py` für die vier live verifizierten Codes; weitere Codes nur mit geprüfter Spec. |
 | 20 | Energie-Verlaufsimport in den Recorder | zurückgestellt | Wäre ein eigener Service mit zusätzlichem Endpoint; kein Gewinn für das Livebild. |
-| 21 | IoT-Core-Shadow (EV Charger) | umgesetzt/besser | `shadow.py`, `entity.py::TuyaShadowEntity`; Verfügbarkeit folgt echten Shadow-Daten. Seit 30.11. zusätzliche präsenzgesteuerte Sensoren für Phasenleistung, Temperatur, laufende Ladedauer, Steuerpilot-Spannung, letzte Ladung und Lademodus mit DE/EN-Zuständen; Wallbox bleibt read-only. |
+| 21 | IoT-Core-Shadow (EV Charger) | umgesetzt/besser | `shadow.py`, `entity.py::TuyaShadowEntity`; Verfügbarkeit folgt echten Shadow-Daten. Seit 30.11. zusätzliche präsenzgesteuerte Sensoren für Phasenleistung, Temperatur, laufende Ladedauer, Steuerpilot-Spannung, letzte Ladung und Lademodus mit DE/EN-Zuständen; Wallbox schreibgeschützt; seit 0.4.31 nur der Ladestrom-Sollwert `x_charge_current` mit Readback. |
 | 22 | Spezialparser (Bewässerung, Inkbird) | zurückgestellt | Nur bei konkretem Gerät sinnvoll; nicht in bestehende Entitäten mischen. |
 | 23 | Weitere Plattformen (lock, fan, vacuum, …) | zurückgestellt | Additiv machbar, aber groß; bestehende Entity-IDs bleiben unangetastet. |
 | 24 | IR-Fernbedienung | zurückgestellt | Eigene Plattform mit Lern-/Sende-Stream nötig; hohes Risiko. |
@@ -34,6 +34,8 @@ Stand: 30.11.2026. Diese Tabelle bildet alle relevanten Fähigkeiten von Xtend T
 | 28 | Übersetzungen DE/EN | umgesetzt | Vollständiges Paar in `translations/de.json` und `translations/en.json`, synchron mit `strings.json`. |
 | 29 | Diagnostics und Redaction | umgesetzt/besser | Unsere Diagnostics pseudonymisieren IDs und entfernen Tokens, `local_key`, UID, Standortdaten und Stream-URLs; seit 30.11. mit `entity_summary` und den neuen Options-Flags. XTs Rohausgabe wird nicht kopiert. |
 | 30 | Repairs | umgesetzt | `repairs.py` mit vier lokalisierten Issues; optionales WebRTC-Issue bleibt wegen Opt-in unnötig. |
+| 31 | Feinziel für Ladestrom | umgesetzt | Seit 0.4.34: Number „Ladestrom-Ziel“ in 0,1-A-Schritten bis zum Installationsmaximum; geschrieben wird weiterhin nur eine erlaubte Stufe über `x_charge_current`. |
+| 32 | Gemittelte Ladestrom-Regelung | teilweise | Seit 0.4.34: Fehlerdiffusion zwischen Nachbarstufen, standardmäßig aus, mit Mindestverweildauer, Totband und Fail-safe. Wirkung bei echter Ladung nicht verifiziert; keine PV-Überschusssteuerung. |
 
 ## Konkrete Ergänzung in 0.4.26
 
@@ -41,15 +43,15 @@ Die Kameraerkennung folgt jetzt Xtend Tuya: Neben `sp` werden `sp_wnq`, `jtmspro
 
 ## Nachbesserung in 0.4.27
 
-Der von Xtend sichtbare kontinuierliche PAN-Stream nutzt nativen HA-WebRTC mit einem benutzergebundenen Token und zugehöriger `uid` im IPC-MQTT-Hub; der HLS-Proxy ist bei Xtend nur Fallback. Eine direkte Übernahme würde einen Wechsel zu User-Passwort-, QR- oder Code-Anmeldung bedeuten und ist mit unserer festen Anmeldung über `accessid`/`secret` unvereinbar. `rc=0` beim MQTT-Publish bestätigt nur die lokale paho-Übergabe, nicht die Zustellung ans Gerät; der Auth-/Hub-Kontext ist die wahrscheinlichste, aber nicht bewiesene Ursache für die ausbleibende Antwort. Deshalb bleibt WebRTC experimentell und standardmäßig aus; der HLS-Proxy ist der Hauptpfad. Übernommen wurden nur die zwei risikoarmen Quickwins aus Tabelle Zeile 1 und 2. Beim dé EV Charger fehlt für `x_charge_current` ein Bestätigungs-DPS: Ein Cloud-Erfolg beweist keine geänderte Stromstärke am Gerät, weshalb der Schreibpfad gesperrt bleibt (siehe `docs/machbarkeit.md`).
+Der von Xtend sichtbare kontinuierliche PAN-Stream nutzt nativen HA-WebRTC mit einem benutzergebundenen Token und zugehöriger `uid` im IPC-MQTT-Hub; der HLS-Proxy ist bei Xtend nur Fallback. Eine direkte Übernahme würde einen Wechsel zu User-Passwort-, QR- oder Code-Anmeldung bedeuten und ist mit unserer festen Anmeldung über `accessid`/`secret` unvereinbar. `rc=0` beim MQTT-Publish bestätigt nur die lokale paho-Übergabe, nicht die Zustellung ans Gerät; der Auth-/Hub-Kontext ist die wahrscheinlichste, aber nicht bewiesene Ursache für die ausbleibende Antwort. Deshalb bleibt WebRTC experimentell und standardmäßig aus; der HLS-Proxy ist der Hauptpfad. Übernommen wurden nur die zwei risikoarmen Quickwins aus Tabelle Zeile 1 und 2. Beim dé EV Charger fehlte für `x_charge_current` zunächst ein Bestätigungs-DPS: Ein Cloud-Erfolg beweist keine geänderte Stromstärke. Der Schreibpfad blieb damals gesperrt; seit 0.4.31 ist ausschließlich `x_charge_current` mit Shadow-Readback erlaubt (siehe `docs/machbarkeit.md`).
 
 ## Aufbereitung am 30.11.2026 (0.4.29)
 
 - **Ursache:** Xtend Tuya liefert strukturierte Charger-Shadow-Felder und DE/EN-Zustandstexte, die wir bisher nicht nutzten; gleichzeitig waren unsere Gerätenamen bei CJK-Eingaben unleserlich, Zusatz-Countdowns nur Rohcodes, neue Übersetzungskeys ohne Icons und die Plattformerfassung auf den Setup-Zeitpunkt beschränkt.
 - **Lösung:** Übernommen wurden ausschließlich die schreibgeschützten Shadow-Pfade und Zustandstexte (`x_metrics.L1/2/3`, `x_metrics.t/d`, `x_charger_info.cp`, `x_charge_history.t/d/c`, `x_charge_mode.m`, `x_work_state`, `x_alarm.v`), präsenzgesteuert und mit neuen Unique-IDs. Dazu kamen CJK-freie Labels, indizierte Countdown-Namen, `icons.json`, getrennte Fehlertexte, `entity_summary` in Diagnostics, der lesende Service `get_device_status` und `DynamicEntityAdder` nun auch für Kameras. Auth, `uid`, `local_key`, LAN-Merging, `call_api` und der HTTP-Debug-View bleiben ausgeschlossen.
-- **Risiko:** Die `x_*`-Skalierung ist nicht herstellerseitig bestätigt `(unbelegt)`; falsche Einheiten würden Historie und Assist-Auswertung verfälschen. Deshalb nur präsenzgesteuerte Sensoren, Unit-Gegencheck, UTC-Interpretation naiver Zeitstempel und Opt-in-Defaults für Kategorien/Normalisierung. Die Wallbox bleibt read-only; `x_charge_current`, `x_max_current_cfg` und `x_do_charge` werden nicht als Steuerungen ergänzt.
+- **Risiko:** Die `x_*`-Skalierung ist nicht herstellerseitig bestätigt `(unbelegt)`; falsche Einheiten würden Historie und Assist-Auswertung verfälschen. Deshalb nur präsenzgesteuerte Sensoren, Unit-Gegencheck, UTC-Interpretation naiver Zeitstempel und Opt-in-Defaults für Kategorien/Normalisierung. Die Wallbox bleibt bis auf den später (0.4.31) ergänzten Ladestrom-Sollwert read-only; `x_max_current_cfg` und `x_do_charge` werden nicht als Steuerungen ergänzt.
 - **Ergebnis:** 308 Tests grün, Ruff und Format sauber. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen sind unverändert. Veröffentlichung als `v0.4.29` erst nach bestandenem Final Gate; kein Force-Push, kein Tag-Verschieben.
 
 ## Ergebnis
 
-Alle relevanten Xtend-Fähigkeiten sind abgebildet und priorisiert. Der sichere, video- und darstellungsrelevante Teil ist umgesetzt; riskante Features (Auth-deaktivierende Debug-Views, Rohdiagnostik, Multi-Account, Cloud-DP-Mutation, benutzergebundene WebRTC-Hooks) sind bewusst ausgeschlossen. Der HLS-Proxy bleibt der wirksame Hauptpfad für ein stabiles Livebild.
+Alle relevanten Xtend-Fähigkeiten sind abgebildet und priorisiert. Der sichere, video-, darstellungs- und ladestromrelevante Teil ist umgesetzt; riskante Features (Auth-deaktivierende Debug-Views, Rohdiagnostik, Multi-Account, Cloud-DP-Mutation, benutzergebundene WebRTC-Hooks) sind bewusst ausgeschlossen. Der HLS-Proxy bleibt der wirksame Hauptpfad für ein stabiles Livebild.

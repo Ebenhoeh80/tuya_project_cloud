@@ -2,6 +2,24 @@
 
 > Nachträgliche Einordnung (29.11.2026): Die Einträge 0.4.8 bis 0.4.21 beschreiben die jeweils damals erreichte Erkenntnis; die live gemessenen Ergebnisse einschließlich der widerlegten Hypothesen stehen in den zugehörigen GitHub-Release-Notes und im Architektur-Log. 0.4.22 schließt die Kette mit dem nachgewiesenen Streamwechsel ab; 0.4.23 härtet die Filterung gegen ein einzelnes Mainstream-Fragment im ersten Fenster ab; 0.4.24 korrigiert eine zu früh akzeptierte 2:1-Mehrheit und den wirkungslosen Zeitfallback; 0.4.25 entfernt zwei ungenutzte Logger und dokumentiert den dritten CodeQL-Befund als False Positive.
 
+## [0.4.36] - 2026-12-01
+
+### Deutsch
+
+- **Ursache:** Die Nutzerdokumentation war historisch gewachsen und für neue Nutzer schwer einzuordnen: Die Entscheidungshilfe gegenüber der offiziellen Tuya-Integration und Xtend Tuya fehlte, die Schritte in der Tuya Developer Platform waren nicht durchgängig beschrieben, und der HACS-/Marketplace-Auftritt hatte mehrere Konformitätslücken (fehlende Manifest-Kategorien, uneindeutige Mindestversion, nicht genutztes Release-ZIP, unexaktes `paho-mqtt`-Requirement).
+- **Lösung:** `README.md` und `README.en.md` sind neu aufgebaut: Zweck, Entscheidungshilfe, sachlicher Vergleich, DE/EN-Einrichtung inklusive Cloud-Projekt, App-Konto-Verknüpfung und API-Freischaltungen, Optionen, Entitäten, Sicherheit, Fehlersuche und Grenzen. `manifest.json` erhält die drei gültigen Kategorien `hubs_protocols.smart_home_hubs`, `security_safety.cameras` und `energy.ev_charging`; das `paho-mqtt`-Requirement wird auf die exakte, von Home Assistant verwendete Version 2.1.0 gepinnt. `hacs.json` setzt die Mindestversion auf 2026.8.0 und aktiviert `zip_release` mit dem geprüften Asset `tuya_project_cloud.zip`. Die historischen Dokumente sind als solche gekennzeichnet, private Pfade sind generisch formuliert, und die Xtend-Matrix enthält jetzt Ladestrom-Ziel und gemittelte Regelung.
+- **Risiko:** Die höhere Mindestversion verhindert ein Upgrade auf Installationen älter als 2026.8; dort bleibt 0.4.35 nutzbar. `zip_release` ändert die Installationsquelle vom Tag-Tarball auf das bereits geprüfte Release-ZIP. Neben Dokumentation und Metadata erweitert `utils.py` die Redaktion um Standortfelder (Breite, Länge, `location`, `gps`, Adressen als exakte Keys) und erhält einen Regressionstest; `ip_address` bleibt bewusst sichtbar. Es gibt keine neuen oder entfernten Entitäten, keine geänderten Entity-IDs, Unique-IDs, Device-Identifiers und keine Änderung an Schreibpfaden oder Automatisierungen.
+- **Ergebnis:** 413 Tests grün, `ruff check`, `ruff format --check`, `git diff --check` und Geheimnis-Scan sauber. Final Gate und anschließende Veröffentlichung erfolgen in der üblichen Kette; danach HACS-Upgrade und Katalog-PR.
+
+### English
+
+- **Cause:** The user documentation had grown historically and was hard to navigate for new users: there was no clear decision aid comparing this integration with the official Tuya integration and Xtend Tuya, the Tuya Developer Platform steps were not described end to end, and the HACS/Marketplace presentation had several compliance gaps (missing manifest categories, ambiguous minimum version, unused release ZIP, inexact `paho-mqtt` requirement).
+- **Fix:** `README.md` and `README.en.md` are restructured: purpose, decision aid, factual comparison, DE/EN setup including cloud project, app-account linking and API authorisation, options, entities, security, troubleshooting and limits. `manifest.json` gets the three valid categories `hubs_protocols.smart_home_hubs`, `security_safety.cameras` and `energy.ev_charging`; the `paho-mqtt` requirement is pinned to the exact version 2.1.0 used by Home Assistant. `hacs.json` raises the minimum version to 2026.8.0 and enables `zip_release` with the verified asset `tuya_project_cloud.zip`. Historical documents are labelled as such, private paths are worded generically, and the Xtend matrix now covers the charge-current target and averaged controller.
+- **Risk:** The higher minimum version prevents an upgrade on installations older than 2026.8; 0.4.35 remains usable there. `zip_release` changes the install source from the tag tarball to the already verified release ZIP. Besides documentation and metadata, `utils.py` extends redaction to location fields (latitude, longitude, `location`, `gps`, exact address keys) and gains a regression test; `ip_address` intentionally stays visible. No entities are added or removed, no changes to entity IDs, unique IDs, device identifiers, write paths or automations.
+- **Result:** 413 tests passing, `ruff check`, `ruff format --check`, `git diff --check` and the secret scan clean. Final gate and publication follow the usual chain, then the HACS upgrade and catalog pull request.
+
+---
+
 ## [0.4.35] - 2026-12-01
 
 ### Deutsch
@@ -157,22 +175,6 @@
 
 ---
 
-## [0.4.25] - 2026-11-29
-
-### Deutsch
-
-- Wartungsrelease ohne Änderung an Entitäten, Streampfad, Verschlüsselung oder Automatisierungen: Die ungenutzten `_LOGGER`-Definitionen in `api.py` und `config_flow.py` wurden samt der dann überflüssigen `import logging`-Zeilen entfernt. Damit sind zwei CodeQL-`note`-Alerts behoben.
-- Der dritte Alert (`coordinator.py`: `DataUpdateCoordinator` angeblich ungenutzt) ist ein False Positive: Das Symbol ist die generische Basisklasse der Klasse in derselben Datei. Er ist mit einem Kurzkommentar dokumentiert; das Symbol bleibt unverändert.
-- Qualität: `ruff check`, `ruff format --check` und `git diff --check` sauber, 248 Tests grün. Kein Laufzeitverhalten geändert, kein Live-/Hardwarezugriff in diesem Release.
-
-### English
-
-- Maintenance release with no change to entities, stream path, encryption or automations: the unused `_LOGGER` definitions in `api.py` and `config_flow.py` were removed together with the now redundant `import logging` lines. This resolves two CodeQL `note` alerts.
-- The third alert (`coordinator.py`: `DataUpdateCoordinator` allegedly unused) is a false positive: the symbol is the generic base class of the class in the same file. It is documented with a short comment; the symbol remains unchanged.
-- Quality: `ruff check`, `ruff format --check` and `git diff --check` clean, 248 tests passing. No runtime behaviour changed, no live/hardware access in this release.
-
----
-
 ## [0.4.26] - 2026-11-29
 
 ### Deutsch
@@ -198,6 +200,22 @@
 - Risk: the WebRTC path has no effect while Tuya does not answer; go2rtc can still show a 500 preload for cameras without an active WebRTC path. A 10.5-minute soak with a CDP tab left in the background, initially read as a stream regression, lost the player from about 111 s onward and then returned 404 for the masked HA HLS playlist. That was a measurement artifact rather than a proxy fault; the corrected foreground soak passed (see the separate "Continuous operation" item). Continuous PAN approval remains tied to the final gate. The device model depends on whether the project supplies `product_name`; otherwise `product_id` is the fallback. The wallbox stays read-only; no write commands are sent.
 - Continuous operation (0.4.26, diagnosis without code change): the earlier dropouts were caused by a CDP harness without `Page.bringToFront`: the tab stayed in the background, the browser throttled playback, and HA's `OUTPUT_IDLE_TIMEOUT = 30` stopped the stream worker after inactivity; the subsequent 404 came from the expired playlist. Fix: the probe now brings the tab to the front, sets focus and visibility, and plays actively; the HA log levels (`tuya_project_cloud`, `stream`) were reset to `DEFAULT` after the probe. Risk: a background or unfocused browser remains a real use case that HA regulates via its idle timeout; the integration cannot force it. Result: a 10.5-minute soak with 125 ticks, continuously `visibilityState="visible"` and `focus=true`, `withVideo=125`, `playingTicks=125`, `timeResets=0`, `maxTime=151.81 s`, no 404 and no console errors. A five-minute playlist probe with a manually kept-alive `fetch(inst.url)` additionally confirmed 57/57 ticks with HTTP 200, `seq` 6→39, `dseq=0` and `discontinuities=0`. `stream_proxy.py` is unchanged against `origin/main`; the local WebRTC/device-type changes do not affect the HLS main path.
 - Quality: 286 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. New tests cover device description, Xtend camera detection, API, WebRTC signalling, the opt-in default, the HLS fallback capability, delegation to HA's provider and SDP helpers. The `claude-sonnet-5-5` final gate rejected a stable release with WebRTC enabled by default; the blocking points (opt-in, candidate buffer, timeout error, background setup, version range for `paho-mqtt`, capability flag) are now addressed. An old MQTT client is also stopped before a rebuild, and a late disconnect callback from an old client is ignored. Masked live diagnostics contain no tokens, `local_key`, UID, stream URLs or raw device IDs in logs/docs.
+
+---
+
+## [0.4.25] - 2026-11-29
+
+### Deutsch
+
+- Wartungsrelease ohne Änderung an Entitäten, Streampfad, Verschlüsselung oder Automatisierungen: Die ungenutzten `_LOGGER`-Definitionen in `api.py` und `config_flow.py` wurden samt der dann überflüssigen `import logging`-Zeilen entfernt. Damit sind zwei CodeQL-`note`-Alerts behoben.
+- Der dritte Alert (`coordinator.py`: `DataUpdateCoordinator` angeblich ungenutzt) ist ein False Positive: Das Symbol ist die generische Basisklasse der Klasse in derselben Datei. Er ist mit einem Kurzkommentar dokumentiert; das Symbol bleibt unverändert.
+- Qualität: `ruff check`, `ruff format --check` und `git diff --check` sauber, 248 Tests grün. Kein Laufzeitverhalten geändert, kein Live-/Hardwarezugriff in diesem Release.
+
+### English
+
+- Maintenance release with no change to entities, stream path, encryption or automations: the unused `_LOGGER` definitions in `api.py` and `config_flow.py` were removed together with the now redundant `import logging` lines. This resolves two CodeQL `note` alerts.
+- The third alert (`coordinator.py`: `DataUpdateCoordinator` allegedly unused) is a false positive: the symbol is the generic base class of the class in the same file. It is documented with a short comment; the symbol remains unchanged.
+- Quality: `ruff check`, `ruff format --check` and `git diff --check` clean, 248 tests passing. No runtime behaviour changed, no live/hardware access in this release.
 
 ---
 

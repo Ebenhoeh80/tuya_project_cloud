@@ -2,6 +2,8 @@
 
 [English](api-testplan.en.md)
 
+> Nur historische Machbarkeitsprüfung. Für die Installation werden ausschließlich Access ID, Access Secret und Region benötigt; ein App-Passwort oder Benutzer-Token wird nicht verwendet.
+
 Zweck: Beweis, ob die Tuya OpenAPI ohne Smart-Life-Benutzerkonzept Geräte listen, lesen und steuern kann. **Keine Secrets oder Tokens in dieses Repository oder in den Chat kopieren.** Antworten vor dem Teilen maskieren.
 
 Stand: 2026-11-27. Alle Pfade mit Platzhaltern.
