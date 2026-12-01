@@ -75,10 +75,41 @@ def _region_title(language: str, region: str) -> str:
     return f"Tuya Cloud – {labels.get(region, region)}"
 
 
+# The secret is masked in the form and never auto-completed by the browser.
+ACCESS_ID_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT, autocomplete="off")
+)
+ACCESS_SECRET_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(
+        type=selector.TextSelectorType.PASSWORD, autocomplete="off"
+    )
+)
+
+
+def normalize_credentials(
+    user_input: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Trim pasted credentials and reject empty or whitespace-containing ones.
+
+    Copying from the Tuya console often adds spaces or a line break, which
+    would otherwise surface as a confusing signature error.
+    """
+    cleaned = {
+        **user_input,
+        CONF_ACCESS_ID: str(user_input.get(CONF_ACCESS_ID, "")).strip(),
+        CONF_ACCESS_SECRET: str(user_input.get(CONF_ACCESS_SECRET, "")).strip(),
+    }
+    for key in (CONF_ACCESS_ID, CONF_ACCESS_SECRET):
+        value = cleaned[key]
+        if not value or any(char.isspace() for char in value):
+            return cleaned, {"base": "credentials_format"}
+    return cleaned, {}
+
+
 STEP_USER_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_ACCESS_ID): str,
-        vol.Required(CONF_ACCESS_SECRET): str,
+        vol.Required(CONF_ACCESS_ID): ACCESS_ID_SELECTOR,
+        vol.Required(CONF_ACCESS_SECRET): ACCESS_SECRET_SELECTOR,
         vol.Required(CONF_REGION, default="eu"): REGION_SELECTOR,
     }
 )
@@ -95,6 +126,8 @@ class TuyaProjectCloudConfigFlow(ConfigFlow, domain=DOMAIN):
         """Handle the initial step: project credentials only."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input, errors = normalize_credentials(user_input)
+        if user_input is not None and not errors:
             client = TuyaOpenApi(
                 async_get_clientsession(self.hass),
                 user_input[CONF_ACCESS_ID],
@@ -140,6 +173,8 @@ class TuyaProjectCloudConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         entry = self._get_reauth_entry()
         if user_input is not None:
+            user_input, errors = normalize_credentials(user_input)
+        if user_input is not None and not errors:
             client = TuyaOpenApi(
                 async_get_clientsession(self.hass),
                 user_input[CONF_ACCESS_ID],
@@ -176,8 +211,10 @@ class TuyaProjectCloudConfigFlow(ConfigFlow, domain=DOMAIN):
         }
         schema = vol.Schema(
             {
-                vol.Required(CONF_ACCESS_ID, default=defaults[CONF_ACCESS_ID]): str,
-                vol.Required(CONF_ACCESS_SECRET): str,
+                vol.Required(
+                    CONF_ACCESS_ID, default=defaults[CONF_ACCESS_ID]
+                ): ACCESS_ID_SELECTOR,
+                vol.Required(CONF_ACCESS_SECRET): ACCESS_SECRET_SELECTOR,
                 vol.Required(
                     CONF_REGION, default=defaults[CONF_REGION]
                 ): REGION_SELECTOR,

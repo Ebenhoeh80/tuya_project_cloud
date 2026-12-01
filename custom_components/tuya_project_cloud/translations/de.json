@@ -3,27 +3,38 @@
     "step": {
       "user": {
         "title": "Tuya Cloud-Projekt verbinden",
-        "description": "Nur Access ID, Access Secret und Region eingeben. Für den Betrieb ist keine Anmeldung in der Tuya-App erforderlich; das einmalige Verknüpfen des App-Kontos erfolgt in der Tuya-Konsole.",
+        "description": "Gib die Access ID und das Access Secret deines Tuya-Cloud-Projekts ein und wähle das Rechenzentrum. Für den Betrieb ist keine Anmeldung in der Tuya-App nötig; das Verknüpfen des App-Kontos ist ein einmaliger Schritt in der Tuya-Konsole.",
         "data": {
           "access_id": "Access ID (Client ID)",
           "access_secret": "Access Secret (Client Secret)",
           "region": "Region"
+        },
+        "data_description": {
+          "access_id": "Steht als „Access ID/Client ID“ in der Projektübersicht der Tuya-Konsole (platform.tuya.com, Cloud, Development).",
+          "access_secret": "Steht als „Access Secret/Client Secret“ neben der Access ID. Es wird in Home Assistant gespeichert und hier verdeckt angezeigt.",
+          "region": "Das Rechenzentrum deines Tuya-Projekts, nicht dein Land. Eine falsche Region endet mit „ungültig“ oder „keine Geräte“."
         }
       },
       "reauth_confirm": {
         "title": "Tuya-Zugang erneuern",
-        "description": "Die Anmeldung am Tuya-Projekt ist fehlgeschlagen. Bitte Access ID, Access Secret und Region erneut eingeben.",
+        "description": "Tuya hat die gespeicherte Access ID oder das Access Secret abgelehnt. Gib die aktuellen Werte aus der Tuya-Konsole ein. Geräte und Entitäten bleiben erhalten.",
         "data": {
           "access_id": "Access ID (Client ID)",
           "access_secret": "Access Secret (Client Secret)",
           "region": "Region"
+        },
+        "data_description": {
+          "access_id": "Steht als „Access ID/Client ID“ in der Projektübersicht der Tuya-Konsole (platform.tuya.com, Cloud, Development).",
+          "access_secret": "Steht als „Access Secret/Client Secret“ neben der Access ID. Es wird in Home Assistant gespeichert und hier verdeckt angezeigt.",
+          "region": "Das Rechenzentrum deines Tuya-Projekts, nicht dein Land. Eine falsche Region endet mit „ungültig“ oder „keine Geräte“."
         }
       }
     },
     "error": {
       "invalid_auth": "Access ID, Access Secret oder Signatur ungültig. Prüfe auch die Systemzeit des Rechners, auf dem Home Assistant läuft.",
       "cannot_connect": "Tuya Cloud nicht erreichbar. Prüfe Internetverbindung und ausgewählte Region.",
-      "unknown": "Unerwarteter Fehler beim Verbinden mit dem Tuya-Projekt."
+      "unknown": "Unerwarteter Fehler beim Verbinden mit dem Tuya-Projekt.",
+      "credentials_format": "Access ID und Access Secret dürfen nicht leer sein und keine Leerzeichen enthalten. Kopiere sie erneut aus der Tuya-Konsole."
     },
     "abort": {
       "already_configured": "Dieses Tuya-Projekt ist bereits eingerichtet.",
@@ -34,7 +45,7 @@
     "step": {
       "init": {
         "title": "Tuya Project Cloud-Optionen",
-        "description": "Nach dem Speichern wird die Integration neu geladen. Entitäten deaktivierter Plattformen erscheinen als nicht verfügbar; vorhandene Entitäts-IDs werden nicht gelöscht.",
+        "description": "Das Speichern lädt die Integration neu. Deaktivierte Plattformen machen ihre Entitäten nicht verfügbar; vorhandene Entity-IDs werden nicht gelöscht.",
         "data": {
           "scan_interval": "Abfrageintervall in Sekunden (10–900, Standard 30)",
           "enable_shadow": "IoT-Core-Geräteschatten lesen (Ladewerte, Aktualisierung jede Minute)",
@@ -43,6 +54,15 @@
           "enable_charge_control": "Einstellen des Ladestroms erlauben (schreibt nur den Ladestrom-Sollwert, per Readback bestätigt)",
           "use_entity_categories": "Konfigurations- und Diagnoseelemente in Home-Assistant-Kategorien einordnen (optional)",
           "normalize_units": "Bekannte Tuya-Einheiten und Geräteklassen normalisieren (optional)"
+        },
+        "data_description": {
+          "scan_interval": "Wie oft der Gerätestatus aus der Cloud gelesen wird. Kürzere Intervalle verbrauchen mehr vom Tuya-API-Kontingent.",
+          "enable_shadow": "Nötig für die Werte der Wallbox. Nur lesend; Aktualisierung etwa einmal pro Minute.",
+          "enable_camera": "Erzeugt Kamera-Entitäten für Livestreams. Schalte es aus, wenn du die Kameras nicht nutzt.",
+          "enable_webrtc": "Experimentell. Lass es aus, außer du testest; der HLS-Stream funktioniert in jedem Fall weiter.",
+          "enable_charge_control": "Erzeugt Ladestrom-Limit, -Ziel und gemittelte Regelung für die Wallbox. Geschrieben wird nur der Ladestrom-Sollwert, das Ergebnis wird per Readback bestätigt. Ausgeschaltet bleibt die Wallbox nur lesend.",
+          "use_entity_categories": "Verschiebt Konfigurations- und Diagnose-Bedienelemente in die passenden Bereiche von Home Assistant. Das ändert, wo Entitäten in Dashboards erscheinen.",
+          "normalize_units": "Wendet bekannte Einheiten und Geräteklassen auf mehr Sensoren an. Das ändert angezeigte Werte bestehender Sensoren."
         }
       }
     }
@@ -78,7 +98,7 @@
         }
       },
       "work_state_debug": {
-        "name": "Arbeitszustand (Rohwert)",
+        "name": "Arbeitszustand (Klartext des Geräts)",
         "state": {
           "sleep": "Bereitschaft",
           "working": "Arbeitet",

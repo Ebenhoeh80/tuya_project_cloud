@@ -9,16 +9,17 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import logging
 import re
 import secrets
 import time
 from collections import Counter
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 from urllib.parse import urljoin, urlsplit
 
-from aiohttp import ClientError, ClientTimeout, web
+from aiohttp import ClientError, ClientTimeout, StreamReader, web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -77,6 +78,66 @@ RESOURCE_TTL = 600.0
 BODY_TTL = 60.0
 ALLOCATION_FAILURE_COOLDOWN = 10.0
 FETCH_TIMEOUT = ClientTimeout(total=15)
+
+# Upstream hardening: the signed URLs come from Tuya, but a playlist is remote
+# input. Never let it steer this server at internal addresses, never follow an
+# unchecked redirect and never buffer an unbounded response.
+MAX_REDIRECTS = 3
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+MAX_PLAYLIST_BYTES = 2 * 1024 * 1024
+MAX_KEY_BYTES = 4096
+MAX_SEGMENT_BYTES = 32 * 1024 * 1024
+_NUMERIC_HOST = re.compile(r"(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+))*", re.IGNORECASE)
+_BLOCKED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa")
+
+
+def is_allowed_upstream(url: str) -> bool:
+    """Return whether a URL may be fetched on behalf of a playlist.
+
+    Only http(s) URLs to public hosts are allowed. Host names that are clearly
+    local and IP literals in private, loopback, link-local or reserved ranges
+    are refused. Resolved DNS names are not re-checked.
+    """
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    if parts.scheme not in ("http", "https") or not host:
+        return False
+    if host == "localhost" or host.endswith(_BLOCKED_HOST_SUFFIXES):
+        return False
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        # Short, numeric or hex IPv4 forms such as 127.1, 2130706433 or 0x7f.1
+        # are resolved to real addresses by the system resolver. Refuse every
+        # host made only of such parts instead of trusting it as a name.
+        return _NUMERIC_HOST.fullmatch(host) is None
+    # An IPv4-mapped IPv6 literal must be judged by the IPv4 address inside it.
+    mapped = getattr(address, "ipv4_mapped", None)
+    if mapped is not None:
+        address = mapped
+    return address.is_global
+
+
+async def _read_limited(response: object, limit: int) -> bytes | None:
+    """Read a response body, returning None when it exceeds ``limit`` bytes."""
+    declared = getattr(response, "content_length", None)
+    if isinstance(declared, int) and declared > limit:
+        return None
+    content = getattr(response, "content", None)
+    if isinstance(content, StreamReader):
+        body = bytearray()
+        async for chunk in content.iter_chunked(65536):
+            body.extend(chunk)
+            if len(body) > limit:
+                return None
+        return bytes(body)
+    data = await response.read()  # type: ignore[attr-defined]
+    return data if len(data) <= limit else None
+
+
 FALLBACK_BASE_URL = "http://localhost:8123"
 # Tuya's playlist keeps every segment while its MEDIA-SEQUENCE stays at 0.
 # FFmpeg treats the repeated segments as new on each reload, which produces
@@ -392,18 +453,41 @@ class TuyaStreamProxy:
             self._failures.pop(token, None)
             return allocation
 
-    async def _fetch(self, url: str) -> tuple[bytes, dict[str, str]] | None:
-        """Fetch an upstream resource without ever logging its URL."""
+    async def _fetch(
+        self, url: str, *, limit: int = MAX_SEGMENT_BYTES
+    ) -> tuple[bytes, dict[str, str]] | None:
+        """Fetch an upstream resource without ever logging its URL.
+
+        Every hop is checked with :func:`is_allowed_upstream`, redirects are
+        followed manually (at most ``MAX_REDIRECTS``) so a redirect can never
+        lead to an internal address, and the body is capped at ``limit`` bytes.
+        """
+        session = async_get_clientsession(self.hass)
         try:
-            async with async_get_clientsession(self.hass).get(
-                url, timeout=FETCH_TIMEOUT
-            ) as response:
-                if response.status != 200:
+            for _ in range(MAX_REDIRECTS + 1):
+                if not is_allowed_upstream(url):
+                    _LOGGER.debug("Refusing an upstream HLS resource outside Tuya")
                     return None
-                return await response.read(), dict(response.headers)
+                async with session.get(
+                    url, timeout=FETCH_TIMEOUT, allow_redirects=False
+                ) as response:
+                    status = response.status
+                    if status in REDIRECT_STATUSES:
+                        location = response.headers.get("Location")
+                        if not location:
+                            return None
+                        url = urljoin(url, location)
+                        continue
+                    if status != 200:
+                        return None
+                    body = await _read_limited(response, limit)
+                    if body is None:
+                        _LOGGER.debug("Upstream HLS resource exceeds %d bytes", limit)
+                        return None
+                    return body, dict(response.headers)
         except (ClientError, OSError, TimeoutError):
             _LOGGER.debug("Cannot fetch an upstream HLS resource")
-            return None
+        return None
 
     def _store(self, token: str, kind: str, url: str, salt: str = "") -> str:
         """Store a signed URL under a stable, opaque identifier."""
@@ -470,7 +554,7 @@ class TuyaStreamProxy:
         if _is_mpeg_ts(body):
             clear = body
         elif key_url and iv is not None:
-            key_resource = await self._fetch(key_url)
+            key_resource = await self._fetch(key_url, limit=MAX_KEY_BYTES)
             if key_resource is None:
                 return None
             decrypted = decrypt_segment(body, key_resource[0], iv)
@@ -502,7 +586,7 @@ class TuyaStreamProxy:
                 token in self._failures,
             )
             return None
-        fetched = await self._fetch(allocation.url)
+        fetched = await self._fetch(allocation.url, limit=MAX_PLAYLIST_BYTES)
         forced = False
         if fetched is None:
             _LOGGER.debug("HLS playlist upstream fetch failed for route %s", label)
@@ -513,7 +597,7 @@ class TuyaStreamProxy:
                     "HLS playlist forced allocation failed for route %s", label
                 )
                 return None
-            fetched = await self._fetch(allocation.url)
+            fetched = await self._fetch(allocation.url, limit=MAX_PLAYLIST_BYTES)
         if fetched is None:
             _LOGGER.debug("HLS playlist forced fetch failed for route %s", label)
             return None
@@ -529,7 +613,7 @@ class TuyaStreamProxy:
             allocation = await self._allocation(token, force=True)
             if allocation is None:
                 return None
-            refreshed = await self._fetch(allocation.url)
+            refreshed = await self._fetch(allocation.url, limit=MAX_PLAYLIST_BYTES)
             if refreshed is None:
                 return None
             fetched = refreshed
@@ -830,7 +914,7 @@ class TuyaStreamProxy:
             if meta is None:
                 _LOGGER.debug("HLS audio cleanup: no key for segment")
                 return encrypted
-            key_resource = await self._fetch(meta.key_url)
+            key_resource = await self._fetch(meta.key_url, limit=MAX_KEY_BYTES)
             if key_resource is None:
                 _LOGGER.debug("HLS audio cleanup: cannot fetch metadata key")
                 return encrypted
@@ -869,7 +953,7 @@ class TuyaStreamProxy:
         state = self._playlist_state.get(token)
         if state is None:
             return encrypted, False, True
-        key_resource = await self._fetch(meta.key_url)
+        key_resource = await self._fetch(meta.key_url, limit=MAX_KEY_BYTES)
         if key_resource is None:
             _LOGGER.debug("Cannot fetch HLS key for timestamp rebasing")
             return encrypted, False, True
@@ -984,7 +1068,8 @@ class TuyaStreamProxy:
             and now - resource.body_created < BODY_TTL
         ):
             return resource.body, {"Content-Type": resource.content_type}
-        fetched = await self._fetch(resource.url)
+        limit = MAX_KEY_BYTES if kind == "key" else MAX_SEGMENT_BYTES
+        fetched = await self._fetch(resource.url, limit=limit)
         if fetched is None:
             return None
         body, headers = fetched
@@ -1047,6 +1132,14 @@ class _BaseView(HomeAssistantView):
 
     requires_auth = False
 
+    # The tokenised URLs are bearer credentials: never cache them, never let a
+    # browser sniff the type and never leak the URL through a referrer.
+    SECURITY_HEADERS: ClassVar[dict[str, str]] = {
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+    }
+
     def __init__(self, proxy: TuyaStreamProxy) -> None:
         """Store the proxy instance."""
         self.proxy = proxy
@@ -1054,7 +1147,9 @@ class _BaseView(HomeAssistantView):
     @staticmethod
     def _missing() -> web.Response:
         """Return a response that reveals nothing about the upstream URL."""
-        return web.Response(status=404, text="not found")
+        return web.Response(
+            status=404, text="not found", headers=_BaseView.SECURITY_HEADERS
+        )
 
 
 class TuyaPlaylistView(_BaseView):
@@ -1071,7 +1166,7 @@ class TuyaPlaylistView(_BaseView):
         return web.Response(
             text=playlist,
             content_type="application/vnd.apple.mpegurl",
-            headers={"Cache-Control": "no-store"},
+            headers=self.SECURITY_HEADERS,
         )
 
 
@@ -1094,6 +1189,7 @@ class TuyaSegmentView(_BaseView):
         return web.Response(
             body=body,
             content_type=_media_type(headers.get("Content-Type"), "video/mp2t"),
+            headers=self.SECURITY_HEADERS,
         )
 
 
@@ -1118,6 +1214,7 @@ class TuyaKeyView(_BaseView):
             content_type=_media_type(
                 headers.get("Content-Type"), "application/octet-stream"
             ),
+            headers=self.SECURITY_HEADERS,
         )
 
 

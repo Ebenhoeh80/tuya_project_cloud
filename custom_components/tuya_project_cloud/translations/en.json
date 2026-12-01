@@ -3,27 +3,38 @@
     "step": {
       "user": {
         "title": "Connect Tuya Cloud project",
-        "description": "Only enter Access ID, Access Secret and region. No sign-in to the Tuya app is needed for operation; linking the app account is a one-time step in the Tuya console.",
+        "description": "Enter the Access ID and Access Secret of your Tuya cloud project and pick the data center. No sign-in to the Tuya app is needed for operation; linking the app account is a one-time step in the Tuya console.",
         "data": {
           "access_id": "Access ID (Client ID)",
           "access_secret": "Access Secret (Client Secret)",
           "region": "Region"
+        },
+        "data_description": {
+          "access_id": "Shown as 'Access ID/Client ID' on the project overview in the Tuya console (platform.tuya.com, Cloud, Development).",
+          "access_secret": "Shown as 'Access Secret/Client Secret' next to the Access ID. It is stored in Home Assistant and masked here.",
+          "region": "The data center of your Tuya project, not your country. A wrong region ends with 'invalid' or 'no devices'."
         }
       },
       "reauth_confirm": {
         "title": "Renew Tuya access",
-        "description": "Authentication with the Tuya project failed. Please re-enter the Access ID, Access Secret and region.",
+        "description": "Tuya rejected the saved Access ID or Access Secret. Enter the current values from the Tuya console. Your devices and entities are kept.",
         "data": {
           "access_id": "Access ID (Client ID)",
           "access_secret": "Access Secret (Client Secret)",
           "region": "Region"
+        },
+        "data_description": {
+          "access_id": "Shown as 'Access ID/Client ID' on the project overview in the Tuya console (platform.tuya.com, Cloud, Development).",
+          "access_secret": "Shown as 'Access Secret/Client Secret' next to the Access ID. It is stored in Home Assistant and masked here.",
+          "region": "The data center of your Tuya project, not your country. A wrong region ends with 'invalid' or 'no devices'."
         }
       }
     },
     "error": {
       "invalid_auth": "Access ID, Access Secret or signature is invalid. Also check the system time of the machine running Home Assistant.",
       "cannot_connect": "Cannot reach Tuya Cloud. Check the internet connection and the selected region.",
-      "unknown": "Unexpected error while connecting to the Tuya project."
+      "unknown": "Unexpected error while connecting to the Tuya project.",
+      "credentials_format": "Access ID and Access Secret must not be empty or contain spaces. Copy them again from the Tuya console."
     },
     "abort": {
       "already_configured": "This Tuya project is already configured.",
@@ -43,6 +54,15 @@
           "enable_charge_control": "Allow setting the charger current (writes only the charge-current setpoint, confirmed by readback)",
           "use_entity_categories": "Place configuration and diagnostic controls in Home Assistant categories (opt-in)",
           "normalize_units": "Normalize known Tuya units and device classes (opt-in)"
+        },
+        "data_description": {
+          "scan_interval": "How often device status is read from the cloud. Shorter intervals use more of the Tuya API quota.",
+          "enable_shadow": "Needed for the EV charger values. Read-only; refreshed about once a minute.",
+          "enable_camera": "Creates camera entities for live streams. Turn it off if you do not use the cameras.",
+          "enable_webrtc": "Experimental. Leave it off unless you are testing; the HLS stream keeps working either way.",
+          "enable_charge_control": "Creates the charge current limit, target and averaging controls for the EV charger. It writes only the charge-current setpoint and confirms the result by readback. Turn it off to make the charger read-only.",
+          "use_entity_categories": "Moves configuration and diagnostic controls into the matching Home Assistant sections. This changes where entities appear in dashboards.",
+          "normalize_units": "Applies known units and device classes to more sensors. This changes displayed values on existing sensors."
         }
       }
     }
@@ -78,7 +98,7 @@
         }
       },
       "work_state_debug": {
-        "name": "Work state (raw value)",
+        "name": "Work state (device text)",
         "state": {
           "sleep": "Standby",
           "working": "Working",

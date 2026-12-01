@@ -230,3 +230,70 @@ async def test_user_flow_title_uses_readable_region(hass) -> None:
             result["flow_id"], USER_INPUT
         )
     assert result2["title"] == "Tuya Cloud – Europa (Zentral)"
+
+
+@pytest.mark.asyncio
+async def test_pasted_credentials_are_trimmed_before_validation(hass) -> None:
+    """A copied space or line break must not cause a signature error."""
+    result = await hass.config_entries.flow.async_init(
+        "tuya_project_cloud", context={"source": "user"}
+    )
+    padded = {
+        CONF_ACCESS_ID: "  test_access_id\n",
+        CONF_ACCESS_SECRET: "\tsecret ",
+        CONF_REGION: "eu",
+    }
+    validate = AsyncMock()
+    with patch(
+        "custom_components.tuya_project_cloud.config_flow.TuyaOpenApi.async_validate",
+        validate,
+    ):
+        result2 = await hass.config_entries.flow.async_configure(
+            result["flow_id"], padded
+        )
+    assert result2["type"] is FlowResultType.CREATE_ENTRY
+    assert result2["data"] == USER_INPUT
+    validate.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("access_id", "secret"),
+    [
+        ("   ", "secret"),
+        ("test_access_id", ""),
+        ("test access", "secret"),
+        ("test_access_id", "se cret"),
+    ],
+)
+async def test_malformed_credentials_never_reach_the_cloud(
+    hass, access_id, secret
+) -> None:
+    """Empty or whitespace-containing credentials get a clear form error."""
+    result = await hass.config_entries.flow.async_init(
+        "tuya_project_cloud", context={"source": "user"}
+    )
+    validate = AsyncMock()
+    with patch(
+        "custom_components.tuya_project_cloud.config_flow.TuyaOpenApi.async_validate",
+        validate,
+    ):
+        result2 = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_ACCESS_ID: access_id, CONF_ACCESS_SECRET: secret, CONF_REGION: "eu"},
+        )
+    assert result2["type"] is FlowResultType.FORM
+    assert result2["errors"] == {"base": "credentials_format"}
+    validate.assert_not_awaited()
+
+
+def test_the_secret_field_is_masked() -> None:
+    """The Access Secret is a password field and is never auto-completed."""
+    from custom_components.tuya_project_cloud.config_flow import (
+        ACCESS_ID_SELECTOR,
+        ACCESS_SECRET_SELECTOR,
+    )
+
+    assert ACCESS_SECRET_SELECTOR.config["type"] == "password"
+    assert ACCESS_SECRET_SELECTOR.config["autocomplete"] == "off"
+    assert ACCESS_ID_SELECTOR.config["autocomplete"] == "off"

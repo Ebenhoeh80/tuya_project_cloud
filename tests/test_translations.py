@@ -10,6 +10,10 @@ from typing import Any
 from custom_components.tuya_project_cloud import diagnostics, dps
 from custom_components.tuya_project_cloud.interpret import INTERPRETATIONS
 from custom_components.tuya_project_cloud.select import SELECT_DESCRIPTIONS
+
+SELECT_DESCRIPTIONS_KEYS = tuple(
+    description.translation_key for description in SELECT_DESCRIPTIONS.values()
+)
 from custom_components.tuya_project_cloud.shadow import CHARGER_SHADOW_SENSORS
 
 COMPONENT = (
@@ -219,3 +223,44 @@ def test_diagnostics_redaction_label_is_plain_language() -> None:
     assert diagnostics._redact is not None
     assert "pseudonymized device ID" in source
     assert "sha256-prefix" not in source
+
+
+def test_every_form_field_explains_itself() -> None:
+    """Config, reauth and options fields have a help text in every language."""
+    for language in ("strings", "de", "en"):
+        data = _load(language)
+        for flow, step in (
+            (data["config"]["step"], "user"),
+            (data["config"]["step"], "reauth_confirm"),
+            (data["options"]["step"], "init"),
+        ):
+            entry = flow[step]
+            assert set(entry["data_description"]) == set(entry["data"]), (
+                language,
+                step,
+            )
+            assert all(text.strip() for text in entry["data_description"].values())
+
+
+def test_new_credential_error_is_translated() -> None:
+    for language in ("strings", "de", "en"):
+        assert _load(language)["config"]["error"]["credentials_format"].strip()
+
+
+def test_new_controls_have_icons() -> None:
+    """The newer entities get a meaningful icon instead of the default."""
+    icons = json.loads(
+        (
+            Path(__file__).resolve().parents[1]
+            / "custom_components"
+            / "tuya_project_cloud"
+            / "icons.json"
+        ).read_text(encoding="utf-8")
+    )["entity"]
+    for platform, keys in {
+        "select": SELECT_DESCRIPTIONS_KEYS,
+        "number": ("charge_current_control", "charge_current_target"),
+        "switch": ("charge_averaging",),
+    }.items():
+        for key in keys:
+            assert icons[platform][key]["default"].startswith("mdi:"), (platform, key)

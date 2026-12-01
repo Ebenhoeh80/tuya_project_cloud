@@ -207,6 +207,33 @@
       },
       "dps_signal_value": {
         "default": "mdi:wifi"
+      },
+      "plug_and_charge": {
+        "default": "mdi:ev-plug-type2"
+      },
+      "nfc_authorization": {
+        "default": "mdi:nfc"
+      },
+      "earth_free_option": {
+        "default": "mdi:ground"
+      },
+      "earthing_action": {
+        "default": "mdi:ground"
+      },
+      "product_variant": {
+        "default": "mdi:information-outline"
+      },
+      "dps_battery_level": {
+        "default": "mdi:battery"
+      },
+      "dps_fault": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "dps_temperature_unit": {
+        "default": "mdi:thermometer-lines"
+      },
+      "dps_sd_format_state": {
+        "default": "mdi:sd"
       }
     },
     "switch": {
@@ -284,6 +311,9 @@
       },
       "dps_unknown_switch": {
         "default": "mdi:toggle-switch"
+      },
+      "charge_averaging": {
+        "default": "mdi:chart-bell-curve-cumulative"
       }
     },
     "number": {
@@ -304,6 +334,12 @@
       },
       "dps_unknown_number": {
         "default": "mdi:numeric"
+      },
+      "charge_current_control": {
+        "default": "mdi:current-ac"
+      },
+      "charge_current_target": {
+        "default": "mdi:target"
       }
     },
     "select": {
@@ -312,6 +348,27 @@
       },
       "dps_unknown_select": {
         "default": "mdi:list-box-outline"
+      },
+      "power_on_behavior": {
+        "default": "mdi:power-settings"
+      },
+      "light_mode": {
+        "default": "mdi:led-on"
+      },
+      "record_mode": {
+        "default": "mdi:record-rec"
+      },
+      "motion_sensitivity": {
+        "default": "mdi:motion-sensor"
+      },
+      "night_vision": {
+        "default": "mdi:weather-night"
+      },
+      "cruise_mode": {
+        "default": "mdi:rotate-right"
+      },
+      "chime_tune": {
+        "default": "mdi:bell-ring"
       }
     },
     "binary_sensor": {

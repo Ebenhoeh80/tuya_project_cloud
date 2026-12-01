@@ -544,7 +544,9 @@ async def test_first_playlist_excludes_main_stream_before_worker_starts() -> Non
     main_stream = _segment_body(video_pid=0x0102)
     sub_stream = _segment_body()
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if ".m3u8" in url:
             return playlist.encode(), {}
         if "key.bin" in url:
@@ -610,7 +612,9 @@ async def test_two_main_stream_fragments_do_not_pin_video_format() -> None:
     main_stream = _segment_body(video_pid=0x0102)
     sub_stream = _segment_body()
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if ".m3u8" in url:
             return _growing_playlist(3).encode(), {}
         if "key.bin" in url:
@@ -633,7 +637,9 @@ async def test_two_main_stream_fragments_do_not_pin_video_format() -> None:
         assert _segment_paths(waiting) == []
         assert state.video_config is None
 
-        async def growing_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+        async def growing_fetch(
+            url: str, **_kwargs: object
+        ) -> tuple[bytes, dict[str, str]] | None:
             if ".m3u8" in url:
                 return _growing_playlist(6).encode(), {}
             return await fake_fetch(url)
@@ -655,7 +661,9 @@ async def test_format_timeout_resolves_to_latest_readable_segment() -> None:
     proxy, token, _ = _proxy()
     sub_stream = _segment_body()
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if ".m3u8" in url:
             return _growing_playlist(2).encode(), {}
         if "key.bin" in url:
@@ -1099,7 +1107,9 @@ async def test_encrypted_segments_get_continuous_timestamps_across_allocations()
     second_segment = _encrypted_segment(1.5)
     polls = 0
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         nonlocal polls
         if url == UPSTREAM:
             polls += 1
@@ -1160,7 +1170,9 @@ async def test_rebase_uses_visible_playlist_when_client_skips_segments() -> None
     second_segment = _encrypted_segment(1.5)
     polls = 0
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         nonlocal polls
         if url == UPSTREAM:
             polls += 1
@@ -1225,7 +1237,9 @@ async def test_rebase_never_drops_below_served_maximum() -> None:
     )
     polls = 0
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         nonlocal polls
         if url == UPSTREAM:
             polls += 1
@@ -1291,7 +1305,9 @@ async def test_rebase_uses_sibling_window_dts_not_only_counter() -> None:
     )
     polls = 0
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         nonlocal polls
         if url == UPSTREAM:
             polls += 1
@@ -1359,7 +1375,9 @@ async def test_rebase_retries_pcr_only_segment_before_setting_offset() -> None:
         assert result is not None
         return result
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         nonlocal polls, new_fetches
         if url == UPSTREAM:
             polls += 1
@@ -1437,7 +1455,9 @@ async def test_rebase_uses_per_segment_delta_for_mixed_raw_bases() -> None:
         assert result is not None
         return result
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if url == UPSTREAM:
             return rebase_playlist.encode(), {}
         if "key.bin" in url:
@@ -1495,7 +1515,9 @@ async def test_rebase_reference_advances_over_unfetched_segments() -> None:
     )
     polls = 0
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         nonlocal polls
         if url == UPSTREAM:
             polls += 1
@@ -1535,7 +1557,9 @@ async def test_next_dts_wraps_across_33_bits() -> None:
     segment = _encrypted_segment(((1 << 33) - 2000) / 90000)
     meta = _SegmentMeta(generation=1, key_url="key.bin", iv=bytes(range(16, 32)))
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if url == UPSTREAM:
             return PLAYLIST.encode(), {}
         return bytes(range(16)), {}
@@ -1562,7 +1586,9 @@ async def test_rebased_segment_bodies_are_bounded() -> None:
     segment = _encrypted_segment(31.5)
     fetches = 0
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         nonlocal fetches
         if url == UPSTREAM:
             return playlist.encode(), {}
@@ -1614,7 +1640,9 @@ async def test_failed_rebase_is_not_cached() -> None:
     proxy, token, _ = _proxy()
     segment = _encrypted_segment(1.5)
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if url == UPSTREAM:
             return PLAYLIST.encode(), {}
         if "segment1.ts" in url:
@@ -1643,7 +1671,9 @@ async def test_resource_is_not_stored_after_unload() -> None:
     """An in-flight rebase must not resurrect a forgotten token."""
     proxy, token, _ = _proxy()
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if url == UPSTREAM:
             return PLAYLIST.encode(), {}
         if "segment1.ts" in url:
@@ -1725,7 +1755,9 @@ async def _audio_free_resource(
     assert encrypted is not None
     playlist = PLAYLIST.replace("IV=0x1234", f"IV=0x{iv.hex()}")
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if url == UPSTREAM:
             return playlist.encode(), {}
         if "key.bin" in url:
@@ -1807,7 +1839,9 @@ async def test_playlist_without_explicit_iv_is_not_rebased() -> None:
     proxy, token, _ = _proxy()
     playlist = PLAYLIST.replace(",IV=0x1234", "")
 
-    async def fake_fetch(url: str) -> tuple[bytes, dict[str, str]] | None:
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
         if url == UPSTREAM:
             return playlist.encode(), {}
         return None
