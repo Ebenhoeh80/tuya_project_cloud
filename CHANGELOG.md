@@ -1,33 +1,60 @@
-# Changelog / Änderungen
+> Backfill note (29.11.2026): Entries 0.4.8 to 0.4.21 describe the insight reached at the time; the measured live results, including disproved hypotheses, are in the corresponding GitHub release notes and the architecture log. 0.4.22 closes the chain with the proven stream switch, 0.4.23 hardens filtering against a single main-stream fragment in the first window, 0.4.24 corrects a prematurely accepted 2:1 majority and the ineffective time fallback, and 0.4.25 removes two unused loggers and documents the third CodeQL finding as a false positive.
+
+<details>
+<summary>Deutsch</summary>
 
 > Nachträgliche Einordnung (29.11.2026): Die Einträge 0.4.8 bis 0.4.21 beschreiben die jeweils damals erreichte Erkenntnis; die live gemessenen Ergebnisse einschließlich der widerlegten Hypothesen stehen in den zugehörigen GitHub-Release-Notes und im Architektur-Log. 0.4.22 schließt die Kette mit dem nachgewiesenen Streamwechsel ab; 0.4.23 härtet die Filterung gegen ein einzelnes Mainstream-Fragment im ersten Fenster ab; 0.4.24 korrigiert eine zu früh akzeptierte 2:1-Mehrheit und den wirkungslosen Zeitfallback; 0.4.25 entfernt zwei ungenutzte Logger und dokumentiert den dritten CodeQL-Befund als False Positive.
 
-## [0.4.36] - 2026-12-01
+</details>
+
+
+## [0.4.37] - 2026-12-01
+
+### English
+
+- **Cause:** The public documentation policy changed: English is now the primary, directly visible language and German follows as a selectable `<details>` block. This repository still used a German `README.md` plus `README.en.md` and separate `*.en.md` document pairs, so new visitors saw German first and marketplace readers could not switch language inline.
+- **Fix:** `README.md` is now English with a collapsible German section, and `README.de.md` is the standalone German version. The four document pairs (`architektur`, `machbarkeit`, `api-testplan`, `xtend-feature-matrix`) follow the same pattern: `docs/<name>.md` is English and `docs/<name>.de.md` is German. `SECURITY.md` and every changelog entry were flipped to English-first with German details, and all internal links were updated. Historical release bodies are migrated in the same way without touching tags, commit history or release assets.
+- **Risk:** Old bookmarks to `README.en.md` or to the former German `docs/<name>.md` paths may need updating; GitHub usually redirects renamed files, but raw links do not follow. This is a documentation-only release: no entities, entity IDs, unique IDs, device identifiers, write paths or automations change.
+- **Result:** 413 tests passing, `ruff check`, `ruff format --check`, `git diff --check`, secret scan and local link/anchor check clean. Final gate approved. The release is followed by the HACS upgrade and the catalog pull request.
+
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **Ursache:** Die Nutzerdokumentation war historisch gewachsen und für neue Nutzer schwer einzuordnen: Die Entscheidungshilfe gegenüber der offiziellen Tuya-Integration und Xtend Tuya fehlte, die Schritte in der Tuya Developer Platform waren nicht durchgängig beschrieben, und der HACS-/Marketplace-Auftritt hatte mehrere Konformitätslücken (fehlende Manifest-Kategorien, uneindeutige Mindestversion und nicht genutztes Release-ZIP).
-- **Lösung:** `README.md` und `README.en.md` sind neu aufgebaut: Zweck, Entscheidungshilfe, sachlicher Vergleich, DE/EN-Einrichtung inklusive Cloud-Projekt, App-Konto-Verknüpfung und API-Freischaltungen, Optionen, Entitäten, Sicherheit, Fehlersuche und Grenzen. `manifest.json` erhält die drei gültigen Kategorien `hubs_protocols.smart_home_hubs`, `security_safety.cameras` und `energy.ev_charging`; das `paho-mqtt`-Requirement bleibt als von Hassfest geforderte Mindestversion `paho-mqtt>=2.1.0` erhalten. `hacs.json` setzt die Mindestversion auf 2026.8.0 und aktiviert `zip_release` mit dem geprüften Asset `tuya_project_cloud.zip`. Die historischen Dokumente sind als solche gekennzeichnet, private Pfade sind generisch formuliert, und die Xtend-Matrix enthält jetzt Ladestrom-Ziel und gemittelte Regelung.
-- **Risiko:** Die höhere Mindestversion verhindert ein Upgrade auf Installationen älter als 2026.8; dort bleibt 0.4.35 nutzbar. `zip_release` ändert die Installationsquelle vom Tag-Tarball auf das bereits geprüfte Release-ZIP. Neben Dokumentation und Metadata erweitert `utils.py` die Redaktion um Standortfelder (Breite, Länge, `location`, `gps`, Adressen als exakte Keys) und erhält einen Regressionstest; `ip_address` bleibt bewusst sichtbar. Es gibt keine neuen oder entfernten Entitäten, keine geänderten Entity-IDs, Unique-IDs, Device-Identifiers und keine Änderung an Schreibpfaden oder Automatisierungen.
-- **Ergebnis:** 413 Tests grün, `ruff check`, `ruff format --check`, `git diff --check` und Geheimnis-Scan sauber. Final Gate und anschließende Veröffentlichung erfolgen in der üblichen Kette; danach HACS-Upgrade und Katalog-PR.
+- **Ursache:** Die öffentliche Dokumentationsrichtlinie wurde geändert: Englisch ist nun die primäre, direkt sichtbare Sprache; Deutsch folgt als auswählbarer `<details>`-Block. Dieses Repository hatte weiterhin ein deutsches `README.md` plus `README.en.md` sowie getrennte `*.en.md`-Dokumentpaare, sodass neue Besucher Deutsch zuerst sahen und Marketplace-Lesende die Sprache nicht direkt umschalten konnten.
+- **Lösung:** `README.md` ist jetzt englisch mit einklappbarem deutschen Abschnitt, `README.de.md` ist die eigenständige deutsche Fassung. Die vier Dokumentpaare (`architektur`, `machbarkeit`, `api-testplan`, `xtend-feature-matrix`) folgen demselben Muster: `docs/<name>.md` ist englisch, `docs/<name>.de.md` deutsch. `SECURITY.md` und alle Changelog-Einträge wurden auf Englisch zuerst mit deutschen Details umgestellt, alle internen Links aktualisiert. Historische Release-Beschreibungen werden ebenso migriert, ohne Tags, Commit-Historie oder Release-Artefakte zu verändern.
+- **Risiko:** Alte Lesezeichen auf `README.en.md` oder die früheren deutschen Pfade `docs/<name>.md` müssen möglicherweise aktualisiert werden; GitHub leitet umbenannte Dateien meist weiter, Rohlinks folgen jedoch nicht. Dies ist ein reines Dokumentationsrelease: keine Entitäten, Entity-IDs, Unique-IDs, Device-Identifiers, Schreibpfade oder Automationen ändern sich.
+- **Ergebnis:** 413 Tests grün, `ruff check`, `ruff format --check`, `git diff --check`, Geheimnis-Scan und lokale Link-/Ankerprüfung sauber. Das Final Gate hat zugestimmt. Danach folgen HACS-Upgrade und Katalog-PR.
+
+</details>
+
+---
+
+## [0.4.36] - 2026-12-01
 
 ### English
 
 - **Cause:** The user documentation had grown historically and was hard to navigate for new users: there was no clear decision aid comparing this integration with the official Tuya integration and Xtend Tuya, the Tuya Developer Platform steps were not described end to end, and the HACS/Marketplace presentation had several compliance gaps (missing manifest categories, ambiguous minimum version and unused release ZIP).
-- **Fix:** `README.md` and `README.en.md` are restructured: purpose, decision aid, factual comparison, DE/EN setup including cloud project, app-account linking and API authorisation, options, entities, security, troubleshooting and limits. `manifest.json` gets the three valid categories `hubs_protocols.smart_home_hubs`, `security_safety.cameras` and `energy.ev_charging`; the `paho-mqtt` requirement remains a Hassfest-compliant minimum version `paho-mqtt>=2.1.0`. `hacs.json` raises the minimum version to 2026.8.0 and enables `zip_release` with the verified asset `tuya_project_cloud.zip`. Historical documents are labelled as such, private paths are worded generically, and the Xtend matrix now covers the charge-current target and averaged controller.
+- **Fix:** The README pair (now `README.md` and `README.de.md`) is restructured: purpose, decision aid, factual comparison, DE/EN setup including cloud project, app-account linking and API authorisation, options, entities, security, troubleshooting and limits. `manifest.json` gets the three valid categories `hubs_protocols.smart_home_hubs`, `security_safety.cameras` and `energy.ev_charging`; the `paho-mqtt` requirement remains a Hassfest-compliant minimum version `paho-mqtt>=2.1.0`. `hacs.json` raises the minimum version to 2026.8.0 and enables `zip_release` with the verified asset `tuya_project_cloud.zip`. Historical documents are labelled as such, private paths are worded generically, and the Xtend matrix now covers the charge-current target and averaged controller.
 - **Risk:** The higher minimum version prevents an upgrade on installations older than 2026.8; 0.4.35 remains usable there. `zip_release` changes the install source from the tag tarball to the already verified release ZIP. Besides documentation and metadata, `utils.py` extends redaction to location fields (latitude, longitude, `location`, `gps`, exact address keys) and gains a regression test; `ip_address` intentionally stays visible. No entities are added or removed, no changes to entity IDs, unique IDs, device identifiers, write paths or automations.
 - **Result:** 413 tests passing, `ruff check`, `ruff format --check`, `git diff --check` and the secret scan clean. Final gate and publication follow the usual chain, then the HACS upgrade and catalog pull request.
+
+<details>
+<summary>Deutsch</summary>
+
+### Deutsch
+
+- **Ursache:** Die Nutzerdokumentation war historisch gewachsen und für neue Nutzer schwer einzuordnen: Die Entscheidungshilfe gegenüber der offiziellen Tuya-Integration und Xtend Tuya fehlte, die Schritte in der Tuya Developer Platform waren nicht durchgängig beschrieben, und der HACS-/Marketplace-Auftritt hatte mehrere Konformitätslücken (fehlende Manifest-Kategorien, uneindeutige Mindestversion und nicht genutztes Release-ZIP).
+- **Lösung:** Das README-Paar (jetzt `README.md` und `README.de.md`) ist neu aufgebaut: Zweck, Entscheidungshilfe, sachlicher Vergleich, DE/EN-Einrichtung inklusive Cloud-Projekt, App-Konto-Verknüpfung und API-Freischaltungen, Optionen, Entitäten, Sicherheit, Fehlersuche und Grenzen. `manifest.json` erhält die drei gültigen Kategorien `hubs_protocols.smart_home_hubs`, `security_safety.cameras` und `energy.ev_charging`; das `paho-mqtt`-Requirement bleibt als von Hassfest geforderte Mindestversion `paho-mqtt>=2.1.0` erhalten. `hacs.json` setzt die Mindestversion auf 2026.8.0 und aktiviert `zip_release` mit dem geprüften Asset `tuya_project_cloud.zip`. Die historischen Dokumente sind als solche gekennzeichnet, private Pfade sind generisch formuliert, und die Xtend-Matrix enthält jetzt Ladestrom-Ziel und gemittelte Regelung.
+- **Risiko:** Die höhere Mindestversion verhindert ein Upgrade auf Installationen älter als 2026.8; dort bleibt 0.4.35 nutzbar. `zip_release` ändert die Installationsquelle vom Tag-Tarball auf das bereits geprüfte Release-ZIP. Neben Dokumentation und Metadata erweitert `utils.py` die Redaktion um Standortfelder (Breite, Länge, `location`, `gps`, Adressen als exakte Keys) und erhält einen Regressionstest; `ip_address` bleibt bewusst sichtbar. Es gibt keine neuen oder entfernten Entitäten, keine geänderten Entity-IDs, Unique-IDs, Device-Identifiers und keine Änderung an Schreibpfaden oder Automatisierungen.
+- **Ergebnis:** 413 Tests grün, `ruff check`, `ruff format --check`, `git diff --check` und Geheimnis-Scan sauber. Final Gate und anschließende Veröffentlichung erfolgen in der üblichen Kette; danach HACS-Upgrade und Katalog-PR.
+
+</details>
 
 ---
 
 ## [0.4.35] - 2026-12-01
-
-### Deutsch
-
-- **Ursache:** Eine Prüfung aus Sicht von Sicherheit und UX fand Lücken: Der lokale HLS-Proxy rief jede URL einer Tuya-Playlist ohne Prüfung ab (Weiterleitungen, interne Adressen, unbegrenzte Antwortgrößen), seine Antworten trugen nur teilweise Sicherheits-Header, das Access Secret wurde im Klartext-Feld eingegeben und eingefügte Leerzeichen führten zu verwirrenden Signaturfehlern. Die Formulare erklärten ihre Felder nicht, neuere Entitäten hatten keine eigenen Icons, und ein Wallbox-Sensor hieß „Arbeitszustand (Rohwert)“.
-- **Lösung (acht Verbesserungen, nichts entfernt):** (1) **Upstream-Prüfung:** Der Proxy ruft nur http(s)-Adressen öffentlicher Hosts ab (lokale Namen wie `localhost`, `.local`, `.lan` private, Loopback-, Link-Local- und reservierte IP-Adressen einschließlich IPv4-mapped-IPv6 sowie verkürzte, numerische oder hexadezimale IPv4-Schreibweisen wie `127.1`, `2130706433` oder `0x7f.1` werden verweigert). (2) **Geprüfte Weiterleitungen:** höchstens drei, jede Station wird erneut geprüft. (3) **Größenlimits:** Playlist 2 MiB, Schlüssel 4 KiB, Segment 32 MiB. (4) **Sicherheits-Header** an allen Proxy-Antworten (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`). (5) **Zugangsdaten:** Access Secret als verdecktes Passwortfeld ohne Autovervollständigung; eingefügte Werte werden getrimmt, leere oder Leerzeichen enthaltende Werte erreichen die Cloud nicht und zeigen den neuen Fehler „credentials_format“. (6) **Hilfetexte:** Jedes Feld der Einrichtung, der erneuten Anmeldung und der Optionen hat einen Erklärtext (DE/EN), inklusive Hinweis, wo man die Werte in der Tuya-Konsole findet und was die Optionen ändern. (7) **Icons** für alle neueren Entitäten (Select, Ladestrom-Ziel, gemittelte Regelung, Akku, Fehlercode, Raumsensor, Wallbox-Konfiguration). (8) **Klarere Namen:** „Arbeitszustand (Klartext des Geräts)“ statt „Rohwert“ und neue `SECURITY.md` (DE/EN) mit Meldeweg, Sicherheitsmodell und Empfehlungen.
-- **Risiko:** Ein Tuya-Dienst, der Segmente von einem Host in einem privaten Adressraum oder mit Namen `.local`/`.lan` liefert, würde nicht mehr abgerufen (in Live-Proben nicht beobachtet); Segmente über 32 MiB und Playlists über 2 MiB werden verworfen (üblich sind etwa 150 KB je Segment). Aufgelöste DNS-Namen werden nicht erneut geprüft. Die Passwortmaskierung ändert nur die Eingabe, nicht das Speicherformat. Die geänderten Texte und der neue Name wirken auf Anzeige und Übersetzung, nicht auf Entity-IDs oder Unique-IDs.
-- **Ergebnis:** 412 Tests grün (48 neue: Upstream-Prüfung, Weiterleitungen, Größenlimits, Header, Zugangsdaten-Normalisierung, Hilfetexte, Icons), `ruff` und Geheimnis-Scan sauber. Alle Funktionen bleiben erhalten; bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen unverändert.
 
 ### English
 
@@ -36,16 +63,21 @@
 - **Risk:** A Tuya service that serves segments from a host in a private address space or with names such as `.local`/`.lan` would no longer be fetched (not observed in live probes); segments over 32 MiB and playlists over 2 MiB are discarded (about 150 KB per segment is typical). Resolved DNS names are not re-checked. Password masking only changes the input, not the storage format. The changed texts and the new name affect display and translation, not entity IDs or unique IDs.
 - **Result:** 412 tests passing (48 new: upstream check, redirects, size limits, headers, credential normalization, help texts, icons), `ruff` and secret scan clean. All functions are retained; existing entity IDs, unique IDs, device identifiers and automations unchanged.
 
----
-
-## [0.4.34] - 2026-11-30
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **Ursache:** Der `dé EV Charger` erlaubt nur die Stufen 6, 8, 10, 13 und 16 A. Beim Abrunden gehen im Mittel 0,69 kW (Lücken 6→8 und 8→10 A) bzw. 1,04 kW (10→13 und 13→16 A) bei 3 Phasen und 230 V verloren, maximal 1,38 bzw. 2,07 kW. Drei Experten (Ladenorm/Hardware, PV-Überschussladen/evcc, Regelungstechnik) wurden befragt. Ergebnis: unter 6 A (10 % Duty) ist nach IEC 61851-1 kein analoges Laden erlaubt; evcc rundet auf ganze Ampere ab und lehnt Takten ab; für grobe Stufen ist Fehlerdiffusion zwischen zwei Nachbarstufen mit Mindestverweildauer, Hysterese und Fail-safe die belastbarste Lösung; Stufenwechsel per Pilotsignal schonen das Schütz, Start/Stop-Takten nicht.
-- **Lösung:** Zwei neue Entitäten (additiv) pro Wallbox: Number „Ladestrom-Ziel“ (6 A bis Installationsmaximum, Schritt 0,1 A) und Switch „Gemittelte Ladestrom-Regelung“ (Standard **aus**). Aus: das Ziel wird auf die nächste erlaubte Stufe abgerundet und einmal geschrieben (wie bisher, mit Readback). An: ein Regler (Takt 15 s) wechselt zwischen den beiden Nachbarstufen, sodass der zeitgewichtete Mittelwert dem Ziel folgt (Fehlerdiffusion in Ampere, kein starres Fenster). Sicherheitsregeln: einziger Schreibweg bleibt `async_set_charge_current` mit Stufen aus der Geräteliste (Installationsmaximum, nur `x_charge_current`); Mindestverweildauer 90 s je Stufenwechsel nach oben, Absenken beim gesenkten Ziel sofort; Totband 0,15 A; kein Schreiben und kein Credit, solange nicht geladen wird, das Gerät offline ist oder der Shadow älter als 120 s ist; Fehler führen zu Backoff (60/120/300 s) statt Wiederholung; ohne Schreiben beim Laden der Integration (ein wiederhergestellter eingeschalteter Regler kann beim ersten Takt mit frischen Daten und laufender Ladung nur absenken). Transparenz-Attribute am Ziel: aktueller Zustand, untere/obere Stufe, Anteil der oberen Stufe, Credit, Restverweildauer, Fehler.
-- **Risiko:** Der Regler ändert bei aktivem Laden periodisch den Stromsollwert; das Fahrzeug braucht nach Pilotänderungen Sekunden bis zu etwa einer Minute `(unbelegt)`, und manche Fahrzeuge reagieren auf häufige Wechsel mit Pausen `(unbelegt)`. Der Netzbezug sinkt dabei nicht auf null: im Mittel bleibt ein Drittel der Mehrenergie Netzbezug (Lücke/6), der echte Solargewinn beträgt Lücke/3, lohnt sich also vor allem bei kleiner Spanne zwischen Bezugs- und Einspeisepreis. Ein Regelziel unter 6 A und Pausieren sind nicht Teil der Funktion. Eine zweite Automation auf dem „Ladestrom-Limit“ würde mit dem Regler konkurrieren. Die Wirkung bei einer echten Ladung ist `(unbelegt)`; sie wurde nur im Zustand „nicht ladend“ geprüft.
-- **Ergebnis:** 364 Tests grün (23 neue mit simulierter Uhr: zeitgewichteter Mittelwert folgt dem Ziel auf 0,25 A, Mindestverweildauer eingehalten, Totband ohne Flattern, sofortiges Absenken, kein Credit ohne Ladung, begrenzter Credit, Offline/Stale/Lock/Backoff, einziger Schreibweg), `ruff` und Geheimnis-Scan sauber. Live am 30.11.2026 (HA, nicht ladend): Ziel 12,0 A wurde auf 10 A abgerundet und per Readback bestätigt, 3 A abgelehnt, bei eingeschalteter Regelung `waiting_for_charge` ohne Schreibvorgang und mit Attributen (10/13 A, Anteil 0,5), Endzustand wieder 16 A. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen unverändert.
+- **Ursache:** Eine Prüfung aus Sicht von Sicherheit und UX fand Lücken: Der lokale HLS-Proxy rief jede URL einer Tuya-Playlist ohne Prüfung ab (Weiterleitungen, interne Adressen, unbegrenzte Antwortgrößen), seine Antworten trugen nur teilweise Sicherheits-Header, das Access Secret wurde im Klartext-Feld eingegeben und eingefügte Leerzeichen führten zu verwirrenden Signaturfehlern. Die Formulare erklärten ihre Felder nicht, neuere Entitäten hatten keine eigenen Icons, und ein Wallbox-Sensor hieß „Arbeitszustand (Rohwert)“.
+- **Lösung (acht Verbesserungen, nichts entfernt):** (1) **Upstream-Prüfung:** Der Proxy ruft nur http(s)-Adressen öffentlicher Hosts ab (lokale Namen wie `localhost`, `.local`, `.lan` private, Loopback-, Link-Local- und reservierte IP-Adressen einschließlich IPv4-mapped-IPv6 sowie verkürzte, numerische oder hexadezimale IPv4-Schreibweisen wie `127.1`, `2130706433` oder `0x7f.1` werden verweigert). (2) **Geprüfte Weiterleitungen:** höchstens drei, jede Station wird erneut geprüft. (3) **Größenlimits:** Playlist 2 MiB, Schlüssel 4 KiB, Segment 32 MiB. (4) **Sicherheits-Header** an allen Proxy-Antworten (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`). (5) **Zugangsdaten:** Access Secret als verdecktes Passwortfeld ohne Autovervollständigung; eingefügte Werte werden getrimmt, leere oder Leerzeichen enthaltende Werte erreichen die Cloud nicht und zeigen den neuen Fehler „credentials_format“. (6) **Hilfetexte:** Jedes Feld der Einrichtung, der erneuten Anmeldung und der Optionen hat einen Erklärtext (DE/EN), inklusive Hinweis, wo man die Werte in der Tuya-Konsole findet und was die Optionen ändern. (7) **Icons** für alle neueren Entitäten (Select, Ladestrom-Ziel, gemittelte Regelung, Akku, Fehlercode, Raumsensor, Wallbox-Konfiguration). (8) **Klarere Namen:** „Arbeitszustand (Klartext des Geräts)“ statt „Rohwert“ und neue `SECURITY.md` (DE/EN) mit Meldeweg, Sicherheitsmodell und Empfehlungen.
+- **Risiko:** Ein Tuya-Dienst, der Segmente von einem Host in einem privaten Adressraum oder mit Namen `.local`/`.lan` liefert, würde nicht mehr abgerufen (in Live-Proben nicht beobachtet); Segmente über 32 MiB und Playlists über 2 MiB werden verworfen (üblich sind etwa 150 KB je Segment). Aufgelöste DNS-Namen werden nicht erneut geprüft. Die Passwortmaskierung ändert nur die Eingabe, nicht das Speicherformat. Die geänderten Texte und der neue Name wirken auf Anzeige und Übersetzung, nicht auf Entity-IDs oder Unique-IDs.
+- **Ergebnis:** 412 Tests grün (48 neue: Upstream-Prüfung, Weiterleitungen, Größenlimits, Header, Zugangsdaten-Normalisierung, Hilfetexte, Icons), `ruff` und Geheimnis-Scan sauber. Alle Funktionen bleiben erhalten; bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen unverändert.
+
+</details>
+
+---
+
+## [0.4.34] - 2026-11-30
 
 ### English
 
@@ -54,16 +86,21 @@
 - **Risk:** The controller periodically changes the current setpoint during a charge; the vehicle needs seconds up to about a minute after pilot changes `(unverified)`, and some vehicles react to frequent changes with pauses `(unverified)`. Grid import does not drop to zero: on average one third of the extra energy stays grid import (gap/6), the real solar gain is gap/3, so it mainly pays off with a small spread between buy and feed-in price. A target below 6 A and pausing are not part of the feature. A second automation on the "Charge current limit" would compete with the controller. The effect during a real charge is `(unverified)`; it was only checked while not charging.
 - **Result:** 364 tests passing (23 new with a simulated clock: time-weighted mean follows the target within 0.25 A, minimum dwell honoured, dead band without flapping, immediate step-down, no credit without charging, bounded credit, offline/stale/lock/backoff, single write path), `ruff` and secret scan clean. Live on 2026-11-30 (HA, not charging): target 12.0 A was rounded down to 10 A and confirmed by readback, 3 A rejected, with averaging on `waiting_for_charge` without any write and with attributes (10/13 A, share 0.5), final state back at 16 A. Existing entity IDs, unique IDs, device identifiers and automations unchanged.
 
----
-
-## [0.4.33] - 2026-11-30
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **Ursache:** Der API-Scan vom 30.11.2026 hatte sieben beschreibbare Aufzählungs-Datenpunkte gefunden, für die es keine Steuerung gab (`relay_status`, `light_mode`, `record_mode`, `motion_sensitivity`, `basic_nightvision`, `cruise_mode`, `chime_ring_tune`), und die Konfigurationswerte der Wallbox (`x_plug_charge`, `x_nfc_cfg`, `x_earch_free_cfg`, `x_socket_cfg`, `x_product_varient`) hatten keine Anzeige.
-- **Lösung:** Neue Plattform `select` für sieben Datenpunkt-Arten (Unique-ID `<Geräte-ID>_<Code>`, Kategorie „Konfiguration“). Sie entstehen nur, wenn das Gerät den Code als Enum-Funktion mit mindestens zwei Optionen meldet; die Optionen kommen immer vom Gerät, nie aus einer festen Liste, und gesendet wird nur eine angebotene Option. Namen und Zustände nach dem Vorbild der originalen Tuya-Integration („Verhalten nach Stromausfall“, „Anzeigelicht-Modus“, „Aufnahmemodus“, „Empfindlichkeit der Bewegungserkennung“, „Nachtsicht“, „Rundgangmodus“, „Klingelton“). Für die Wallbox gibt es fünf schreibgeschützte Diagnose-Sensoren (Plug and Charge, NFC-Freigabe, Option ohne Erdung, Aktion bei Erdungsabfrage, Produktvariante), bewusst **nicht** beschreibbar, weil diese Einstellungen Laden und Erdung betreffen. Außerdem melden ENUM-Shadow-Sensoren keinen Wert mehr außerhalb ihrer Optionen.
-- **Risiko:** Die Selects ändern echte Geräteeinstellungen (zum Beispiel Aufnahmemodus der Kamera oder Verhalten der Steckdose nach Stromausfall). Beim batteriebetriebenen Türspion nimmt die Cloud den Befehl an, der gemeldete Zustand ändert sich aber nicht; ob er übernommen wird, ist `(unbelegt)`. Die Bedeutung der Werte von `cruise_mode` und `chime_ring_tune` ist `(unbelegt)`; sie erscheinen als Rohwert. Entity-IDs und Unique-IDs bestehender Entitäten bleiben unverändert.
-- **Ergebnis:** 341 Tests grün, `ruff check`, `ruff format --check` und Geheimnis-Scan sauber. Live am 30.11.2026 in HA: 14 neue Select-Entitäten; Änderung und Rücksetzung per Statusabgleich bestätigt bei Steckdose (Verhalten nach Stromausfall, Anzeigelicht-Modus) und Pan/Tilt-Kamera (Aufnahmemodus, Bewegungsempfindlichkeit, Nachtsicht; Nachtsicht nach etwa 5,6 s), alle Werte danach wieder auf dem Ausgangswert. Beim Türspion (Aufnahmemodus, Nachtsicht, Klingelton) wurde der Befehl angenommen, die Rückmeldung blieb aus (siehe Risiko); Endwerte unverändert.
+- **Ursache:** Der `dé EV Charger` erlaubt nur die Stufen 6, 8, 10, 13 und 16 A. Beim Abrunden gehen im Mittel 0,69 kW (Lücken 6→8 und 8→10 A) bzw. 1,04 kW (10→13 und 13→16 A) bei 3 Phasen und 230 V verloren, maximal 1,38 bzw. 2,07 kW. Drei Experten (Ladenorm/Hardware, PV-Überschussladen/evcc, Regelungstechnik) wurden befragt. Ergebnis: unter 6 A (10 % Duty) ist nach IEC 61851-1 kein analoges Laden erlaubt; evcc rundet auf ganze Ampere ab und lehnt Takten ab; für grobe Stufen ist Fehlerdiffusion zwischen zwei Nachbarstufen mit Mindestverweildauer, Hysterese und Fail-safe die belastbarste Lösung; Stufenwechsel per Pilotsignal schonen das Schütz, Start/Stop-Takten nicht.
+- **Lösung:** Zwei neue Entitäten (additiv) pro Wallbox: Number „Ladestrom-Ziel“ (6 A bis Installationsmaximum, Schritt 0,1 A) und Switch „Gemittelte Ladestrom-Regelung“ (Standard **aus**). Aus: das Ziel wird auf die nächste erlaubte Stufe abgerundet und einmal geschrieben (wie bisher, mit Readback). An: ein Regler (Takt 15 s) wechselt zwischen den beiden Nachbarstufen, sodass der zeitgewichtete Mittelwert dem Ziel folgt (Fehlerdiffusion in Ampere, kein starres Fenster). Sicherheitsregeln: einziger Schreibweg bleibt `async_set_charge_current` mit Stufen aus der Geräteliste (Installationsmaximum, nur `x_charge_current`); Mindestverweildauer 90 s je Stufenwechsel nach oben, Absenken beim gesenkten Ziel sofort; Totband 0,15 A; kein Schreiben und kein Credit, solange nicht geladen wird, das Gerät offline ist oder der Shadow älter als 120 s ist; Fehler führen zu Backoff (60/120/300 s) statt Wiederholung; ohne Schreiben beim Laden der Integration (ein wiederhergestellter eingeschalteter Regler kann beim ersten Takt mit frischen Daten und laufender Ladung nur absenken). Transparenz-Attribute am Ziel: aktueller Zustand, untere/obere Stufe, Anteil der oberen Stufe, Credit, Restverweildauer, Fehler.
+- **Risiko:** Der Regler ändert bei aktivem Laden periodisch den Stromsollwert; das Fahrzeug braucht nach Pilotänderungen Sekunden bis zu etwa einer Minute `(unbelegt)`, und manche Fahrzeuge reagieren auf häufige Wechsel mit Pausen `(unbelegt)`. Der Netzbezug sinkt dabei nicht auf null: im Mittel bleibt ein Drittel der Mehrenergie Netzbezug (Lücke/6), der echte Solargewinn beträgt Lücke/3, lohnt sich also vor allem bei kleiner Spanne zwischen Bezugs- und Einspeisepreis. Ein Regelziel unter 6 A und Pausieren sind nicht Teil der Funktion. Eine zweite Automation auf dem „Ladestrom-Limit“ würde mit dem Regler konkurrieren. Die Wirkung bei einer echten Ladung ist `(unbelegt)`; sie wurde nur im Zustand „nicht ladend“ geprüft.
+- **Ergebnis:** 364 Tests grün (23 neue mit simulierter Uhr: zeitgewichteter Mittelwert folgt dem Ziel auf 0,25 A, Mindestverweildauer eingehalten, Totband ohne Flattern, sofortiges Absenken, kein Credit ohne Ladung, begrenzter Credit, Offline/Stale/Lock/Backoff, einziger Schreibweg), `ruff` und Geheimnis-Scan sauber. Live am 30.11.2026 (HA, nicht ladend): Ziel 12,0 A wurde auf 10 A abgerundet und per Readback bestätigt, 3 A abgelehnt, bei eingeschalteter Regelung `waiting_for_charge` ohne Schreibvorgang und mit Attributen (10/13 A, Anteil 0,5), Endzustand wieder 16 A. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen unverändert.
+
+</details>
+
+---
+
+## [0.4.33] - 2026-11-30
 
 ### English
 
@@ -72,16 +109,21 @@
 - **Risk:** The selects change real device settings (for example the camera's record mode or a socket's behavior after a power cut). On the battery-powered door viewer the cloud accepts the command, but the reported state does not change; whether it is applied is `(unbelegt)`. The meaning of the values of `cruise_mode` and `chime_ring_tune` is `(unbelegt)`; they appear as raw values. Entity IDs and unique IDs of existing entities are unchanged.
 - **Result:** 341 tests passing, `ruff check`, `ruff format --check` and secret scan clean. Live on 2026-11-30 in HA: 14 new select entities; change and restore confirmed by status readback on the socket (power-on behavior, indicator light mode) and the pan/tilt camera (record mode, motion sensitivity, night vision; night vision after about 5.6 s), all values back at their original afterwards. On the door viewer (record mode, night vision, chime tune) the command was accepted but no feedback arrived (see risk); final values unchanged.
 
----
-
-## [0.4.32] - 2026-11-30
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **Ursache:** Ein Abgleich aller neun Cloud-Geräte (Status, Shadow, Entitäten) zeigte unbenutzte Datenpunkte. Außerdem erschien der „Raumsensor Flur“ (TH06WB3S) als „Temperatur (Rohwert 2)“ mit `161` und „Luftfeuchtigkeit (Rohwert 2)“ mit `55`, versteckt unter „Diagnose“: Die Skalierung wurde nur mit der Opt-in-Option `normalize_units` angewendet. Die originale Tuya-Integration zeigt dieselben Werte als normale Messsensoren (16,1 °C, 55 %).
-- **Lösung:** `va_temperature`, `temp_current` und `humidity_value` gehören jetzt zu den verifizierten Standard-Interpretationen (Skalierung aus der Gerätespezifikation, Einheit aus der Spezifikation, Fahrenheit über `temp_unit_convert`). Sie erscheinen mit Messklasse und Zustandsklasse als normale Sensoren ohne Kategorie „Diagnose“ und heißen „Temperatur“ und „Luftfeuchtigkeit“. Ohne Spezifikation bleibt der Rohwert, es wird nichts geraten. **Neue Sensoren** (rein additiv, Unique-ID `<Geräte-ID>_<Code>`): `wireless_electricity` als Akku-Sensor des Türspions (standardmäßig aktiv, Diagnose) sowie `fault` (Fehlercode der vier Steckdosen), `temp_unit_convert` (Temperatureinheit des Raumsensors) und `sd_format_state` (Status der SD-Karten-Formatierung), die standardmäßig deaktiviert starten. Gefundene, aber noch nicht umgesetzte beschreibbare Datenpunkte (Kandidaten für eine spätere Select-Plattform): `relay_status`, `light_mode`, `record_mode`, `motion_sensitivity`, `basic_nightvision`, `cruise_mode`, `chime_ring_tune`.
-- **Risiko:** Der Wert des Flur-Sensors ändert sich von `161` auf `16,1` und seine Einheit und Messklasse kommen hinzu; Dashboards und Verläufe, die den alten Rohwert nutzen, zeigen ab jetzt Grad Celsius und Prozent; die alten Rohwerte (161) bleiben im Verlauf, und der Wechsel von „ohne Einheit“ auf Einheit und Zustandsklasse kann in HA eine Statistik-Reparaturmeldung auslösen. Die Namen „(Kanal 2)“ und „(Kanal 3)“ werden zu „Temperatur“ und „Temperatur (aktuell)“ (Luftfeuchtigkeit entsprechend); `temp_current` gehört auch zu Thermostaten, deren schreibgeschützte Sensoren bei vorhandener Spezifikations-Skalierung ebenfalls von „Diagnose“ auf normal wechseln. Entity-IDs und Unique-IDs bleiben gleich. Die Skalierung 1 für `va_temperature` ist am Flur-Sensor gegen die originale Tuya-Integration belegt; bei anderen Geräten gilt sie nur, wenn deren Spezifikation einen Skalierungswert nennt. Die Bedeutung des Bitfeldes `fault` ist `(unbelegt)`.
-- **Ergebnis:** 327 Tests grün, `ruff check`, `ruff format --check` und Geheimnis-Scan sauber. Live am 30.11.2026 (HA): `sensor.raumsensor_flur_va_temperature` = `16.1` °C, Klasse Temperatur, `sensor.raumsensor_flur_humidity_value` = `55.0` %, Klasse Luftfeuchtigkeit, beide als normale Sensoren; neuer Sensor `sensor.turspion_akku` = `83` %. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen unverändert.
+- **Ursache:** Der API-Scan vom 30.11.2026 hatte sieben beschreibbare Aufzählungs-Datenpunkte gefunden, für die es keine Steuerung gab (`relay_status`, `light_mode`, `record_mode`, `motion_sensitivity`, `basic_nightvision`, `cruise_mode`, `chime_ring_tune`), und die Konfigurationswerte der Wallbox (`x_plug_charge`, `x_nfc_cfg`, `x_earch_free_cfg`, `x_socket_cfg`, `x_product_varient`) hatten keine Anzeige.
+- **Lösung:** Neue Plattform `select` für sieben Datenpunkt-Arten (Unique-ID `<Geräte-ID>_<Code>`, Kategorie „Konfiguration“). Sie entstehen nur, wenn das Gerät den Code als Enum-Funktion mit mindestens zwei Optionen meldet; die Optionen kommen immer vom Gerät, nie aus einer festen Liste, und gesendet wird nur eine angebotene Option. Namen und Zustände nach dem Vorbild der originalen Tuya-Integration („Verhalten nach Stromausfall“, „Anzeigelicht-Modus“, „Aufnahmemodus“, „Empfindlichkeit der Bewegungserkennung“, „Nachtsicht“, „Rundgangmodus“, „Klingelton“). Für die Wallbox gibt es fünf schreibgeschützte Diagnose-Sensoren (Plug and Charge, NFC-Freigabe, Option ohne Erdung, Aktion bei Erdungsabfrage, Produktvariante), bewusst **nicht** beschreibbar, weil diese Einstellungen Laden und Erdung betreffen. Außerdem melden ENUM-Shadow-Sensoren keinen Wert mehr außerhalb ihrer Optionen.
+- **Risiko:** Die Selects ändern echte Geräteeinstellungen (zum Beispiel Aufnahmemodus der Kamera oder Verhalten der Steckdose nach Stromausfall). Beim batteriebetriebenen Türspion nimmt die Cloud den Befehl an, der gemeldete Zustand ändert sich aber nicht; ob er übernommen wird, ist `(unbelegt)`. Die Bedeutung der Werte von `cruise_mode` und `chime_ring_tune` ist `(unbelegt)`; sie erscheinen als Rohwert. Entity-IDs und Unique-IDs bestehender Entitäten bleiben unverändert.
+- **Ergebnis:** 341 Tests grün, `ruff check`, `ruff format --check` und Geheimnis-Scan sauber. Live am 30.11.2026 in HA: 14 neue Select-Entitäten; Änderung und Rücksetzung per Statusabgleich bestätigt bei Steckdose (Verhalten nach Stromausfall, Anzeigelicht-Modus) und Pan/Tilt-Kamera (Aufnahmemodus, Bewegungsempfindlichkeit, Nachtsicht; Nachtsicht nach etwa 5,6 s), alle Werte danach wieder auf dem Ausgangswert. Beim Türspion (Aufnahmemodus, Nachtsicht, Klingelton) wurde der Befehl angenommen, die Rückmeldung blieb aus (siehe Risiko); Endwerte unverändert.
+
+</details>
+
+---
+
+## [0.4.32] - 2026-11-30
 
 ### English
 
@@ -90,16 +132,21 @@
 - **Risk:** The hallway sensor's value changes from `161` to `16.1` and gains a unit and device class; dashboards and history that used the old raw value now show degrees Celsius and percent; the old raw values (161) stay in the history, and the change from "no unit" to a unit and state class can trigger a statistics repair notice in HA. The names "(channel 2)" and "(channel 3)" become "Temperature" and "Temperature (current)" (humidity accordingly); `temp_current` also belongs to thermostats, whose read-only sensors likewise move from "Diagnostic" to regular when the specification states a scale. Entity IDs and unique IDs stay the same. Scale 1 for `va_temperature` is verified on the hallway sensor against the original Tuya integration; on other devices it only applies when their specification states a scale. The meaning of the `fault` bitmap is `(unbelegt)`.
 - **Result:** 327 tests passing, `ruff check`, `ruff format --check` and secret scan clean. Live on 2026-11-30 (HA): `sensor.raumsensor_flur_va_temperature` = `16.1` °C, class temperature, `sensor.raumsensor_flur_humidity_value` = `55.0` %, class humidity, both as regular sensors; new sensor `sensor.turspion_akku` = `83` %. Existing entity IDs, unique IDs, device identifiers and automations unchanged.
 
----
-
-## [0.4.31] - 2026-11-30
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **Ursache:** Der Ladestrom des `dé EV Charger` war nur als Sensor sichtbar. Das Thing-Modell meldet `x_charge_current` als `rw`, `x_adjust_current` als `ro` (Liste erlaubter Stufen) und `x_max_current_cfg` als Installationsmaximum. Eine frühere Freigabekette verlangte ausdrücklich einen Schreibtest mit Readback; der Nutzer hat die Regelung des Ladestroms am 30.11.2026 ausdrücklich beauftragt. Zusätzlich war die Türspion-Diagnose falsch gedeutet: die dekodierten Tuya-HLS-Segmente zeigen nur einen weißen Lade-Spinner (1080p, Helligkeit 0,38), kein Kamerabild.
-- **Lösung:** Neue Number-Entität „Ladestrom-Limit“ (Unique-ID `<Geräte-ID>_shadow_charge_current_control`, rein additiv) mit der Option `enable_charge_control` (Standard an). `TuyaOpenApi.async_issue_shadow_property()` sendet `POST /v2.0/cloud/thing/{id}/shadow/properties/issue` mit doppelt serialisiertem `properties`. `coordinator.async_set_charge_current()` schreibt ausschließlich `x_charge_current`, nur wenn das Gerät online ist und mindestens zwei Stufen meldet, rundet die Anfrage auf die nächste erlaubte Stufe ab (nie darüber), lehnt Werte unter der niedrigsten Stufe ab, begrenzt auf das Installationsmaximum, sendet nichts bei unverändertem Sollwert, serialisiert Schreibzugriffe und gilt erst nach Shadow-Readback mit neuem Wert und fortgeschrittenem Zeitstempel (8 Versuche à 3 s) als erfolgreich; sonst `charge_current_unconfirmed`. `x_do_charge`, `x_max_current_cfg` und alle anderen Codes werden nie geschrieben. Neue Übersetzungen DE/EN und Fehlertexte.
-- **Risiko:** Der Ladestrom einer realen Wallbox lässt sich damit aus HA und Automationen ändern; ein falscher Wert bleibt auf die vom Gerät gemeldeten Stufen und das Installationsmaximum begrenzt. Ein Cloud-`success` beweist keine Gerätewirkung, daher der Readback; der Readback beweist die gemeldete Property, nicht den gemessenen Phasenstrom. Die Wirkung während eines aktiven Ladevorgangs ist `(unbelegt)`, weil der Test im Zustand „angesteckt, nicht ladend“ lief. Eine Automation sollte Schreibraten klein halten (laut offizieller Tuya-Doku ist `issue` auf 4 Anfragen pro Sekunde begrenzt; am Gerät nicht gemessen). Der Türspion ist weiterhin **nicht** behoben; ein MQTT-Wake (`m/w/<id>`), ein 40-s-gehaltenes HLS-Fenster und die uid-Allokation änderten nichts, die echte Auflösung ist unbekannt (Vermutung etwa 640×…).
-- **Ergebnis:** 323 Tests grün, `ruff check`, `ruff format --check` und Geheimnis-Scan sauber. Live am 30.11.2026 (HA, `loaded`): Entität `number.de_ev_charger_ladestrom_limit` mit Bereich 6–16 A; 16 → 13 → 10 → 16 A jeweils per Readback in rund 3,2–3,4 s bestätigt und vom Sensor „Ladestrom“ gespiegelt; Anfrage 12 A wurde auf 10 A abgerundet, 3 A wurde abgelehnt, ohne zu schreiben. Endzustand wieder 16 A. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen unverändert.
+- **Ursache:** Ein Abgleich aller neun Cloud-Geräte (Status, Shadow, Entitäten) zeigte unbenutzte Datenpunkte. Außerdem erschien der „Raumsensor Flur“ (TH06WB3S) als „Temperatur (Rohwert 2)“ mit `161` und „Luftfeuchtigkeit (Rohwert 2)“ mit `55`, versteckt unter „Diagnose“: Die Skalierung wurde nur mit der Opt-in-Option `normalize_units` angewendet. Die originale Tuya-Integration zeigt dieselben Werte als normale Messsensoren (16,1 °C, 55 %).
+- **Lösung:** `va_temperature`, `temp_current` und `humidity_value` gehören jetzt zu den verifizierten Standard-Interpretationen (Skalierung aus der Gerätespezifikation, Einheit aus der Spezifikation, Fahrenheit über `temp_unit_convert`). Sie erscheinen mit Messklasse und Zustandsklasse als normale Sensoren ohne Kategorie „Diagnose“ und heißen „Temperatur“ und „Luftfeuchtigkeit“. Ohne Spezifikation bleibt der Rohwert, es wird nichts geraten. **Neue Sensoren** (rein additiv, Unique-ID `<Geräte-ID>_<Code>`): `wireless_electricity` als Akku-Sensor des Türspions (standardmäßig aktiv, Diagnose) sowie `fault` (Fehlercode der vier Steckdosen), `temp_unit_convert` (Temperatureinheit des Raumsensors) und `sd_format_state` (Status der SD-Karten-Formatierung), die standardmäßig deaktiviert starten. Gefundene, aber noch nicht umgesetzte beschreibbare Datenpunkte (Kandidaten für eine spätere Select-Plattform): `relay_status`, `light_mode`, `record_mode`, `motion_sensitivity`, `basic_nightvision`, `cruise_mode`, `chime_ring_tune`.
+- **Risiko:** Der Wert des Flur-Sensors ändert sich von `161` auf `16,1` und seine Einheit und Messklasse kommen hinzu; Dashboards und Verläufe, die den alten Rohwert nutzen, zeigen ab jetzt Grad Celsius und Prozent; die alten Rohwerte (161) bleiben im Verlauf, und der Wechsel von „ohne Einheit“ auf Einheit und Zustandsklasse kann in HA eine Statistik-Reparaturmeldung auslösen. Die Namen „(Kanal 2)“ und „(Kanal 3)“ werden zu „Temperatur“ und „Temperatur (aktuell)“ (Luftfeuchtigkeit entsprechend); `temp_current` gehört auch zu Thermostaten, deren schreibgeschützte Sensoren bei vorhandener Spezifikations-Skalierung ebenfalls von „Diagnose“ auf normal wechseln. Entity-IDs und Unique-IDs bleiben gleich. Die Skalierung 1 für `va_temperature` ist am Flur-Sensor gegen die originale Tuya-Integration belegt; bei anderen Geräten gilt sie nur, wenn deren Spezifikation einen Skalierungswert nennt. Die Bedeutung des Bitfeldes `fault` ist `(unbelegt)`.
+- **Ergebnis:** 327 Tests grün, `ruff check`, `ruff format --check` und Geheimnis-Scan sauber. Live am 30.11.2026 (HA): `sensor.raumsensor_flur_va_temperature` = `16.1` °C, Klasse Temperatur, `sensor.raumsensor_flur_humidity_value` = `55.0` %, Klasse Luftfeuchtigkeit, beide als normale Sensoren; neuer Sensor `sensor.turspion_akku` = `83` %. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen unverändert.
+
+</details>
+
+---
+
+## [0.4.31] - 2026-11-30
 
 ### English
 
@@ -108,15 +155,21 @@
 - **Risk:** The charging current of a real wallbox can now be changed from HA and automations; a wrong value stays limited to the device-reported levels and the installation maximum. A cloud `success` proves no device effect, hence the readback; the readback proves the reported property, not the measured phase current. The effect during an active charge is `(unverified)` because the test ran while plugged in but not charging. Automations should keep write rates low (per the official Tuya docs `issue` is limited to 4 requests per second; not measured on the device). The door viewer is still **not** fixed; an MQTT wake (`m/w/<id>`), a 40 s held HLS window and the uid allocation changed nothing, and the real resolution is unknown (assumed about 640×…).
 - **Result:** 323 tests passing, `ruff check`, `ruff format --check` and secret scan clean. Live on 2026-11-30 (HA, `loaded`): entity `number.de_ev_charger_ladestrom_limit` with range 6–16 A; 16 → 13 → 10 → 16 A each confirmed by readback in about 3.2–3.4 s and mirrored by the "Charge current" sensor; a 12 A request was rounded down to 10 A, 3 A was rejected without writing. Final state back at 16 A. Existing entity IDs, unique IDs, device identifiers and automations unchanged.
 
----
-## [0.4.30] - 2026-11-30
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **Ursache:** Die native Frontend-Prüfung nach 0.4.29 zeigte für die netzgebundene Pan-Tilt-Kamera einen schwarzen 1920x1080-HLS-Mainstream, während dieselbe Kamera über RTSP ein helles 640x360-Bild mit laufendem Zeitstempel lieferte. Die alte Low-Power-Prüfung kombinierte `device.status` und `device.functions`; netzgebundene Kameras melden die Low-Power-Codes aber nur als Fähigkeit. Für die Batteriekamera zeigte das Proxy-Log `candidates=7, best=7, next=0` und erst nach Ablauf des Timeouts dieselbe 1080p-Konfiguration – der Tuya-HLS-Stream enthält dort also keinen wechselnden Substream. Die zuvor behauptete saubere Wiedergabe war damit belegt falsch.
-- **Lösung:** `_prefers_hls()` entscheidet ausschließlich anhand gemeldeter Statuswerte; Nicht-HLS-Kameras nutzen direkt RTSP und keinen Proxy. Die Erneuerung übernimmt für diese Kameras eine frische RTSP-Allokation. Zusätzlich wird die Quelle alle 240 s proaktiv erneuert, bevor der etwa 300 s gültige signierte RTSP-URL abläuft; Batteriekameras behalten ihren stabilen HLS-Proxy ohne Renewal-Timer, und der Timer wird beim Entfernen der Entität abgebrochen. `stream_proxy.py` bleibt gegenüber 0.4.29 unverändert; eine zwischenzeitlich getestete Sonderregel für eine Substream-Mehrheit wurde nach der Widerlegung durch das Live-Log vollständig zurückgenommen.
-- **Risiko:** Direkte RTSP-URLs sind signiert und laufen ab. Der Renewal-Pfad holt eine neue Allokation und übergibt sie dem Streamworker; ein 7-Minuten-Soak und ein 12-Minuten-Soak über zwei Erneuerungs- und mehrere Ablaufintervalle blieben ohne Rücksetzer oder Stalls. Der letzte `404` kam von der alten Quelle kurz vor dem Neustart; danach ist die proaktive Erneuerung im Log belegt und im anschließenden Debug-Soak folgte kein weiterer `404`. Ein PTZ-Bewegungstest bleibt `(unbelegt)`. Für die Batteriekamera bleibt das Livebild schwarz; das wird ausdrücklich nicht als behoben ausgegeben. Entity-IDs, Unique-IDs, Device-Identifiers und Automationen sind unverändert; die Wallbox bleibt read-only.
-- **Ergebnis:** 311 Tests grün, `ruff check`, `ruff format --check`, `git diff --check` und Geheimnis-Scan sauber. Pan-Tilt im nativen Frontend: 640x360, `readyState=4`, laufende Zeit 12,15 → 20,24 s, Bildhelligkeit 118,65/118,67, Zeitstempelregion 125,71/125,36 und 12,07 % geänderte Pixel. Der 7-Minuten-Soak lief von 8,00 bis 421,74 s ohne Rücksetzer oder Stalls (Helligkeit 107,93–113,61), der RTSP-Snapshot war 1280x720 mit Helligkeit 117,18; eine PTZ-Bewegung wurde nicht ausgeführt. Der 12-Minuten-Soak erreichte 35/36 Video-Proben bei 640x360 und `readyState=4`, Zeit 13,78 → 694,52 s (680,74 s Fortschritt bei 681 s Wandzeit), 0 Rücksetzer, 0 Stalls, Helligkeit 121,44–124,11; die proaktive Erneuerung wurde um 12:19:53 geloggt, der letzte `404` stammte von der alten Quelle um 12:15:53. Batteriekamera: 1920x1080, Bildhelligkeit 0,4, Zeitstempelregion 0,0; der Optionsversuch mit direktem RTSP lieferte gar kein Video. Vor der Freigabe erfolgten kein Push, Tag, ZIP oder Release. Das erste Final Gate lehnte einen stabilen Release ab; nach dem Soak gab es **APPROVE (bedingt)** für einen reinen Pan-Tilt-Patch. Nach ausdrücklicher Nutzerfreigabe und erneutem Final Gate wurde dieser Patch als `v0.4.30` veröffentlicht. Bekannte Grenzen: Die Tuya-Cloud-Allokation bietet nur `rtsp`/`hls` und keine HD/SD-Wahl; die 640x360 des Pan-Tilt ist die von Tuya gelieferte RTSP-Variante, der 1280x720-Snapshot stammt aus einer separaten Allokation. HD wäre nur über den bewusst deaktivierten WebRTC-Pfad erreichbar. Der Türspion bleibt bei 1920x1080 und Helligkeit 0,4 schwarz, obwohl dort eine geringere Auflösung erwartet wird; er ist nicht behoben. Eine echte PTZ-Bewegung bleibt `(unbelegt)`.
+- **Ursache:** Der Ladestrom des `dé EV Charger` war nur als Sensor sichtbar. Das Thing-Modell meldet `x_charge_current` als `rw`, `x_adjust_current` als `ro` (Liste erlaubter Stufen) und `x_max_current_cfg` als Installationsmaximum. Eine frühere Freigabekette verlangte ausdrücklich einen Schreibtest mit Readback; der Nutzer hat die Regelung des Ladestroms am 30.11.2026 ausdrücklich beauftragt. Zusätzlich war die Türspion-Diagnose falsch gedeutet: die dekodierten Tuya-HLS-Segmente zeigen nur einen weißen Lade-Spinner (1080p, Helligkeit 0,38), kein Kamerabild.
+- **Lösung:** Neue Number-Entität „Ladestrom-Limit“ (Unique-ID `<Geräte-ID>_shadow_charge_current_control`, rein additiv) mit der Option `enable_charge_control` (Standard an). `TuyaOpenApi.async_issue_shadow_property()` sendet `POST /v2.0/cloud/thing/{id}/shadow/properties/issue` mit doppelt serialisiertem `properties`. `coordinator.async_set_charge_current()` schreibt ausschließlich `x_charge_current`, nur wenn das Gerät online ist und mindestens zwei Stufen meldet, rundet die Anfrage auf die nächste erlaubte Stufe ab (nie darüber), lehnt Werte unter der niedrigsten Stufe ab, begrenzt auf das Installationsmaximum, sendet nichts bei unverändertem Sollwert, serialisiert Schreibzugriffe und gilt erst nach Shadow-Readback mit neuem Wert und fortgeschrittenem Zeitstempel (8 Versuche à 3 s) als erfolgreich; sonst `charge_current_unconfirmed`. `x_do_charge`, `x_max_current_cfg` und alle anderen Codes werden nie geschrieben. Neue Übersetzungen DE/EN und Fehlertexte.
+- **Risiko:** Der Ladestrom einer realen Wallbox lässt sich damit aus HA und Automationen ändern; ein falscher Wert bleibt auf die vom Gerät gemeldeten Stufen und das Installationsmaximum begrenzt. Ein Cloud-`success` beweist keine Gerätewirkung, daher der Readback; der Readback beweist die gemeldete Property, nicht den gemessenen Phasenstrom. Die Wirkung während eines aktiven Ladevorgangs ist `(unbelegt)`, weil der Test im Zustand „angesteckt, nicht ladend“ lief. Eine Automation sollte Schreibraten klein halten (laut offizieller Tuya-Doku ist `issue` auf 4 Anfragen pro Sekunde begrenzt; am Gerät nicht gemessen). Der Türspion ist weiterhin **nicht** behoben; ein MQTT-Wake (`m/w/<id>`), ein 40-s-gehaltenes HLS-Fenster und die uid-Allokation änderten nichts, die echte Auflösung ist unbekannt (Vermutung etwa 640×…).
+- **Ergebnis:** 323 Tests grün, `ruff check`, `ruff format --check` und Geheimnis-Scan sauber. Live am 30.11.2026 (HA, `loaded`): Entität `number.de_ev_charger_ladestrom_limit` mit Bereich 6–16 A; 16 → 13 → 10 → 16 A jeweils per Readback in rund 3,2–3,4 s bestätigt und vom Sensor „Ladestrom“ gespiegelt; Anfrage 12 A wurde auf 10 A abgerundet, 3 A wurde abgelehnt, ohne zu schreiben. Endzustand wieder 16 A. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen unverändert.
+
+</details>
+
+---
+
+## [0.4.30] - 2026-11-30
 
 ### English
 
@@ -125,16 +178,21 @@
 - **Risk:** Direct RTSP URLs are signed and expire. The renewal path allocates a fresh source and hands it to the stream worker; a 7-minute and a 12-minute foreground soak across two renewal and several expiry intervals showed no resets or stalls. The final `404` came from the old source shortly before the restart; afterwards proactive renewal is logged and the following debug soak produced no further `404`. A PTZ movement test remains `(unbelegt)`. The battery camera's live image remains black and is explicitly not claimed as fixed. Entity IDs, unique IDs, device identifiers and automations are unchanged; the wallbox stays read-only.
 - **Result:** 311 tests passing, `ruff check`, `ruff format --check`, `git diff --check` and the secret scan clean. Pan/tilt in the native frontend: 640x360, `readyState=4`, advancing time 12.15 → 20.24 s, image brightness 118.65/118.67, timestamp region 125.71/125.36 and 12.07 % changed pixels. The 7-minute soak ran from 8.00 to 421.74 s with no resets or stalls (brightness 107.93–113.61), and the RTSP snapshot was 1280x720 with brightness 117.18; no PTZ movement was executed. The 12-minute soak reached 35/36 video samples at 640x360 and `readyState=4`, time 13.78 → 694.52 s (680.74 s progress over 681 s wall time), 0 resets, 0 stalls, brightness 121.44–124.11; proactive renewal was logged at 12:19:53, and the final `404` came from the old source at 12:15:53. Battery camera: 1920x1080, brightness 0.4, timestamp region 0.0; the direct-RTSP experiment produced no video at all. Before approval, no push, tag, ZIP or release had been made. The first final gate rejected a stable release; after the soak it gave **APPROVE (conditional)** for a pan/tilt-only patch. With explicit user approval and a repeated final gate, that patch was published as `v0.4.30`. Known limits: Tuya's cloud allocation offers only `rtsp`/`hls` and no HD/SD choice; the pan/tilt's 640x360 is the delivered RTSP variant, while the 1280x720 snapshot comes from a separate allocation. HD would only be reachable through the deliberately disabled WebRTC path. The battery door viewer remains black at 1920x1080 and brightness 0.4 although a lower resolution is expected there; it is not fixed. A real PTZ movement remains `(unverified)`.
 
----
-
-## [0.4.29] - 2026-11-30
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **Ursache:** Die Original-Tuya-Integration bereinigt verwaiste Registry-Geräte, ergänzt später erscheinende Geräte dynamisch, liefert strukturierte Entitätsmetadaten und trennt Transport- von Gerätefehlern. Unsere Integration zeigte bei CJK-Namen unlesbare Gerätebezeichnungen, kannte zusätzliche Countdown-Kanäle nur als Rohcode, hatte keine Icons für neue Übersetzungskeys und bot keinen lesenden Service. Xtend Tuya enthält zusätzliche Charger-Shadow-Felder, deren Skalierung und Zustandstexte ohne die benutzergebundene Authentifizierung übernommen werden konnten.
-- **Lösung:** `readable_label()` und `has_unreadable_text()` erzeugen CJK-freie Geräte-, Produkt- und Modellnamen mit lokalisiertem Kategorie-Fallback. Ein gemeinsamer `DynamicEntityAdder` ergänzt neue Entitäten auf Sensor, Switch, Number, Light, Climate, Cover und Camera, ohne bestehende Unique-IDs zu berühren. `countdown_2` bis `countdown_8` erhalten indizierte Namen; `icons.json` und DE/EN-Texte wurden ergänzt. `command_failed` wurde in `command_rejected` und `send_command_failed` geteilt. `async_cleanup_device_registry()` entfernt nur eigene, nicht mehr gemeldete Geräte und nur nach erfolgreicher, nicht leerer Aktualisierung. Diagnostics enthalten nun aggregierte Entity-Metadaten und die neuen Options-Flags, weiterhin ohne Geheimnisse oder Roh-IDs. Neu sind die Opt-in-Optionen `use_entity_categories` und `normalize_units`, zusätzliche präsenzgesteuerte Charger-Shadow-Sensoren mit ENUM-Zuständen und der rein lesende Service `get_device_status` mit Redaction.
-- **Risiko:** Registry-Bereinigung könnte bei einer vorübergehend leeren Cloud-Antwort Geräte löschen – deshalb der Guard gegen leere Daten und fehlgeschlagene Aktualisierung. Kategorisierung und Einheits-Normalisierung verändern die HA-Darstellung bestehender Entitäten – deshalb Standard `false`. Neue Shadow-Sensoren könnten bei unbekanntem Gerätemodell falsch skaliert werden – deshalb präsenzgesteuerte Erzeugung, Unit-Gegencheck und `(unbelegt)` für nicht herstellerseitig bestätigte `x_*`-Skalierung. Der Service darf nie schreiben; ein Test prüft, dass der Command-Client unangetastet bleibt. Die Wallbox bleibt read-only; `x_charge_current`, `x_max_current_cfg` und `x_do_charge` werden nicht als Steuerungen ergänzt.
-- **Ergebnis:** 308 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen sind unverändert. Keine Tokens, Access-ID/-Secret-Werte, `local_key`, UID, Stream-URLs oder Rohgeräte-IDs in Code, Doku oder Logs. Wallbox read-only; kein Schreibbefehl gesendet. Veröffentlichung als `v0.4.29` erst nach bestandenem Final Gate, ohne Force-Push und ohne Tag-Verschieben.
+- **Ursache:** Die native Frontend-Prüfung nach 0.4.29 zeigte für die netzgebundene Pan-Tilt-Kamera einen schwarzen 1920x1080-HLS-Mainstream, während dieselbe Kamera über RTSP ein helles 640x360-Bild mit laufendem Zeitstempel lieferte. Die alte Low-Power-Prüfung kombinierte `device.status` und `device.functions`; netzgebundene Kameras melden die Low-Power-Codes aber nur als Fähigkeit. Für die Batteriekamera zeigte das Proxy-Log `candidates=7, best=7, next=0` und erst nach Ablauf des Timeouts dieselbe 1080p-Konfiguration – der Tuya-HLS-Stream enthält dort also keinen wechselnden Substream. Die zuvor behauptete saubere Wiedergabe war damit belegt falsch.
+- **Lösung:** `_prefers_hls()` entscheidet ausschließlich anhand gemeldeter Statuswerte; Nicht-HLS-Kameras nutzen direkt RTSP und keinen Proxy. Die Erneuerung übernimmt für diese Kameras eine frische RTSP-Allokation. Zusätzlich wird die Quelle alle 240 s proaktiv erneuert, bevor der etwa 300 s gültige signierte RTSP-URL abläuft; Batteriekameras behalten ihren stabilen HLS-Proxy ohne Renewal-Timer, und der Timer wird beim Entfernen der Entität abgebrochen. `stream_proxy.py` bleibt gegenüber 0.4.29 unverändert; eine zwischenzeitlich getestete Sonderregel für eine Substream-Mehrheit wurde nach der Widerlegung durch das Live-Log vollständig zurückgenommen.
+- **Risiko:** Direkte RTSP-URLs sind signiert und laufen ab. Der Renewal-Pfad holt eine neue Allokation und übergibt sie dem Streamworker; ein 7-Minuten-Soak und ein 12-Minuten-Soak über zwei Erneuerungs- und mehrere Ablaufintervalle blieben ohne Rücksetzer oder Stalls. Der letzte `404` kam von der alten Quelle kurz vor dem Neustart; danach ist die proaktive Erneuerung im Log belegt und im anschließenden Debug-Soak folgte kein weiterer `404`. Ein PTZ-Bewegungstest bleibt `(unbelegt)`. Für die Batteriekamera bleibt das Livebild schwarz; das wird ausdrücklich nicht als behoben ausgegeben. Entity-IDs, Unique-IDs, Device-Identifiers und Automationen sind unverändert; die Wallbox bleibt read-only.
+- **Ergebnis:** 311 Tests grün, `ruff check`, `ruff format --check`, `git diff --check` und Geheimnis-Scan sauber. Pan-Tilt im nativen Frontend: 640x360, `readyState=4`, laufende Zeit 12,15 → 20,24 s, Bildhelligkeit 118,65/118,67, Zeitstempelregion 125,71/125,36 und 12,07 % geänderte Pixel. Der 7-Minuten-Soak lief von 8,00 bis 421,74 s ohne Rücksetzer oder Stalls (Helligkeit 107,93–113,61), der RTSP-Snapshot war 1280x720 mit Helligkeit 117,18; eine PTZ-Bewegung wurde nicht ausgeführt. Der 12-Minuten-Soak erreichte 35/36 Video-Proben bei 640x360 und `readyState=4`, Zeit 13,78 → 694,52 s (680,74 s Fortschritt bei 681 s Wandzeit), 0 Rücksetzer, 0 Stalls, Helligkeit 121,44–124,11; die proaktive Erneuerung wurde um 12:19:53 geloggt, der letzte `404` stammte von der alten Quelle um 12:15:53. Batteriekamera: 1920x1080, Bildhelligkeit 0,4, Zeitstempelregion 0,0; der Optionsversuch mit direktem RTSP lieferte gar kein Video. Vor der Freigabe erfolgten kein Push, Tag, ZIP oder Release. Das erste Final Gate lehnte einen stabilen Release ab; nach dem Soak gab es **APPROVE (bedingt)** für einen reinen Pan-Tilt-Patch. Nach ausdrücklicher Nutzerfreigabe und erneutem Final Gate wurde dieser Patch als `v0.4.30` veröffentlicht. Bekannte Grenzen: Die Tuya-Cloud-Allokation bietet nur `rtsp`/`hls` und keine HD/SD-Wahl; die 640x360 des Pan-Tilt ist die von Tuya gelieferte RTSP-Variante, der 1280x720-Snapshot stammt aus einer separaten Allokation. HD wäre nur über den bewusst deaktivierten WebRTC-Pfad erreichbar. Der Türspion bleibt bei 1920x1080 und Helligkeit 0,4 schwarz, obwohl dort eine geringere Auflösung erwartet wird; er ist nicht behoben. Eine echte PTZ-Bewegung bleibt `(unbelegt)`.
+
+</details>
+
+---
+
+## [0.4.29] - 2026-11-30
 
 ### English
 
@@ -143,28 +201,38 @@
 - **Risk:** Registry cleanup could delete devices after a temporarily empty cloud response – hence the guard against empty data and failed updates. Categorization and unit normalization change how existing entities are displayed – hence the `false` defaults. New shadow sensors could be scaled wrongly on an unknown device model – hence presence-driven creation, a unit cross-check and `(unverified)` for manufacturer-unconfirmed `x_*` scaling. The service must never write; a test asserts the command client is untouched. The wallbox stays read-only; `x_charge_current`, `x_max_current_cfg` and `x_do_charge` are not added as controls.
 - **Result:** 308 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Existing entity IDs, unique IDs, device identifiers and automations are unchanged. No tokens, access ID/secret values, `local_key`, UID, stream URLs or raw device IDs in code, docs or logs. The wallbox stays read-only; no write command was sent. Publication as `v0.4.29` only after a passed final gate, without force-push and without moving a tag.
 
----
-
-## [0.4.28] - 2026-11-29
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **HLS-Durchsatz behoben:** Ursache war die Übernahmelogik bei einem Allokationswechsel. Der Proxy behielt nur `PLAYLIST_WINDOW - 1` alte Segmente und übernahm höchstens ein einziges frisches Segment pro Refresh; bei gefülltem Vier-Segment-Fenster entsprach das rechnerisch etwa einem Viertel der Echtzeit. Zusätzlich setzte der Stale-Zweig `state.last_new` auch dann auf „jetzt“, wenn die erzwungene neue Allokation gar keine neuen Segmente lieferte; der Stillstand wurde damit als Fortschritt maskiert. Lösung: Alle frischen Segmente einer Allokation werden in das gleitende Fenster übernommen. Die Identität ist der signaturfreie Segmentpfad, damit eine neue Signatur nicht als neues Medium gilt. Bekannte Namen werden über die **vorherige** Allokation hinweg ausgeschlossen; ältere Namen laufen bewusst ab, weil Tuya Namen über längere Sitzungen wiederverwendet und eine zu lange Dedup das Fenster aushungert. `last_new` wird nur gesetzt, wenn ein frisches Segment tatsächlich im gesendeten Fenster landet. Die Erkennung einer erstarrten Playlist geht von 30 s auf 2 s zurück, erzwungene Erneuerungen haben mindestens 2 s Abstand. Risiko: Die kürzere Erkennung erhöht die Allokationsrate; ein Wiederkommen älterer Segmentnamen könnte bei echten Replays doppelte Medien bedeuten. Demgegenüber begrenzen das Vier-Segment-Fenster, die Diskontinuitätsmarkierung und die DTS-Rebasierung die Zeitachse; die beiden langen Proben zeigten keine Zeit-Rücksprünge und keine Worker-Neustarts. Ergebnis: Drei neue Regressionstests, 291 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Zwei 9-Minuten-Vordergrund-Soaks mit aktiver PAN-Wiedergabe erreichten 1,627× und 1,686× Echtzeitfortschritt, 0,23 bzw. 0,0 Stalls/min, `readyState=4` in 92,4 % bzw. 96,6 % der Proben, 0 Zeit-Rücksetzer, 0 HTTP-404/429/5xx und 0 Konsolenfehler. Ein Zwischenstand mit 30-s-Stale und nur einem Segment pro Allokation wurde mit ~0,26× verworfen; ein Zwischenstand mit dreigenerationiger Dedup blieb bei 0,792× und 3,61 Stalls/min und wurde ebenfalls verworfen. Entity-IDs, Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only. Keine Tokens, `local_key`, UID, Stream-URLs oder Rohgeräte-IDs in Code, Doku oder Logs.
+- **Ursache:** Die Original-Tuya-Integration bereinigt verwaiste Registry-Geräte, ergänzt später erscheinende Geräte dynamisch, liefert strukturierte Entitätsmetadaten und trennt Transport- von Gerätefehlern. Unsere Integration zeigte bei CJK-Namen unlesbare Gerätebezeichnungen, kannte zusätzliche Countdown-Kanäle nur als Rohcode, hatte keine Icons für neue Übersetzungskeys und bot keinen lesenden Service. Xtend Tuya enthält zusätzliche Charger-Shadow-Felder, deren Skalierung und Zustandstexte ohne die benutzergebundene Authentifizierung übernommen werden konnten.
+- **Lösung:** `readable_label()` und `has_unreadable_text()` erzeugen CJK-freie Geräte-, Produkt- und Modellnamen mit lokalisiertem Kategorie-Fallback. Ein gemeinsamer `DynamicEntityAdder` ergänzt neue Entitäten auf Sensor, Switch, Number, Light, Climate, Cover und Camera, ohne bestehende Unique-IDs zu berühren. `countdown_2` bis `countdown_8` erhalten indizierte Namen; `icons.json` und DE/EN-Texte wurden ergänzt. `command_failed` wurde in `command_rejected` und `send_command_failed` geteilt. `async_cleanup_device_registry()` entfernt nur eigene, nicht mehr gemeldete Geräte und nur nach erfolgreicher, nicht leerer Aktualisierung. Diagnostics enthalten nun aggregierte Entity-Metadaten und die neuen Options-Flags, weiterhin ohne Geheimnisse oder Roh-IDs. Neu sind die Opt-in-Optionen `use_entity_categories` und `normalize_units`, zusätzliche präsenzgesteuerte Charger-Shadow-Sensoren mit ENUM-Zuständen und der rein lesende Service `get_device_status` mit Redaction.
+- **Risiko:** Registry-Bereinigung könnte bei einer vorübergehend leeren Cloud-Antwort Geräte löschen – deshalb der Guard gegen leere Daten und fehlgeschlagene Aktualisierung. Kategorisierung und Einheits-Normalisierung verändern die HA-Darstellung bestehender Entitäten – deshalb Standard `false`. Neue Shadow-Sensoren könnten bei unbekanntem Gerätemodell falsch skaliert werden – deshalb präsenzgesteuerte Erzeugung, Unit-Gegencheck und `(unbelegt)` für nicht herstellerseitig bestätigte `x_*`-Skalierung. Der Service darf nie schreiben; ein Test prüft, dass der Command-Client unangetastet bleibt. Die Wallbox bleibt read-only; `x_charge_current`, `x_max_current_cfg` und `x_do_charge` werden nicht als Steuerungen ergänzt.
+- **Ergebnis:** 308 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Automationen sind unverändert. Keine Tokens, Access-ID/-Secret-Werte, `local_key`, UID, Stream-URLs oder Rohgeräte-IDs in Code, Doku oder Logs. Wallbox read-only; kein Schreibbefehl gesendet. Veröffentlichung als `v0.4.29` erst nach bestandenem Final Gate, ohne Force-Push und ohne Tag-Verschieben.
+
+</details>
+
+---
+
+## [0.4.28] - 2026-11-29
 
 ### English
 
 - **HLS throughput fixed:** The cause was the takeover logic on allocation changes. The proxy kept only `PLAYLIST_WINDOW - 1` old segments and admitted at most one fresh segment per refresh; with a full four-segment window that amounts to roughly one quarter of real time. In addition, the stale branch set `state.last_new` to "now" even when the forced new allocation delivered no new segments, masking the freeze as progress. Fix: all fresh segments of an allocation enter the same sliding window. Identity is the signature-free segment path, so a refreshed signature is not treated as new media. Known names are suppressed across the **previous** allocation; older names deliberately expire because Tuya reuses names across longer sessions and an overly long dedup starves the window. `last_new` is only set when a fresh segment actually lands in the emitted window. Frozen-playlist detection drops from 30 s to 2 s, and forced renewals are spaced at least 2 s apart. Risk: the shorter detection raises the allocation rate; letting older segment names return could duplicate media on genuine replays. The four-segment window, discontinuity marker and DTS rebasing keep the timeline bounded; both long probes showed no time resets and no worker restarts. Result: three new regression tests, 291 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Two nine-minute foreground soaks with active PAN playback reached 1.627x and 1.686x real-time progress, 0.23 and 0.0 stalls/min, `readyState=4` in 92.4 % and 96.6 % of samples, zero time resets, zero HTTP 404/429/5xx and zero console errors. An intermediate state with 30 s stale detection and one segment per allocation was rejected at ~0.26x; an intermediate state with three-generation dedup stayed at 0.792x and 3.61 stalls/min and was rejected as well. Entity IDs, unique IDs, device identifiers and automations are unchanged; the wallbox stays read-only. No tokens, `local_key`, UID, stream URLs or raw device IDs in code, docs or logs.
 
----
-
-## [0.4.27] - 2026-11-29
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- **Xtend-Streampfad geprüft, nicht direkt übernommen:** Xtend Tuya erreicht das kontinuierliche PAN-Bild über nativen HA-WebRTC mit einem **benutzergebundenen** Tuya-Token und einer zugehörigen `uid` im IPC-MQTT-Hub; der HLS-Proxy ist dort nur Fallback. Unsere Integration bleibt bewusst bei der Anmeldung über `accessid`/`secret` aus der Tuya Developer Platform. Ein Benutzer-Passwort-, QR- oder Code-Login zur Laufzeit einzuführen, wäre ein Auth-Wechsel mit neuen Geheimnissen und anderem Gerätekontext; das ist ausgeschlossen. Ursache der beobachteten Antwortlosigkeit ist nach Codevergleich am wahrscheinlichsten genau dieser Token-/Hub-Kontext (`rc=0` bestätigt nur die lokale paho-Übergabe, keine Gerätezustellung). Deshalb wird WebRTC weiterhin nicht als stabiler PAN-Pfad ausgegeben; der HLS-Proxy bleibt der wirksame Hauptpfad.
-- **WebRTC-Quickwins aus Xtend übernommen:** Der Offer-Header lässt die beiden leeren Felder `sub_dev_id` und `tid` weg, entsprechend Xtends asynchronem IPC-Pfad; Kandidaten-, Auflösungs- und Disconnect-Nachrichten behalten ihre bisherige Form. Die Gültigkeit der IPC-MQTT-Konfiguration folgt jetzt dem vom Server gelieferten `expire_time` statt einer festen 300-s-Annahme, mit 30-s-Sicherheitsabstand und Grenzen von 60 bis 3600 s; fehlende oder ungültige Werte fallen auf den bewährten Standard zurück. Risiko: Ein Parser, der die leeren Felder erwartet, könnte den Offer ablehnen – dagegen spricht jedoch Xtends eigener asynchroner Pfad, und der WebRTC-Pfad bleibt experimentell und standardmäßig aus. Ergebnis: zwei neue Regressionstests, 288 Tests grün, `stream_proxy.py` unverändert, keine Änderung an Entitäts-/Unique-IDs oder Automationen.
-- **Ladestrom des dé EV Chargers untersucht, kein Schreibbefehl gesendet:** Unsere `v0.4.26` zeigt `x_charge_current` und `x_max_current_cfg` nur als Shadow-Sensoren. Der Charger lehnt `/status`, `/functions` und `/specifications` mit `2003`/`2009` ab, daher entsteht keine schreibbare Number-Entity. Xtend definiert `x_charge_current` als Number, aber ohne Bestätigungs-DPS für die Stromstärke; lediglich `x_do_charge` hat mit `x_work_state=300` eine Lesebestätigung. Ein Cloud-`success` beweist nur DPS-Annahme, nicht eine geänderte Stromstärke am Gerät. Ein expliziter `change`-Befehl ist im Code nicht gefunden `(unbelegt)`. Deshalb bleibt die Wallbox read-only. Freigabebedingung für einen späteren Schreibpfad: im selben Test Cloud-Erfolg **und** Readback mit fortgeschrittenem Zeitstempel **und** plausibel gerichtete Änderung des gemessenen Phasenstroms bei aktivem Laden. Der Entwurf dieses Tests (niedrigere Stufe aus `x_adjust_current`, Alarm-/Zustandsprüfung, Rücksetzung) wurde erstellt und **nicht ausgeführt**.
-- Qualität: 288 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Drei Vordergrund-Kurzproben (Türspion/PAN/Türspion, je 90 s) liefen mit laufendem Video, ohne Zeit-Rücksetzer, HTTP-404 oder Konsolenfehler. Eine erste kürzere 45-s-PAN-Probe zeigte dreimal HTTP 404 beim initialen Streamaufbau; der anschließende 90-s-Lauf war fehlerfrei. Das entspricht der bekannten go2rtc-Preload-Einschränkung und ist kein `stream_proxy`-Fehler. Die Offer-Änderung ist nicht gegen ein reales Gerät getestet; `enable_webrtc` bleibt standardmäßig aus. Keine Tokens, `local_key`, UID, Stream-URLs oder Rohgeräte-IDs in Code, Doku oder Logs.
+- **HLS-Durchsatz behoben:** Ursache war die Übernahmelogik bei einem Allokationswechsel. Der Proxy behielt nur `PLAYLIST_WINDOW - 1` alte Segmente und übernahm höchstens ein einziges frisches Segment pro Refresh; bei gefülltem Vier-Segment-Fenster entsprach das rechnerisch etwa einem Viertel der Echtzeit. Zusätzlich setzte der Stale-Zweig `state.last_new` auch dann auf „jetzt“, wenn die erzwungene neue Allokation gar keine neuen Segmente lieferte; der Stillstand wurde damit als Fortschritt maskiert. Lösung: Alle frischen Segmente einer Allokation werden in das gleitende Fenster übernommen. Die Identität ist der signaturfreie Segmentpfad, damit eine neue Signatur nicht als neues Medium gilt. Bekannte Namen werden über die **vorherige** Allokation hinweg ausgeschlossen; ältere Namen laufen bewusst ab, weil Tuya Namen über längere Sitzungen wiederverwendet und eine zu lange Dedup das Fenster aushungert. `last_new` wird nur gesetzt, wenn ein frisches Segment tatsächlich im gesendeten Fenster landet. Die Erkennung einer erstarrten Playlist geht von 30 s auf 2 s zurück, erzwungene Erneuerungen haben mindestens 2 s Abstand. Risiko: Die kürzere Erkennung erhöht die Allokationsrate; ein Wiederkommen älterer Segmentnamen könnte bei echten Replays doppelte Medien bedeuten. Demgegenüber begrenzen das Vier-Segment-Fenster, die Diskontinuitätsmarkierung und die DTS-Rebasierung die Zeitachse; die beiden langen Proben zeigten keine Zeit-Rücksprünge und keine Worker-Neustarts. Ergebnis: Drei neue Regressionstests, 291 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Zwei 9-Minuten-Vordergrund-Soaks mit aktiver PAN-Wiedergabe erreichten 1,627× und 1,686× Echtzeitfortschritt, 0,23 bzw. 0,0 Stalls/min, `readyState=4` in 92,4 % bzw. 96,6 % der Proben, 0 Zeit-Rücksetzer, 0 HTTP-404/429/5xx und 0 Konsolenfehler. Ein Zwischenstand mit 30-s-Stale und nur einem Segment pro Allokation wurde mit ~0,26× verworfen; ein Zwischenstand mit dreigenerationiger Dedup blieb bei 0,792× und 3,61 Stalls/min und wurde ebenfalls verworfen. Entity-IDs, Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only. Keine Tokens, `local_key`, UID, Stream-URLs oder Rohgeräte-IDs in Code, Doku oder Logs.
+
+</details>
+
+---
+
+## [0.4.27] - 2026-11-29
 
 ### English
 
@@ -173,9 +241,36 @@
 - **Charging current of the dé EV charger investigated, no write command sent:** v0.4.26 exposes `x_charge_current` and `x_max_current_cfg` as shadow sensors only. The charger rejects `/status`, `/functions` and `/specifications` with `2003`/`2009`, so no writable number entity is created. Xtend defines `x_charge_current` as a number but has no confirmation DPS for current; only `x_do_charge` has readback via `x_work_state=300`. A cloud `success` proves DPS acceptance, not a changed current at the device. No explicit `change` command was found in code `(unbelegt)`. The wallbox therefore stays read-only. Condition for a later write path: within one test, cloud success **and** readback with an advanced timestamp **and** a plausibly directed change of the measured phase current while charging. The draft of that test (lower step from `x_adjust_current`, alarm/state checks, restore) was prepared and **not executed**.
 - Quality: 288 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Three foreground short probes (door viewer/pan/door viewer, 90 s each) ran with playing video, no time resets, no HTTP 404 and no console errors. An initial shorter 45 s pan probe showed three HTTP 404s during stream setup; the following 90 s run was clean. That matches the known go2rtc preload limitation and is not a `stream_proxy` fault. The offer change is not tested against a real device; `enable_webrtc` stays off by default. No tokens, `local_key`, UID, stream URLs or raw device IDs in code, docs or logs.
 
+<details>
+<summary>Deutsch</summary>
+
+### Deutsch
+
+- **Xtend-Streampfad geprüft, nicht direkt übernommen:** Xtend Tuya erreicht das kontinuierliche PAN-Bild über nativen HA-WebRTC mit einem **benutzergebundenen** Tuya-Token und einer zugehörigen `uid` im IPC-MQTT-Hub; der HLS-Proxy ist dort nur Fallback. Unsere Integration bleibt bewusst bei der Anmeldung über `accessid`/`secret` aus der Tuya Developer Platform. Ein Benutzer-Passwort-, QR- oder Code-Login zur Laufzeit einzuführen, wäre ein Auth-Wechsel mit neuen Geheimnissen und anderem Gerätekontext; das ist ausgeschlossen. Ursache der beobachteten Antwortlosigkeit ist nach Codevergleich am wahrscheinlichsten genau dieser Token-/Hub-Kontext (`rc=0` bestätigt nur die lokale paho-Übergabe, keine Gerätezustellung). Deshalb wird WebRTC weiterhin nicht als stabiler PAN-Pfad ausgegeben; der HLS-Proxy bleibt der wirksame Hauptpfad.
+- **WebRTC-Quickwins aus Xtend übernommen:** Der Offer-Header lässt die beiden leeren Felder `sub_dev_id` und `tid` weg, entsprechend Xtends asynchronem IPC-Pfad; Kandidaten-, Auflösungs- und Disconnect-Nachrichten behalten ihre bisherige Form. Die Gültigkeit der IPC-MQTT-Konfiguration folgt jetzt dem vom Server gelieferten `expire_time` statt einer festen 300-s-Annahme, mit 30-s-Sicherheitsabstand und Grenzen von 60 bis 3600 s; fehlende oder ungültige Werte fallen auf den bewährten Standard zurück. Risiko: Ein Parser, der die leeren Felder erwartet, könnte den Offer ablehnen – dagegen spricht jedoch Xtends eigener asynchroner Pfad, und der WebRTC-Pfad bleibt experimentell und standardmäßig aus. Ergebnis: zwei neue Regressionstests, 288 Tests grün, `stream_proxy.py` unverändert, keine Änderung an Entitäts-/Unique-IDs oder Automationen.
+- **Ladestrom des dé EV Chargers untersucht, kein Schreibbefehl gesendet:** Unsere `v0.4.26` zeigt `x_charge_current` und `x_max_current_cfg` nur als Shadow-Sensoren. Der Charger lehnt `/status`, `/functions` und `/specifications` mit `2003`/`2009` ab, daher entsteht keine schreibbare Number-Entity. Xtend definiert `x_charge_current` als Number, aber ohne Bestätigungs-DPS für die Stromstärke; lediglich `x_do_charge` hat mit `x_work_state=300` eine Lesebestätigung. Ein Cloud-`success` beweist nur DPS-Annahme, nicht eine geänderte Stromstärke am Gerät. Ein expliziter `change`-Befehl ist im Code nicht gefunden `(unbelegt)`. Deshalb bleibt die Wallbox read-only. Freigabebedingung für einen späteren Schreibpfad: im selben Test Cloud-Erfolg **und** Readback mit fortgeschrittenem Zeitstempel **und** plausibel gerichtete Änderung des gemessenen Phasenstroms bei aktivem Laden. Der Entwurf dieses Tests (niedrigere Stufe aus `x_adjust_current`, Alarm-/Zustandsprüfung, Rücksetzung) wurde erstellt und **nicht ausgeführt**.
+- Qualität: 288 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Drei Vordergrund-Kurzproben (Türspion/PAN/Türspion, je 90 s) liefen mit laufendem Video, ohne Zeit-Rücksetzer, HTTP-404 oder Konsolenfehler. Eine erste kürzere 45-s-PAN-Probe zeigte dreimal HTTP 404 beim initialen Streamaufbau; der anschließende 90-s-Lauf war fehlerfrei. Das entspricht der bekannten go2rtc-Preload-Einschränkung und ist kein `stream_proxy`-Fehler. Die Offer-Änderung ist nicht gegen ein reales Gerät getestet; `enable_webrtc` bleibt standardmäßig aus. Keine Tokens, `local_key`, UID, Stream-URLs oder Rohgeräte-IDs in Code, Doku oder Logs.
+
+</details>
+
 ---
 
 ## [0.4.26] - 2026-11-29
+
+### English
+
+- **Core point (HLS proxy):** the local HLS proxy remains the supported and effective main path for the live image. All changes in this version – device-type sensor, Xtend camera detection and the optional WebRTC hardening – leave that path unchanged; `stream_proxy.py` is unchanged against `origin/main`. The native WebRTC path is experimental and off by default.
+- Version assignment: `v0.4.25` is already published on GitHub as a pure CodeQL maintenance release (removal of unused `_LOGGER` definitions, 248 tests). Those changes are carried over here; this state is therefore tracked as `0.4.26` and is not published under the already assigned number.
+- Device description: the integration reads `product_name` from the device list and uses it for `model`, matching the official HA Tuya integration; `model_id` remains `product_id`. A new diagnostic sensor "Device type" shows the official Tuya category code and a DE/EN readable label (e.g. `sp` → "Camera"). It remains available even when a device is offline. Existing entity IDs, unique IDs, device identifiers and automations are unchanged; the new unique ID is `{device.id}_device_type`.
+- Xtend mapping: all relevant Xtend Tuya capabilities are prioritized in the new DE/EN [feature matrix](docs/xtend-feature-matrix.md). Cause of the gap: Xtend recognizes video-capable devices not only via `sp` but also via `sp_wnq`, `jtmspro`, `videolock`, `jtmsbh` and IPC DPS codes. Fix: `camera.py` checks those categories and six DPS codes additively; risky Xtend features (auth-disabling HTTP debug view, raw diagnostics with `local_key`, cloud DP mutation, multi-account) remain deliberately excluded. Risk: devices with an IPC code gain an additional camera entity; existing entity IDs, unique IDs, device identifiers and automations remain unchanged. Result: 12 new regression tests, complete DE/EN matrix, HLS main path unchanged.
+- WebRTC: experimental native HA WebRTC path using `accessid`/`secret` login, cloud WebRTC configuration, IPC MQTT hub and SDP helpers derived from the official documentation, `webrtc-demo-go` and Xtend Tuya. The path is **off by default** from 0.4.26 (`enable_webrtc` option), so the HLS proxy remains the effective main path. An answer timeout now emits `WebRTCError` so HA can fall back to HLS; MQTT preparation runs in the background instead of blocking camera setup. Browser and camera candidates are buffered separately instead of being echoed to the wrong side. Live probe with the option enabled: Xtend's reference camera answers with `answer=1`, `candidate=12`; our offers reach the MQTT hub (`rc=0`, `topic count=1`, `failures=0`) but no SDP answer and no IPC downlink arrive. `stream_type=1` as a cause probe changed nothing. The officially documented user/device endpoint (`/v1.0/users/{uid}/devices/{id}/webrtc-configs`) was also tested live and rejected for this custom project (`TuyaApiError`, no code); the device endpoint remains the only working one. The answer timeout was delivered live as `WebRTCError("Tuya did not answer")` instead of leaving the player hanging. Therefore no continuous pan-camera approval; the WebRTC path is not approved as stable.
+- WebRTC delegation: the overridden HA hooks `async_handle_async_webrtc_offer`, `async_on_webrtc_candidate` and `close_webrtc_session` now call the HA base implementation when Tuya signalling is disabled or not prepared. Before the fix our camera blocked every go2rtc offer with `Tuya WebRTC is not available`; afterwards this error no longer appeared. Two regression tests cover delegation.
+- Risk: the WebRTC path has no effect while Tuya does not answer; go2rtc can still show a 500 preload for cameras without an active WebRTC path. A 10.5-minute soak with a CDP tab left in the background, initially read as a stream regression, lost the player from about 111 s onward and then returned 404 for the masked HA HLS playlist. That was a measurement artifact rather than a proxy fault; the corrected foreground soak passed (see the separate "Continuous operation" item). Continuous PAN approval remains tied to the final gate. The device model depends on whether the project supplies `product_name`; otherwise `product_id` is the fallback. The wallbox stays read-only; no write commands are sent.
+- Continuous operation (0.4.26, diagnosis without code change): the earlier dropouts were caused by a CDP harness without `Page.bringToFront`: the tab stayed in the background, the browser throttled playback, and HA's `OUTPUT_IDLE_TIMEOUT = 30` stopped the stream worker after inactivity; the subsequent 404 came from the expired playlist. Fix: the probe now brings the tab to the front, sets focus and visibility, and plays actively; the HA log levels (`tuya_project_cloud`, `stream`) were reset to `DEFAULT` after the probe. Risk: a background or unfocused browser remains a real use case that HA regulates via its idle timeout; the integration cannot force it. Result: a 10.5-minute soak with 125 ticks, continuously `visibilityState="visible"` and `focus=true`, `withVideo=125`, `playingTicks=125`, `timeResets=0`, `maxTime=151.81 s`, no 404 and no console errors. A five-minute playlist probe with a manually kept-alive `fetch(inst.url)` additionally confirmed 57/57 ticks with HTTP 200, `seq` 6→39, `dseq=0` and `discontinuities=0`. `stream_proxy.py` is unchanged against `origin/main`; the local WebRTC/device-type changes do not affect the HLS main path.
+- Quality: 286 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. New tests cover device description, Xtend camera detection, API, WebRTC signalling, the opt-in default, the HLS fallback capability, delegation to HA's provider and SDP helpers. The `claude-sonnet-5-5` final gate rejected a stable release with WebRTC enabled by default; the blocking points (opt-in, candidate buffer, timeout error, background setup, version range for `paho-mqtt`, capability flag) are now addressed. An old MQTT client is also stopped before a rebuild, and a late disconnect callback from an old client is ignored. Masked live diagnostics contain no tokens, `local_key`, UID, stream URLs or raw device IDs in logs/docs.
+
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
@@ -189,27 +284,11 @@
 - Dauerbetrieb (0.4.26, Diagnose ohne Code-Änderung): Ursache der früheren Abbrüche war ein CDP-Harness ohne `Page.bringToFront`: Der Tab lief im Hintergrund, der Browser drosselte die Wiedergabe, und HAs `OUTPUT_IDLE_TIMEOUT = 30` beendete den Streamworker nach Inaktivität; die anschließenden 404 kamen von der abgelaufenen Playlist. Lösung: Die Sonde öffnet den Tab im Vordergrund, setzt Fokus und Sichtbarkeit und spielt aktiv ab; die HA-Logstufen (`tuya_project_cloud`, `stream`) wurden nach der Probe auf `DEFAULT` zurückgesetzt. Risiko: Ein im Hintergrund liegender oder nicht fokussierter Browser bleibt ein realer Anwendungsfall, den HA selbst über den Idle-Timeout regelt; die Integration kann ihn nicht erzwingen. Ergebnis: 10,5-Minuten-Soak mit 125 Proben, durchgehend `visibilityState="visible"`, `focus=true`, `withVideo=125`, `playingTicks=125`, `timeResets=0`, `maxTime=151,81 s`, keine 404, keine Konsolenfehler. Eine 5-Minuten-Playlist-Sonde mit manuell wach gehaltenem `fetch(inst.url)` bestätigte zusätzlich 57/57 Proben mit HTTP 200, `seq` 6→39, `dseq=0`, `discontinuities=0`. `stream_proxy.py` ist gegenüber `origin/main` unverändert; die lokalen WebRTC-/Gerätetyp-Änderungen haben keinen Einfluss auf den HLS-Hauptpfad.
 - Qualität: 286 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Neue Tests für Gerätebeschreibung, Xtend-Kameraerkennung, API, WebRTC-Signalisierung, Opt-in-Standard, HLS-Fallback-Capability, Delegation an den HA-Provider und SDP-Helper. Drei UX-Runden mit aktivem HLS-Player waren grün. Der Final Gate mit `claude-sonnet-5-5` lehnte ein stabiles Release mit standardmäßig aktivem WebRTC ab; die blockierenden Punkte (Opt-in, Kandidatenpuffer, Timeout-Fehler, Hintergrund-Setup, Versionsbereich für `paho-mqtt`, Capability-Flag) sind jetzt umgesetzt. Zusätzlich wird ein alter MQTT-Client vor dem Neuaufbau gestoppt und ein verspäteter Disconnect-Callback eines alten Clients ignoriert. Maskierte Live-Diagnosen ohne Tokens, `local_key`, UID, Stream-URLs oder Rohgeräte-IDs in Logs/Doku.
 
-### English
-
-- **Core point (HLS proxy):** the local HLS proxy remains the supported and effective main path for the live image. All changes in this version – device-type sensor, Xtend camera detection and the optional WebRTC hardening – leave that path unchanged; `stream_proxy.py` is unchanged against `origin/main`. The native WebRTC path is experimental and off by default.
-- Version assignment: `v0.4.25` is already published on GitHub as a pure CodeQL maintenance release (removal of unused `_LOGGER` definitions, 248 tests). Those changes are carried over here; this state is therefore tracked as `0.4.26` and is not published under the already assigned number.
-- Device description: the integration reads `product_name` from the device list and uses it for `model`, matching the official HA Tuya integration; `model_id` remains `product_id`. A new diagnostic sensor "Device type" shows the official Tuya category code and a DE/EN readable label (e.g. `sp` → "Camera"). It remains available even when a device is offline. Existing entity IDs, unique IDs, device identifiers and automations are unchanged; the new unique ID is `{device.id}_device_type`.
-- Xtend mapping: all relevant Xtend Tuya capabilities are prioritized in the new DE/EN [feature matrix](docs/xtend-feature-matrix.en.md). Cause of the gap: Xtend recognizes video-capable devices not only via `sp` but also via `sp_wnq`, `jtmspro`, `videolock`, `jtmsbh` and IPC DPS codes. Fix: `camera.py` checks those categories and six DPS codes additively; risky Xtend features (auth-disabling HTTP debug view, raw diagnostics with `local_key`, cloud DP mutation, multi-account) remain deliberately excluded. Risk: devices with an IPC code gain an additional camera entity; existing entity IDs, unique IDs, device identifiers and automations remain unchanged. Result: 12 new regression tests, complete DE/EN matrix, HLS main path unchanged.
-- WebRTC: experimental native HA WebRTC path using `accessid`/`secret` login, cloud WebRTC configuration, IPC MQTT hub and SDP helpers derived from the official documentation, `webrtc-demo-go` and Xtend Tuya. The path is **off by default** from 0.4.26 (`enable_webrtc` option), so the HLS proxy remains the effective main path. An answer timeout now emits `WebRTCError` so HA can fall back to HLS; MQTT preparation runs in the background instead of blocking camera setup. Browser and camera candidates are buffered separately instead of being echoed to the wrong side. Live probe with the option enabled: Xtend's reference camera answers with `answer=1`, `candidate=12`; our offers reach the MQTT hub (`rc=0`, `topic count=1`, `failures=0`) but no SDP answer and no IPC downlink arrive. `stream_type=1` as a cause probe changed nothing. The officially documented user/device endpoint (`/v1.0/users/{uid}/devices/{id}/webrtc-configs`) was also tested live and rejected for this custom project (`TuyaApiError`, no code); the device endpoint remains the only working one. The answer timeout was delivered live as `WebRTCError("Tuya did not answer")` instead of leaving the player hanging. Therefore no continuous pan-camera approval; the WebRTC path is not approved as stable.
-- WebRTC delegation: the overridden HA hooks `async_handle_async_webrtc_offer`, `async_on_webrtc_candidate` and `close_webrtc_session` now call the HA base implementation when Tuya signalling is disabled or not prepared. Before the fix our camera blocked every go2rtc offer with `Tuya WebRTC is not available`; afterwards this error no longer appeared. Two regression tests cover delegation.
-- Risk: the WebRTC path has no effect while Tuya does not answer; go2rtc can still show a 500 preload for cameras without an active WebRTC path. A 10.5-minute soak with a CDP tab left in the background, initially read as a stream regression, lost the player from about 111 s onward and then returned 404 for the masked HA HLS playlist. That was a measurement artifact rather than a proxy fault; the corrected foreground soak passed (see the separate "Continuous operation" item). Continuous PAN approval remains tied to the final gate. The device model depends on whether the project supplies `product_name`; otherwise `product_id` is the fallback. The wallbox stays read-only; no write commands are sent.
-- Continuous operation (0.4.26, diagnosis without code change): the earlier dropouts were caused by a CDP harness without `Page.bringToFront`: the tab stayed in the background, the browser throttled playback, and HA's `OUTPUT_IDLE_TIMEOUT = 30` stopped the stream worker after inactivity; the subsequent 404 came from the expired playlist. Fix: the probe now brings the tab to the front, sets focus and visibility, and plays actively; the HA log levels (`tuya_project_cloud`, `stream`) were reset to `DEFAULT` after the probe. Risk: a background or unfocused browser remains a real use case that HA regulates via its idle timeout; the integration cannot force it. Result: a 10.5-minute soak with 125 ticks, continuously `visibilityState="visible"` and `focus=true`, `withVideo=125`, `playingTicks=125`, `timeResets=0`, `maxTime=151.81 s`, no 404 and no console errors. A five-minute playlist probe with a manually kept-alive `fetch(inst.url)` additionally confirmed 57/57 ticks with HTTP 200, `seq` 6→39, `dseq=0` and `discontinuities=0`. `stream_proxy.py` is unchanged against `origin/main`; the local WebRTC/device-type changes do not affect the HLS main path.
-- Quality: 286 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. New tests cover device description, Xtend camera detection, API, WebRTC signalling, the opt-in default, the HLS fallback capability, delegation to HA's provider and SDP helpers. The `claude-sonnet-5-5` final gate rejected a stable release with WebRTC enabled by default; the blocking points (opt-in, candidate buffer, timeout error, background setup, version range for `paho-mqtt`, capability flag) are now addressed. An old MQTT client is also stopped before a rebuild, and a late disconnect callback from an old client is ignored. Masked live diagnostics contain no tokens, `local_key`, UID, stream URLs or raw device IDs in logs/docs.
+</details>
 
 ---
 
 ## [0.4.25] - 2026-11-29
-
-### Deutsch
-
-- Wartungsrelease ohne Änderung an Entitäten, Streampfad, Verschlüsselung oder Automatisierungen: Die ungenutzten `_LOGGER`-Definitionen in `api.py` und `config_flow.py` wurden samt der dann überflüssigen `import logging`-Zeilen entfernt. Damit sind zwei CodeQL-`note`-Alerts behoben.
-- Der dritte Alert (`coordinator.py`: `DataUpdateCoordinator` angeblich ungenutzt) ist ein False Positive: Das Symbol ist die generische Basisklasse der Klasse in derselben Datei. Er ist mit einem Kurzkommentar dokumentiert; das Symbol bleibt unverändert.
-- Qualität: `ruff check`, `ruff format --check` und `git diff --check` sauber, 248 Tests grün. Kein Laufzeitverhalten geändert, kein Live-/Hardwarezugriff in diesem Release.
 
 ### English
 
@@ -217,16 +296,20 @@
 - The third alert (`coordinator.py`: `DataUpdateCoordinator` allegedly unused) is a false positive: the symbol is the generic base class of the class in the same file. It is documented with a short comment; the symbol remains unchanged.
 - Quality: `ruff check`, `ruff format --check` and `git diff --check` clean, 248 tests passing. No runtime behaviour changed, no live/hardware access in this release.
 
----
-
-## [0.4.24] - 2026-11-29
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Der 8-Minuten-Soak nach 0.4.23 zeigte wiederkehrende 15-s-Stalls ab etwa 260 s; das Quality Gate lehnte die Dauerfreigabe ab. Ursache im Code: Die Mehrheitsprüfung akzeptierte bereits zwei gleiche Fragmente bei drei bekannten Segmenten (`2 * 2 > 3`). Tuya startet eine Allokation aber mit bis zu zwei 1920×1080-Mainstream-Fragmenten, bevor die 640×360-Substream-Segmente folgen. Damit konnte das falsche Format als Ziel gesetzt und vom Worker dauerhaft gehalten werden. Zusätzlich beendete der 10-s-Fallback nur das Warten, ohne das Zielformat zu setzen; die Formatfilterung blieb dann dauerhaft inaktiv.
-- Lösung: Ein Zielformat gilt jetzt entweder, wenn alle bekannten Fragmente dasselbe Format haben (mindestens zwei), oder wenn ein Format mindestens dreimal vorkommt, häufiger als jedes andere ist und zugleich das neueste Fragment ist. Nach Ablauf von 10 s wird immer das neueste lesbare Format gesetzt – auch wenn bereits Segmente im Fenster liegen. Segmente ohne lesbaren PMT-Videoeintrag werden weiterhin nicht bekannt gegeben. Token-Routen, Verschlüsselung, Audioentfernung, Rebase-Logik, Entity-/Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only.
-- Risiko: Bei einem Start mit zwei Mainstream- und einem Substream-Fragment wartet der Proxy bis zu 10 s auf weitere Substream-Segmente. Ein echter Anbieterformatwechsel wird erst nach neuer Mehrheit übernommen. Ein Segment mit vorübergehend unlesbarem PMT wird bis zum nächsten Poll übersprungen.
-- Qualität: Neue Regressionstests `test_two_main_stream_fragments_do_not_pin_video_format`, `test_format_timeout_resolves_to_latest_readable_segment` und `test_unknown_video_config_segment_is_not_advertised`. 248 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-Kurzproben und drei UX-Runden grün; der 8-Minuten-Soak blieb jedoch mit 19/47 Stall-Intervallen und `readyState=4` in 11/48 hinter 0.4.23 zurück. Das Quality Gate lehnte die Freigabe ab; die anschließende Durchsatzmessung grenzte die Drosselung im HA-Stream-/HLS-Pfad ein. Die Einzelkamera-Nachmessung ergab 101 verschiedene Segmente in 180 s aus dem Proxy gegen 24 veröffentlichte HA-Sequenzen; DTS-Ketten blieben kontinuierlich, es gab keine Worker-Neustarts. Weitere Änderungen erfolgten nicht. Alle Ergebnisse DE/EN in den Release Notes.
+- Wartungsrelease ohne Änderung an Entitäten, Streampfad, Verschlüsselung oder Automatisierungen: Die ungenutzten `_LOGGER`-Definitionen in `api.py` und `config_flow.py` wurden samt der dann überflüssigen `import logging`-Zeilen entfernt. Damit sind zwei CodeQL-`note`-Alerts behoben.
+- Der dritte Alert (`coordinator.py`: `DataUpdateCoordinator` angeblich ungenutzt) ist ein False Positive: Das Symbol ist die generische Basisklasse der Klasse in derselben Datei. Er ist mit einem Kurzkommentar dokumentiert; das Symbol bleibt unverändert.
+- Qualität: `ruff check`, `ruff format --check` und `git diff --check` sauber, 248 Tests grün. Kein Laufzeitverhalten geändert, kein Live-/Hardwarezugriff in diesem Release.
+
+</details>
+
+---
+
+## [0.4.24] - 2026-11-29
 
 ### English
 
@@ -235,16 +318,21 @@
 - Risk: a start with two main-stream and one sub-stream fragment waits up to 10 seconds for further sub-stream segments. A genuine provider format switch is adopted only after a new majority forms. A segment with a temporarily unreadable PMT is skipped until the next poll.
 - Quality: new regression tests `test_two_main_stream_fragments_do_not_pin_video_format`, `test_format_timeout_resolves_to_latest_readable_segment` and `test_unknown_video_config_segment_is_not_advertised`. 248 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Short UI samples and three UX rounds passed; the eight-minute soak, however, remained worse than 0.4.23 with 19/47 stalled intervals and `readyState=4` in 11/48. The quality gate withheld approval; a subsequent throughput measurement located the remaining throttling in the HA stream/HLS path. A single-camera follow-up measured 101 distinct proxy segments in 180 s against 24 published HA sequences; DTS chains stayed continuous and there were no worker restarts. No further changes were made. All results are documented in DE/EN release notes.
 
----
-
-## [0.4.23] - 2026-11-29
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Live-Prüfung nach 0.4.22 zeigte, dass die Mehrheitsprüfung ab drei bekannten Segmenten für das **erste** Playlist-Fenster zu spät sein kann: Tuya liefert zu Beginn einer Allokation gelegentlich nur ein einzelnes 1920×1080-Mainstream-Fragment. FFmpeg übernimmt dieses als erstes Video-Stream-Objekt; die anschließenden 640×360-Substream-Segmente erscheinen zwar, HA demuxt aber weiterhin das eingefrorene `streams.video[0]`. Der PMT-Fingerprint trennt die Formate zuverlässig (`fd03698c` = Substream, `395eac75` = Mainstream), wurde aber erst nach dem Advertising wirksam.
-- Lösung: Solange im ersten Fenster noch keine klare Format-Mehrheit vorliegt, gibt der Proxy eine leere Live-Playlist heraus und markiert das erste echte Segment als Diskontinuität. Sobald zwei Segmente dasselbe Format zeigen oder die bewährte Drei-Segment-Mehrheit greift, wird das Zielformat gesetzt. Segmente mit abweichendem Fingerprint werden danach aus dem Fenster entfernt. Ein 10-Sekunden-Fallback verhindert, dass ein dauerhaft kleines Fenster den Stream blockiert. Token-Routen, Verschlüsselung, Audioentfernung, Rebase-Logik, Entity-/Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only.
-- Risiko: Der Stream-start verzögert sich um bis zu 10 Sekunden, wenn Tuya nur ein Formatfragment liefert. In dieser Zeit ist die Playlist leer, aber gültig. Ein echter Formatwechsel des Anbieters wird erst nach erneuter Mehrheitsbildung übernommen.
-- Qualität: Neue Regressionstests `test_first_playlist_waits_for_clear_video_format` und `test_known_wrong_format_segment_leaves_the_window`. 245 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-Kurzproben von PAN und Türspion grün; der 8-Minuten-Soak zeigte jedoch 15-s-Stalls ab ~260 s und `readyState=4` nur in 10/32 Proben. Das Quality Gate mit `claude-sonnet-5-5` lehnte die Dauerfreigabe ab; Details stehen in den Release Notes.
+- Der 8-Minuten-Soak nach 0.4.23 zeigte wiederkehrende 15-s-Stalls ab etwa 260 s; das Quality Gate lehnte die Dauerfreigabe ab. Ursache im Code: Die Mehrheitsprüfung akzeptierte bereits zwei gleiche Fragmente bei drei bekannten Segmenten (`2 * 2 > 3`). Tuya startet eine Allokation aber mit bis zu zwei 1920×1080-Mainstream-Fragmenten, bevor die 640×360-Substream-Segmente folgen. Damit konnte das falsche Format als Ziel gesetzt und vom Worker dauerhaft gehalten werden. Zusätzlich beendete der 10-s-Fallback nur das Warten, ohne das Zielformat zu setzen; die Formatfilterung blieb dann dauerhaft inaktiv.
+- Lösung: Ein Zielformat gilt jetzt entweder, wenn alle bekannten Fragmente dasselbe Format haben (mindestens zwei), oder wenn ein Format mindestens dreimal vorkommt, häufiger als jedes andere ist und zugleich das neueste Fragment ist. Nach Ablauf von 10 s wird immer das neueste lesbare Format gesetzt – auch wenn bereits Segmente im Fenster liegen. Segmente ohne lesbaren PMT-Videoeintrag werden weiterhin nicht bekannt gegeben. Token-Routen, Verschlüsselung, Audioentfernung, Rebase-Logik, Entity-/Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Risiko: Bei einem Start mit zwei Mainstream- und einem Substream-Fragment wartet der Proxy bis zu 10 s auf weitere Substream-Segmente. Ein echter Anbieterformatwechsel wird erst nach neuer Mehrheit übernommen. Ein Segment mit vorübergehend unlesbarem PMT wird bis zum nächsten Poll übersprungen.
+- Qualität: Neue Regressionstests `test_two_main_stream_fragments_do_not_pin_video_format`, `test_format_timeout_resolves_to_latest_readable_segment` und `test_unknown_video_config_segment_is_not_advertised`. 248 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-Kurzproben und drei UX-Runden grün; der 8-Minuten-Soak blieb jedoch mit 19/47 Stall-Intervallen und `readyState=4` in 11/48 hinter 0.4.23 zurück. Das Quality Gate lehnte die Freigabe ab; die anschließende Durchsatzmessung grenzte die Drosselung im HA-Stream-/HLS-Pfad ein. Die Einzelkamera-Nachmessung ergab 101 verschiedene Segmente in 180 s aus dem Proxy gegen 24 veröffentlichte HA-Sequenzen; DTS-Ketten blieben kontinuierlich, es gab keine Worker-Neustarts. Weitere Änderungen erfolgten nicht. Alle Ergebnisse DE/EN in den Release Notes.
+
+</details>
+
+---
+
+## [0.4.23] - 2026-11-29
 
 ### English
 
@@ -253,16 +341,21 @@
 - Risk: stream start can be delayed by up to 10 seconds when Tuya serves only one format fragment. During that time the playlist is empty but valid. A genuine provider format switch is adopted only after a new majority forms.
 - Quality: new regression tests `test_first_playlist_waits_for_clear_video_format` and `test_known_wrong_format_segment_leaves_the_window`. 245 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Short UI samples of the pan camera and door viewer were green; the eight-minute soak, however, showed 15-second stalls from about 260 s and `readyState=4` in only 10/32 samples. The `claude-sonnet-5-5` quality gate withheld release approval; details are in the release notes.
 
----
-
-## [0.4.22] - 2026-11-29
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Forensik nach 0.4.21 zeigte eine zweite Video-Stream-Ebene: Jede neue Tuya-Allokation startet mit einem 1920×1080/29,97-fps-Mainstream-Fragment, danach folgen 640×360/15-fps-Substream-Segmente. Der Proxy mischte beide Formate in einem Fenster. FFmpeg legte dafür ein zweites Video-Stream-Objekt an; HA merkt sich beim Worker-Start aber `streams.video[0]` und demuxte danach nur noch dieses. Ergebnis war eine eingefrorene HA-Playlist bei drei Segmenten und ein PAN-Player ohne Bild.
-- Lösung: Der Proxy liest den PMT-Videoeintrag jedes frisch sichtbaren Segments einmalig und cachet ihn pro signierter URL. Sobald eine klare Mehrheit im Vier-Segment-Fenster vorliegt, werden Segmente mit abweichendem Videoformat aus der lokalen Playlist ausgeschlossen. Damit enthält schon das erste ausgelieferte Fenster ausschließlich das Format, das HA anschließend demuxt. Token-Routen, Verschlüsselung, Audioentfernung, Rebase-Logik, Entity-/Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only.
-- Risiko: Zeitweise sind weniger als vier Segmente sichtbar; die Playlist bleibt dadurch kürzer, aber konsistent. Ein formatwechselnder Anbieter würde bis zur erneuten Mehrheitsbildung keine Segmente des neuen Formats anbieten. Der zusätzliche Lesevorgang pro neuem Segment ist einmalig und gecacht.
-- Qualität: Neue Regressionstests für PMT-Fingerprints und für ein bereits im ersten Fenster ausgeblendetes Mainstream-Fragment. 243 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Demux-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+- Die Live-Prüfung nach 0.4.22 zeigte, dass die Mehrheitsprüfung ab drei bekannten Segmenten für das **erste** Playlist-Fenster zu spät sein kann: Tuya liefert zu Beginn einer Allokation gelegentlich nur ein einzelnes 1920×1080-Mainstream-Fragment. FFmpeg übernimmt dieses als erstes Video-Stream-Objekt; die anschließenden 640×360-Substream-Segmente erscheinen zwar, HA demuxt aber weiterhin das eingefrorene `streams.video[0]`. Der PMT-Fingerprint trennt die Formate zuverlässig (`fd03698c` = Substream, `395eac75` = Mainstream), wurde aber erst nach dem Advertising wirksam.
+- Lösung: Solange im ersten Fenster noch keine klare Format-Mehrheit vorliegt, gibt der Proxy eine leere Live-Playlist heraus und markiert das erste echte Segment als Diskontinuität. Sobald zwei Segmente dasselbe Format zeigen oder die bewährte Drei-Segment-Mehrheit greift, wird das Zielformat gesetzt. Segmente mit abweichendem Fingerprint werden danach aus dem Fenster entfernt. Ein 10-Sekunden-Fallback verhindert, dass ein dauerhaft kleines Fenster den Stream blockiert. Token-Routen, Verschlüsselung, Audioentfernung, Rebase-Logik, Entity-/Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Risiko: Der Stream-start verzögert sich um bis zu 10 Sekunden, wenn Tuya nur ein Formatfragment liefert. In dieser Zeit ist die Playlist leer, aber gültig. Ein echter Formatwechsel des Anbieters wird erst nach erneuter Mehrheitsbildung übernommen.
+- Qualität: Neue Regressionstests `test_first_playlist_waits_for_clear_video_format` und `test_known_wrong_format_segment_leaves_the_window`. 245 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-Kurzproben von PAN und Türspion grün; der 8-Minuten-Soak zeigte jedoch 15-s-Stalls ab ~260 s und `readyState=4` nur in 10/32 Proben. Das Quality Gate mit `claude-sonnet-5-5` lehnte die Dauerfreigabe ab; Details stehen in den Release Notes.
+
+</details>
+
+---
+
+## [0.4.22] - 2026-11-29
 
 ### English
 
@@ -271,16 +364,21 @@
 - Risk: fewer than four segments may be visible temporarily; the playlist is shorter but consistent. A provider switching formats would not advertise the new format until it becomes the majority. The extra read per new segment is one-off and cached.
 - Quality: new regression tests cover PMT fingerprints and a main-stream fragment hidden already in the first window. 243 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, demux, stream and soak results are documented in the release notes after installation.
 
----
-
-## [0.4.21] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Live-Prüfung von 0.4.20 bestätigte die gemischten DTS-Basen, zeigte aber die nächste Ebene: Der Offset blieb pro Allokation gecacht. Das erste Segment einer Generation startete korrekt bei `target` (`9755427`), ein späteres Segment derselben Generation mit rohem DTS `0` jedoch beim Offset selbst (`9617907`) – ein Rücksprung von 1,07 s. Der PAN-Player erreichte weiterhin nur `readyState=2` und danach `hls:false`.
-- Lösung: Der Rebase-Offset wird nicht mehr pro Generation gecacht, sondern **pro Segment** aus dessen eigenem rohen DTS und einem monotonen Ziel berechnet. Das Ziel ist das Maximum aus Playlist-Referenz, im Fenster gemessenen DTS und globalem Zähler plus ein Frame. Der generationsweise Offset-Cache und das Überspringen älterer Generationen entfallen; zwischengespeicherte Segment-Bodies bleiben deterministisch.
-- Risiko: Durch die erneute Zielberechnung je Segment können kleine Vorwärtslücken entstehen; die sind für HA harmlos, Rücksprünge werden ausgeschlossen. Die zusätzliche Berechnung pro Segment ist vernachlässigbar. Token-Routen, Verschlüsselung, Audioentfernung, Entity-/Unique-IDs und Automationen bleiben unverändert; die Wallbox bleibt read-only.
-- Qualität: Neuer Regressionstest `test_rebase_uses_per_segment_delta_for_mixed_raw_bases` für rohe DTS-Basen `137520` und `0` in derselben Generation. 240 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+- Die Forensik nach 0.4.21 zeigte eine zweite Video-Stream-Ebene: Jede neue Tuya-Allokation startet mit einem 1920×1080/29,97-fps-Mainstream-Fragment, danach folgen 640×360/15-fps-Substream-Segmente. Der Proxy mischte beide Formate in einem Fenster. FFmpeg legte dafür ein zweites Video-Stream-Objekt an; HA merkt sich beim Worker-Start aber `streams.video[0]` und demuxte danach nur noch dieses. Ergebnis war eine eingefrorene HA-Playlist bei drei Segmenten und ein PAN-Player ohne Bild.
+- Lösung: Der Proxy liest den PMT-Videoeintrag jedes frisch sichtbaren Segments einmalig und cachet ihn pro signierter URL. Sobald eine klare Mehrheit im Vier-Segment-Fenster vorliegt, werden Segmente mit abweichendem Videoformat aus der lokalen Playlist ausgeschlossen. Damit enthält schon das erste ausgelieferte Fenster ausschließlich das Format, das HA anschließend demuxt. Token-Routen, Verschlüsselung, Audioentfernung, Rebase-Logik, Entity-/Unique-IDs, Device-Identifiers und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Risiko: Zeitweise sind weniger als vier Segmente sichtbar; die Playlist bleibt dadurch kürzer, aber konsistent. Ein formatwechselnder Anbieter würde bis zur erneuten Mehrheitsbildung keine Segmente des neuen Formats anbieten. Der zusätzliche Lesevorgang pro neuem Segment ist einmalig und gecacht.
+- Qualität: Neue Regressionstests für PMT-Fingerprints und für ein bereits im ersten Fenster ausgeblendetes Mainstream-Fragment. 243 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Demux-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+
+</details>
+
+---
+
+## [0.4.21] - 2026-11-28
 
 ### English
 
@@ -289,16 +387,21 @@
 - Risk: recomputing the target per segment can create small forward gaps; those are harmless for HA while backwards jumps are excluded. The extra calculation per segment is negligible. Token routes, encryption, audio removal, entity/unique IDs and automations are unchanged; the wallbox stays read-only.
 - Quality: new regression test `test_rebase_uses_per_segment_delta_for_mixed_raw_bases` for raw DTS bases `137520` and `0` in the same generation. 240 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI, stream and soak results are documented in the release notes after installation.
 
----
-
-## [0.4.20] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Live-Forensek nach 0.4.19 zeigte den eigentlichen Auslöser der DTS-Rücksprünge: Der Offset einer neuen Allokation wurde aus dem **ersten angeforderten Segment** berechnet. Tuya liefert dieses Segment oft als unvollständiges Fragment mit PCR, aber noch ohne Video-PES (`first=137520`), während die vollständigen Videosegmente derselben Allokation roh bei DTS `0` beginnen. Der gecachte Offset verschob das fertige Segment deshalb um genau `137520` Ticks zu tief; HA zählte pro 90 s zwei Rücksprünge und der PAN-Player blieb ohne stabiles Bild.
-- Lösung: `pes_timestamps()` trennt echte PES-DTS-Werte vom PCR-Fallback. Der Rebase-Offset wird ausschließlich aus dem ersten Video-DTS berechnet; PCR-only-Fragmente werden bis zu sechsmal im Abstand von 0,4 s erneut geholt und nie gecacht. Die Prüfung des gepatchten Segments bleibt bei `timestamps()`, damit die ausgelieferte Timeline weiterhin monotonic ist. Token-Routen, Verschlüsselung, Audioentfernung, Entity-/Unique-IDs und Automationen bleiben unverändert; die Wallbox bleibt read-only.
-- Risiko: Ein unvollständiges Segment verzögert die Antwort um maximal 2,4 s; enthält es nach allen Versuchen weiterhin kein Video-PES, bleibt es ungepatcht und wird nicht gecacht. Das ist besser als ein dauerhaft falscher Offset für die gesamte Allokation.
-- Qualität: Neue Regressionstests `test_pes_timestamps_ignores_pcr_only_fragments` und `test_rebase_retries_pcr_only_segment_before_setting_offset`. 239 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+- Die Live-Prüfung von 0.4.20 bestätigte die gemischten DTS-Basen, zeigte aber die nächste Ebene: Der Offset blieb pro Allokation gecacht. Das erste Segment einer Generation startete korrekt bei `target` (`9755427`), ein späteres Segment derselben Generation mit rohem DTS `0` jedoch beim Offset selbst (`9617907`) – ein Rücksprung von 1,07 s. Der PAN-Player erreichte weiterhin nur `readyState=2` und danach `hls:false`.
+- Lösung: Der Rebase-Offset wird nicht mehr pro Generation gecacht, sondern **pro Segment** aus dessen eigenem rohen DTS und einem monotonen Ziel berechnet. Das Ziel ist das Maximum aus Playlist-Referenz, im Fenster gemessenen DTS und globalem Zähler plus ein Frame. Der generationsweise Offset-Cache und das Überspringen älterer Generationen entfallen; zwischengespeicherte Segment-Bodies bleiben deterministisch.
+- Risiko: Durch die erneute Zielberechnung je Segment können kleine Vorwärtslücken entstehen; die sind für HA harmlos, Rücksprünge werden ausgeschlossen. Die zusätzliche Berechnung pro Segment ist vernachlässigbar. Token-Routen, Verschlüsselung, Audioentfernung, Entity-/Unique-IDs und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: Neuer Regressionstest `test_rebase_uses_per_segment_delta_for_mixed_raw_bases` für rohe DTS-Basen `137520` und `0` in derselben Generation. 240 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+
+</details>
+
+---
+
+## [0.4.20] - 2026-11-28
 
 ### English
 
@@ -308,16 +411,21 @@
 - Quality: new regression tests `test_pes_timestamps_ignores_pcr_only_fragments` and `test_rebase_retries_pcr_only_segment_before_setting_offset`. 239 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
 - Live-Ergebnis / Live result: ❌ Der Offset blieb generationsweise gecacht; Segment 50 startete bei `9755427`, Segment 53 derselben Allokation bei `9617907` (Rücksprung 1,07 s). PAN-Player: `readyState=2`, `currentTime≈6 s`, danach `hls:false`. Forensik führte zu 0.4.21.
 
----
-
-## [0.4.19] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Der 0.4.18-Clamp gegen `state.next_dts` griff live nie: Der Zähler blieb hinter den DTS zurück, die bereits aus anderen Positionen des vier Segmente breiten Fensters ausgeliefert worden waren. Der neue DEBUG-Nachweis zeigte `reference` stets unterhalb der tatsächlich geservten DTS; die Demux-Messung fand weiterhin drei Rücksprünge von ~1,45 s pro 90 s.
-- Lösung: Der Offset einer neuen Allokation wird jetzt gegen das **Maximum aller im Fenster gemessenen DTS** plus ein Frame abgesichert (`first_dts`, `last_dts` und `next_dts`, 33-Bit-vergleichbar). Die Playlist-Referenz wird nur übernommen, wenn sie höher liegt. Der DEBUG-Eintrag enthält nun zusätzlich `next_dts` und `highest` – weiterhin reine Zahlen ohne URLs oder Tokens.
-- Qualität: Neuer Regressionstest `test_rebase_uses_sibling_window_dts_not_only_counter`. 237 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
-- Live-Ergebnis: ❌ Der Demux zählte weiterhin zwei Rücksprünge pro 90 s (`~(28.83|59.84)s`, Differenz `1_463_280` Ticks). Der PAN-Player erreichte nur `readyState=2` bei `currentTime≈6 s`, danach `hls:false` und WebRTC ohne Video. Die Forensik wies den Offset-Fehler um genau `137520` Ticks nach; daraus entstand 0.4.20.
+- Die Live-Forensek nach 0.4.19 zeigte den eigentlichen Auslöser der DTS-Rücksprünge: Der Offset einer neuen Allokation wurde aus dem **ersten angeforderten Segment** berechnet. Tuya liefert dieses Segment oft als unvollständiges Fragment mit PCR, aber noch ohne Video-PES (`first=137520`), während die vollständigen Videosegmente derselben Allokation roh bei DTS `0` beginnen. Der gecachte Offset verschob das fertige Segment deshalb um genau `137520` Ticks zu tief; HA zählte pro 90 s zwei Rücksprünge und der PAN-Player blieb ohne stabiles Bild.
+- Lösung: `pes_timestamps()` trennt echte PES-DTS-Werte vom PCR-Fallback. Der Rebase-Offset wird ausschließlich aus dem ersten Video-DTS berechnet; PCR-only-Fragmente werden bis zu sechsmal im Abstand von 0,4 s erneut geholt und nie gecacht. Die Prüfung des gepatchten Segments bleibt bei `timestamps()`, damit die ausgelieferte Timeline weiterhin monotonic ist. Token-Routen, Verschlüsselung, Audioentfernung, Entity-/Unique-IDs und Automationen bleiben unverändert; die Wallbox bleibt read-only.
+- Risiko: Ein unvollständiges Segment verzögert die Antwort um maximal 2,4 s; enthält es nach allen Versuchen weiterhin kein Video-PES, bleibt es ungepatcht und wird nicht gecacht. Das ist besser als ein dauerhaft falscher Offset für die gesamte Allokation.
+- Qualität: Neue Regressionstests `test_pes_timestamps_ignores_pcr_only_fragments` und `test_rebase_retries_pcr_only_segment_before_setting_offset`. 239 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. UI-, Stream- und Soak-Ergebnis werden nach Installation in den Release Notes dokumentiert.
+
+</details>
+
+---
+
+## [0.4.19] - 2026-11-28
 
 ### English
 
@@ -326,16 +434,21 @@
 - Quality: new regression test `test_rebase_uses_sibling_window_dts_not_only_counter`. 237 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
 - Live result: ❌ the demux still counted two regressions per 90 s (`~(28.83|59.84)s`, delta `1_463_280` ticks). The pan player only reached `readyState=2` at `currentTime≈6 s`, then `hls:false` and WebRTC without video. Forensics traced the offset error to exactly `137520` ticks; this led to 0.4.20.
 
----
-
-## [0.4.18] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Messung der live ausgelieferten Segmente zeigte, dass 0.4.17 die DTS-Rücksprünge nicht beseitigt: An jeder Allokationsgrenze startete das erste Segment der neuen Generation 1,5–7,5 s zu tief, alle folgenden liefen dann von diesem zu tiefen Wert weiter. Ursache: Der Offset wird pro Generation nur einmal aus der Playlist-Referenz des ersten Segments berechnet. Diese Referenz kann hinter dem global bereits an HA ausgelieferten Maximal-DTS zurückbleiben, weil HA Segmente überspringt und deren `last_dts` daher nie gemessen wird.
-- Lösung: Bevor ein neuer generationsweiser Offset berechnet wird, wird die Referenz gegen `state.next_dts` (höchster tatsächlich ausgelieferter DTS plus ein Frame) abgesichert. Liegt die Playlist-Referenz dahinter, gewinnt das globale Maximum; liegt die Roh-DTS des Segments bereits darüber, bleibt der Offset null. Ein neuer DEBUG-Eintrag dokumentiert Generation, Position, Referenz, Roh-DTS, Ziel und Offset – ausschließlich Zahlen, ohne URLs oder Tokens.
-- Qualität: Neuer Regressionstest `test_rebase_never_drops_below_served_maximum` für eine hinter dem Maximum liegende Referenz. 236 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
-- Live-Ergebnis: ❌ Der Clamp gegen `state.next_dts` griff nicht; die Demux-Messung fand drei Rücksprünge von etwa 1,45 s pro 90 s. Der PAN-Player blieb ohne stabiles HLS-Bild.
+- Der 0.4.18-Clamp gegen `state.next_dts` griff live nie: Der Zähler blieb hinter den DTS zurück, die bereits aus anderen Positionen des vier Segmente breiten Fensters ausgeliefert worden waren. Der neue DEBUG-Nachweis zeigte `reference` stets unterhalb der tatsächlich geservten DTS; die Demux-Messung fand weiterhin drei Rücksprünge von ~1,45 s pro 90 s.
+- Lösung: Der Offset einer neuen Allokation wird jetzt gegen das **Maximum aller im Fenster gemessenen DTS** plus ein Frame abgesichert (`first_dts`, `last_dts` und `next_dts`, 33-Bit-vergleichbar). Die Playlist-Referenz wird nur übernommen, wenn sie höher liegt. Der DEBUG-Eintrag enthält nun zusätzlich `next_dts` und `highest` – weiterhin reine Zahlen ohne URLs oder Tokens.
+- Qualität: Neuer Regressionstest `test_rebase_uses_sibling_window_dts_not_only_counter`. 237 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
+- Live-Ergebnis: ❌ Der Demux zählte weiterhin zwei Rücksprünge pro 90 s (`~(28.83|59.84)s`, Differenz `1_463_280` Ticks). Der PAN-Player erreichte nur `readyState=2` bei `currentTime≈6 s`, danach `hls:false` und WebRTC ohne Video. Die Forensik wies den Offset-Fehler um genau `137520` Ticks nach; daraus entstand 0.4.20.
+
+</details>
+
+---
+
+## [0.4.18] - 2026-11-28
 
 ### English
 
@@ -344,16 +457,21 @@
 - Quality: new regression test `test_rebase_never_drops_below_served_maximum` covers a reference behind the maximum. 236 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
 - Live result: ❌ the clamp against `state.next_dts` never fired; the demux measurement found three ~1.45 s regressions per 90 s. The pan player never obtained a stable HLS picture.
 
----
-
-## [0.4.17] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Live-Prüfung von 0.4.16 zeigte, dass der Ansatz nicht greift: Die Proxy-Playlist lief zwar sauber (`MEDIA-SEQUENCE` 7 → 36), aber die DTS-Messung über 90 s fand weiterhin drei Rücksprünge an den Diskontinuitätsgrenzen (dseq 4→5, 5→6, 6→7), und der PAN-Player wechselte nach ~40 s von HLS zu WebRTC ohne Video. Ursache: Der 0.4.16-Referenzwert wurde beim Erzeugen der Playlist aus Segmenten gelesen, die der Client noch nie abgerufen hatte. Ihr `last_dts` war `None`, sodass die Referenz von einem älteren, bereits abgerufenen Segment stammte und hinter der sichtbaren Playlist zurückblieb.
-- Lösung: Jedes Segment trägt jetzt eine Referenz aus der **Playlist-Reihenfolge**: gemessener letzter DTS des vorherigen Segments plus ein Frame, andernfalls die aus `#EXTINF` vorhergesagte DTS-Position. Beim Rebase wird zusätzlich der gemessene DTS des direkt vorangehenden Segments bevorzugt. Damit ist die Referenz unabhängig davon, ob der Client Segmente überspringt, cacht oder nie abruft; produzierte Lücken sind harmlos, Rücksprünge ausgeschlossen. Token-Routen, Verschlüsselung, Audioentfernung und Entity-/Device-Identitäten bleiben unverändert; die Wallbox bleibt read-only.
-- Qualität: Zwei Regressionstests decken den übersprungenen Segmentblock und ein nie abgerufenes Segment ab. 235 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
-- Live-Ergebnis: ❌ Die Playlist lief sauber (`MEDIA-SEQUENCE` 7 → 36), aber die 90-s-DTS-Messung fand drei Rücksprünge an allen Diskontinuitäten (1,5–7,5 s); der PAN-Player wechselte nach ~40 s zu WebRTC ohne Video.
+- Die Messung der live ausgelieferten Segmente zeigte, dass 0.4.17 die DTS-Rücksprünge nicht beseitigt: An jeder Allokationsgrenze startete das erste Segment der neuen Generation 1,5–7,5 s zu tief, alle folgenden liefen dann von diesem zu tiefen Wert weiter. Ursache: Der Offset wird pro Generation nur einmal aus der Playlist-Referenz des ersten Segments berechnet. Diese Referenz kann hinter dem global bereits an HA ausgelieferten Maximal-DTS zurückbleiben, weil HA Segmente überspringt und deren `last_dts` daher nie gemessen wird.
+- Lösung: Bevor ein neuer generationsweiser Offset berechnet wird, wird die Referenz gegen `state.next_dts` (höchster tatsächlich ausgelieferter DTS plus ein Frame) abgesichert. Liegt die Playlist-Referenz dahinter, gewinnt das globale Maximum; liegt die Roh-DTS des Segments bereits darüber, bleibt der Offset null. Ein neuer DEBUG-Eintrag dokumentiert Generation, Position, Referenz, Roh-DTS, Ziel und Offset – ausschließlich Zahlen, ohne URLs oder Tokens.
+- Qualität: Neuer Regressionstest `test_rebase_never_drops_below_served_maximum` für eine hinter dem Maximum liegende Referenz. 236 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
+- Live-Ergebnis: ❌ Der Clamp gegen `state.next_dts` griff nicht; die Demux-Messung fand drei Rücksprünge von etwa 1,45 s pro 90 s. Der PAN-Player blieb ohne stabiles HLS-Bild.
+
+</details>
+
+---
+
+## [0.4.17] - 2026-11-28
 
 ### English
 
@@ -362,15 +480,21 @@
 - Quality: two regression tests cover the skipped segment block and a never-fetched segment. 235 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean.
 - Live result: ❌ the playlist advanced cleanly (`MEDIA-SEQUENCE` 7 → 36), but the 90 s DTS measurement found three regressions at every discontinuity (1.5–7.5 s); the pan player switched to WebRTC without video after ~40 s.
 
----
-
-## [0.4.16] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- 0.4.15 hielt den HLS-Token und den Worker über einen Reload hinweg am Leben, der PAN-Player verschwand aber weiterhin nach etwa 40 Sekunden. Die Live-Diagnose zeigte eine eingefrorene HA-Playlist (`MEDIA-SEQUENCE:0`, drei Segmente, keine neuen Parts), während die lokale Tuya-Playlist normal weiterlief. Im HA-Worker traten `Packet corrupt` und DTS-Rücksprünge von 3–5 s auf. Ursache: Der Proxy rebasierte neue Segmente gegen einen globalen `next_dts`-Zähler, der nur beim tatsächlichen Abruf eines Segments aktualisiert wurde. Wenn der Client Segmente übersprang oder ein Refresh sie aus dem Fenster entfernte, hinkte die Referenz hinter der sichtbaren Playlist her und das nächste Allokationssegment erhielt einen zu niedrigen DTS. HA verwirft Pakete mit nicht monotonem DTS, erzeugt kein neues fMP4-Segment, die Playlist friert ein, der 30-s-Idle-Timer setzt `access_token = None` und der Browser verliert den Player.
-- Lösung: Jedes ausgelieferte Segment merkt sich die DTS des letzten Segments aus der zum Zeitpunkt der Playlist-Erzeugung sichtbaren Fensters. Der Rebase-Offset einer neuen Allokation wird gegen diese Referenz berechnet, nicht gegen den Abrufzähler. Damit bleibt die DTS-Folge in Playlist-Reihenfolge monoton, auch wenn Segmente übersprungen oder gecacht werden. Die ferngesteuerte Audioentfernung, Token-Routen, Verschlüsselung und Entity-/Device-Identitäten bleiben unverändert; die Wallbox bleibt read-only.
-- Qualität: Ein neuer Regressionstest simuliert einen übersprungenen Segmentblocks und prüft, dass die nächste Generation nicht unter den letzten DTS der Playlist rebast. 234 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Die Live-Prüfung von 0.4.16 zeigte, dass der Ansatz nicht greift: Die Proxy-Playlist lief zwar sauber (`MEDIA-SEQUENCE` 7 → 36), aber die DTS-Messung über 90 s fand weiterhin drei Rücksprünge an den Diskontinuitätsgrenzen (dseq 4→5, 5→6, 6→7), und der PAN-Player wechselte nach ~40 s von HLS zu WebRTC ohne Video. Ursache: Der 0.4.16-Referenzwert wurde beim Erzeugen der Playlist aus Segmenten gelesen, die der Client noch nie abgerufen hatte. Ihr `last_dts` war `None`, sodass die Referenz von einem älteren, bereits abgerufenen Segment stammte und hinter der sichtbaren Playlist zurückblieb.
+- Lösung: Jedes Segment trägt jetzt eine Referenz aus der **Playlist-Reihenfolge**: gemessener letzter DTS des vorherigen Segments plus ein Frame, andernfalls die aus `#EXTINF` vorhergesagte DTS-Position. Beim Rebase wird zusätzlich der gemessene DTS des direkt vorangehenden Segments bevorzugt. Damit ist die Referenz unabhängig davon, ob der Client Segmente überspringt, cacht oder nie abruft; produzierte Lücken sind harmlos, Rücksprünge ausgeschlossen. Token-Routen, Verschlüsselung, Audioentfernung und Entity-/Device-Identitäten bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: Zwei Regressionstests decken den übersprungenen Segmentblock und ein nie abgerufenes Segment ab. 235 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber.
+- Live-Ergebnis: ❌ Die Playlist lief sauber (`MEDIA-SEQUENCE` 7 → 36), aber die 90-s-DTS-Messung fand drei Rücksprünge an allen Diskontinuitäten (1,5–7,5 s); der PAN-Player wechselte nach ~40 s zu WebRTC ohne Video.
+
+</details>
+
+---
+
+## [0.4.16] - 2026-11-28
 
 ### English
 
@@ -378,16 +502,20 @@
 - Fix: every served segment now remembers the DTS of the last segment in the playlist window at the time the playlist was generated. The rebase offset of a new allocation is calculated against that reference instead of the fetch counter. DTS stays monotonic in playlist order even when segments are skipped or cached. Audio removal, token routes, encryption and entity/device identities are unchanged; the wallbox stays read-only.
 - Quality: a new regression test simulates a skipped segment block and verifies that the next generation is not rebased below the playlist's last DTS. 234 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI and long-running stream verification after installation is documented in the release notes.
 
----
-
-## [0.4.15] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Nach 0.4.14 erhielt das Frontend nach einem Integrations-Reload zwar sofort eine HLS-URL, der lokale Proxy lieferte die dazugehörige Playlist aber mit `404 not found`. Ursache: Beim Unload entfernte `unregister_coordinator()` alle Token-Routen, obwohl ein bereits laufender HLS-Worker seine alte lokale Playlist-URL weiter abfragte. Zusätzlich rief HA beim Inaktivwerden des Players `Stream.stop()` ohne Timeout auf; ein an der Upstream-Playlist blockierter Worker hielt das HA-Stream-Lock, sodass die nächste `camera/stream`-Anfrage bis zum Reload hängte.
-- Lösung: Der Proxy vergibt je Gerät einen stabilen opaken Token und registriert ihn nach dem Reload mit dem frischen Coordinator erneut; `restore()` stellt eine noch von einem Worker genutzte Route wieder her. Die Integration aktiviert für ihre Kameras HA's eigenen `preload_stream`-Pref, damit HA den HLS-Provider beim Inaktivwerden nicht über den blockierenden `Stream.stop()`-Pfad abbaut. Maskierte DEBUG-Meldungen zeigen nur einen Token-Hash und die Abbruchstufe der Playlist-Ermittlung – keine URL, kein Token, kein Key.
-- Risiken: `preload_stream` kann Streams bei HA-Start und nach Reloads früher starten und länger halten (etwas mehr CPU und Netzwerk). Der Pref wird beim Hinzufügen der Entität gesetzt und überschreibt eine manuelle Abschaltung bei jedem Neuladen. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
-- Qualität: Drei neue Regressionstests sichern Preload, Routen-Wiederherstellung und stabile Tokens über einen Reload hinweg; zusätzlich prüft der bestehende Redaction-Test, dass der Token nicht geloggt wird. 233 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- 0.4.15 hielt den HLS-Token und den Worker über einen Reload hinweg am Leben, der PAN-Player verschwand aber weiterhin nach etwa 40 Sekunden. Die Live-Diagnose zeigte eine eingefrorene HA-Playlist (`MEDIA-SEQUENCE:0`, drei Segmente, keine neuen Parts), während die lokale Tuya-Playlist normal weiterlief. Im HA-Worker traten `Packet corrupt` und DTS-Rücksprünge von 3–5 s auf. Ursache: Der Proxy rebasierte neue Segmente gegen einen globalen `next_dts`-Zähler, der nur beim tatsächlichen Abruf eines Segments aktualisiert wurde. Wenn der Client Segmente übersprang oder ein Refresh sie aus dem Fenster entfernte, hinkte die Referenz hinter der sichtbaren Playlist her und das nächste Allokationssegment erhielt einen zu niedrigen DTS. HA verwirft Pakete mit nicht monotonem DTS, erzeugt kein neues fMP4-Segment, die Playlist friert ein, der 30-s-Idle-Timer setzt `access_token = None` und der Browser verliert den Player.
+- Lösung: Jedes ausgelieferte Segment merkt sich die DTS des letzten Segments aus der zum Zeitpunkt der Playlist-Erzeugung sichtbaren Fensters. Der Rebase-Offset einer neuen Allokation wird gegen diese Referenz berechnet, nicht gegen den Abrufzähler. Damit bleibt die DTS-Folge in Playlist-Reihenfolge monoton, auch wenn Segmente übersprungen oder gecacht werden. Die ferngesteuerte Audioentfernung, Token-Routen, Verschlüsselung und Entity-/Device-Identitäten bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: Ein neuer Regressionstest simuliert einen übersprungenen Segmentblocks und prüft, dass die nächste Generation nicht unter den letzten DTS der Playlist rebast. 234 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+
+</details>
+
+---
+
+## [0.4.15] - 2026-11-28
 
 ### English
 
@@ -396,15 +524,21 @@
 - Risks: `preload_stream` can start streams earlier at HA startup and keep them alive longer after reloads (slightly more CPU and network use). The preference is set when the entity is added and overrides a manual disable on every reload. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 - Quality: three new regression tests cover preload, route restoration and stable tokens across a reload; the existing redaction test additionally verifies that the token is not logged. 233 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. UI and long-running stream verification after installation is documented in the release notes.
 
----
-
-## [0.4.14] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Live-Diagnose aus 0.4.13 zeigte `sync=47, packet_aligned=False`: Tuya ergänzt den AES-CBC-Ciphertext um 4, 8 oder 12 Byte PKCS7-Padding, damit die Länge ein Vielfaches von 16 ist. Ein TS-Paket ist aber 188 Byte, sodass die empfangenen 155856-/162064-Byte-Segmente nicht durch 188 teilbar waren und `strip_audio()` sie vollständig ablehnte. HA's FFmpeg verwirft das Padding beim Entschlüsseln; der Proxy tat es nicht und meldete `no audio found`.
-- Lösung: Der Proxy entfernt das PKCS7-Padding nach dem Entschlüsseln, wendet die PMT-/Audio-Bereinigung auf die TS-Pakete an und hängt die unveränderten Padding-Bytes vor dem Wiederverschlüsseln wieder an. Länge, Paketanzahl und AES-Kette bleiben erhalten. Drei bestehende Regressionstests wurden um das Padding erweitert; 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
-- Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+- Nach 0.4.14 erhielt das Frontend nach einem Integrations-Reload zwar sofort eine HLS-URL, der lokale Proxy lieferte die dazugehörige Playlist aber mit `404 not found`. Ursache: Beim Unload entfernte `unregister_coordinator()` alle Token-Routen, obwohl ein bereits laufender HLS-Worker seine alte lokale Playlist-URL weiter abfragte. Zusätzlich rief HA beim Inaktivwerden des Players `Stream.stop()` ohne Timeout auf; ein an der Upstream-Playlist blockierter Worker hielt das HA-Stream-Lock, sodass die nächste `camera/stream`-Anfrage bis zum Reload hängte.
+- Lösung: Der Proxy vergibt je Gerät einen stabilen opaken Token und registriert ihn nach dem Reload mit dem frischen Coordinator erneut; `restore()` stellt eine noch von einem Worker genutzte Route wieder her. Die Integration aktiviert für ihre Kameras HA's eigenen `preload_stream`-Pref, damit HA den HLS-Provider beim Inaktivwerden nicht über den blockierenden `Stream.stop()`-Pfad abbaut. Maskierte DEBUG-Meldungen zeigen nur einen Token-Hash und die Abbruchstufe der Playlist-Ermittlung – keine URL, kein Token, kein Key.
+- Risiken: `preload_stream` kann Streams bei HA-Start und nach Reloads früher starten und länger halten (etwas mehr CPU und Netzwerk). Der Pref wird beim Hinzufügen der Entität gesetzt und überschreibt eine manuelle Abschaltung bei jedem Neuladen. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: Drei neue Regressionstests sichern Preload, Routen-Wiederherstellung und stabile Tokens über einen Reload hinweg; zusätzlich prüft der bestehende Redaction-Test, dass der Token nicht geloggt wird. 233 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+
+</details>
+
+---
+
+## [0.4.14] - 2026-11-28
 
 ### English
 
@@ -412,43 +546,58 @@
 - Fix: the proxy removes the PKCS7 padding after decryption, applies PMT/audio cleanup to the TS packets and re-appends the unchanged padding bytes before re-encryption. Length, packet count and the AES chain stay intact. Three existing regression tests now cover padding; 230 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI and long-running stream verification after installation is documented in the release notes.
 - Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 
----
-
-## [0.4.13] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Live-Diagnose aus 0.4.12 zeigte `HLS audio cleanup: no audio found`, obwohl frische PAN-Segmente nachweislich Audio enthalten. Der Proxy entschlüsselte mit dem Key/IV der Allokationsmetadaten, während der Client die Key-Zeile der gerade ausgelieferten Playlist verwendet. Weicht die allokierte Signatur ab, entschlüsselt der Proxy Müll und `strip_audio()` erkennt keine TS-Struktur.
-- Lösung: Die lokale Key-Zeile des Segments hat jetzt Vorrang; Allokationsmetadaten dienen nur noch als Fallback. Zusätzlich protokolliert der Proxy bei DEBUG die entschlüsselte Sync-Byte- und Paketausrichtung. Keine Änderung an Entity-IDs, Unique-IDs, Automationen, Device-Identifiers oder Schreibpfaden; die Wallbox bleibt read-only. 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Die Live-Diagnose aus 0.4.13 zeigte `sync=47, packet_aligned=False`: Tuya ergänzt den AES-CBC-Ciphertext um 4, 8 oder 12 Byte PKCS7-Padding, damit die Länge ein Vielfaches von 16 ist. Ein TS-Paket ist aber 188 Byte, sodass die empfangenen 155856-/162064-Byte-Segmente nicht durch 188 teilbar waren und `strip_audio()` sie vollständig ablehnte. HA's FFmpeg verwirft das Padding beim Entschlüsseln; der Proxy tat es nicht und meldete `no audio found`.
+- Lösung: Der Proxy entfernt das PKCS7-Padding nach dem Entschlüsseln, wendet die PMT-/Audio-Bereinigung auf die TS-Pakete an und hängt die unveränderten Padding-Bytes vor dem Wiederverschlüsseln wieder an. Länge, Paketanzahl und AES-Kette bleiben erhalten. Drei bestehende Regressionstests wurden um das Padding erweitert; 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+</details>
+
+---
+
+## [0.4.13] - 2026-11-28
 
 ### English
 
 - The live diagnostics from 0.4.12 showed `HLS audio cleanup: no audio found` although fresh pan segments demonstrably contain audio. The proxy decrypted with the key/IV from allocation metadata while the client uses the key line of the playlist it is currently reading. When the allocated signature differs, the proxy decrypts garbage and `strip_audio()` sees no TS structure.
 - Fix: the segment's local key line now takes priority; allocation metadata is only a fallback. DEBUG logging additionally reports the decrypted sync byte and packet alignment. No change to entity IDs, unique IDs, automations, device identifiers or write paths; the wallbox stays read-only. 230 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI verification after installation is documented in the release notes.
 
----
-
-## [0.4.12] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die partielle AES-Behandlung aus 0.4.11 ist lokal nachgewiesen, greift im Live-PAN-Stream aber weiterhin nicht. Zur Eingrenzung ergänzt der Proxy maskierte `DEBUG`-Meldungen: empfangene Segmentlänge, TS-Synchronisation, Metadatenverfügbarkeit, jeder Abbruchpunkt der Audioentfernung und das Überspringen des Timestamp-Rebase. Es gibt keine Verhaltensänderung und keine neuen Geheimnis- oder Log-Risiken; die Meldungen erscheinen nur bei aktiviertem Debug-Log-Level.
-- 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+- Die Live-Diagnose aus 0.4.12 zeigte `HLS audio cleanup: no audio found`, obwohl frische PAN-Segmente nachweislich Audio enthalten. Der Proxy entschlüsselte mit dem Key/IV der Allokationsmetadaten, während der Client die Key-Zeile der gerade ausgelieferten Playlist verwendet. Weicht die allokierte Signatur ab, entschlüsselt der Proxy Müll und `strip_audio()` erkennt keine TS-Struktur.
+- Lösung: Die lokale Key-Zeile des Segments hat jetzt Vorrang; Allokationsmetadaten dienen nur noch als Fallback. Zusätzlich protokolliert der Proxy bei DEBUG die entschlüsselte Sync-Byte- und Paketausrichtung. Keine Änderung an Entity-IDs, Unique-IDs, Automationen, Device-Identifiers oder Schreibpfaden; die Wallbox bleibt read-only. 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI-Prüfung nach Installation wird in den Release Notes dokumentiert.
+
+</details>
+
+---
+
+## [0.4.12] - 2026-11-28
 
 ### English
 
 - The partial AES handling from 0.4.11 is proven locally but still has no effect on the live pan stream. To narrow this down, the proxy adds masked `DEBUG` messages: received segment length, TS synchronisation, metadata availability, every exit point of audio removal and skipped timestamp rebasing. There is no behaviour change and no new secret or logging risk; messages only appear with debug logging enabled.
 - 230 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 
----
-
-## [0.4.11] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- 0.4.10 entfernte Audio zwar beim Ausliefern jedes verschlüsselten Segments, blieb im PAN-Livestream aber weiterhin wirkungslos. Ursache: Ein MPEG-TS-Paket ist 188 Byte und damit nur bei einer durch vier teilbaren Paketanzahl AES-Block-aligned. Die bisherige `decrypt()`-Prüfung lehnte alle anderen Längen ab, sodass genau die betroffenen Segmente unberührt blieben. Zusätzlich konnte ein führendes `0x47` im Ciphertext ein verschlüsseltes Segment als unverschlüsselt maskieren.
-- Lösung: Der Proxy erkennt Verschlüsselung jetzt über die vollständige 188-Byte-Paketsynchronisation. `decrypt_segment()`/`encrypt_segment()` verarbeiten alle vollständigen AES-Blöcke und lassen einen unvollständigen 4-, 8- oder 12-Byte-Rest bytegleich stehen; `strip_audio()` überspringt Pakete ohne Syncbyte und behält diesen Rest unverändert. Paketanzahl, Länge und AES-Kette bleiben erhalten; der PMT-Rewrite funktioniert jetzt auch bei 829- oder 862-Paket-Segmenten. Sieben neue Regressionstests sichern partielle Blöcke, Sync-Erkennung und den Cipher-Tail. 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
-- Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+- Die partielle AES-Behandlung aus 0.4.11 ist lokal nachgewiesen, greift im Live-PAN-Stream aber weiterhin nicht. Zur Eingrenzung ergänzt der Proxy maskierte `DEBUG`-Meldungen: empfangene Segmentlänge, TS-Synchronisation, Metadatenverfügbarkeit, jeder Abbruchpunkt der Audioentfernung und das Überspringen des Timestamp-Rebase. Es gibt keine Verhaltensänderung und keine neuen Geheimnis- oder Log-Risiken; die Meldungen erscheinen nur bei aktiviertem Debug-Log-Level.
+- 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+</details>
+
+---
+
+## [0.4.11] - 2026-11-28
 
 ### English
 
@@ -456,15 +605,20 @@
 - Fix: the proxy now detects encryption via full 188-byte packet synchronisation. `decrypt_segment()`/`encrypt_segment()` process every complete AES block and keep an incomplete 4-, 8- or 12-byte tail byte-for-byte; `strip_audio()` skips packets without a sync byte and preserves that tail. Packet count, length and the AES chain stay intact; PMT rewriting now works for 829- and 862-packet segments as well. Seven new regression tests cover partial blocks, sync detection and the cipher tail. 230 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI and long-running stream verification after installation is documented in the release notes.
 - Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 
----
-
-## [0.4.10] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- 0.4.9 bereinigte die PMT dank PAT-Zuordnung, blieb im laufenden PAN-Stream aber weiterhin wirkungslos: Ein frischer Proxy-Auszug (19:15 Uhr) enthielt noch immer Audiopakete und eine PMT mit Audioeintrag. Die Ursache war die Kopplung der Audioentfernung an den Timestamp-Rebase: Segmente aus älteren Allokationen werden vom Rebase bewusst übersprungen und behielten dadurch ihre Audiospur. HA meldete weiterhin `ADTS AAC detected`, `Packet corrupt` und `Error muxing stream (Invalid argument)`; der More-info-Dialog blieb ohne Player.
-- Lösung: Der Proxy entfernt Audio jetzt beim Ausliefern **jedes** verschlüsselten Segments, unabhängig vom Rebase. Er entschlüsselt mit dem zugehörigen Schlüssel, wendet die PAT-gestützte PMT-Bereinigung an und verschlüsselt mit demselben Schlüssel neu; fällt die Allokationsmetadaten aus, nutzt er die lokale Key-Zeile der Playlist. Paketanzahl, AES-CBC-Ausrichtung und Rebasing bleiben unverändert. Zwei neue Regressionstests sichern das Überspringen des Rebase und das Fehlen von Segmentmetadaten. 223 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- 0.4.10 entfernte Audio zwar beim Ausliefern jedes verschlüsselten Segments, blieb im PAN-Livestream aber weiterhin wirkungslos. Ursache: Ein MPEG-TS-Paket ist 188 Byte und damit nur bei einer durch vier teilbaren Paketanzahl AES-Block-aligned. Die bisherige `decrypt()`-Prüfung lehnte alle anderen Längen ab, sodass genau die betroffenen Segmente unberührt blieben. Zusätzlich konnte ein führendes `0x47` im Ciphertext ein verschlüsseltes Segment als unverschlüsselt maskieren.
+- Lösung: Der Proxy erkennt Verschlüsselung jetzt über die vollständige 188-Byte-Paketsynchronisation. `decrypt_segment()`/`encrypt_segment()` verarbeiten alle vollständigen AES-Blöcke und lassen einen unvollständigen 4-, 8- oder 12-Byte-Rest bytegleich stehen; `strip_audio()` überspringt Pakete ohne Syncbyte und behält diesen Rest unverändert. Paketanzahl, Länge und AES-Kette bleiben erhalten; der PMT-Rewrite funktioniert jetzt auch bei 829- oder 862-Paket-Segmenten. Sieben neue Regressionstests sichern partielle Blöcke, Sync-Erkennung und den Cipher-Tail. 230 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
 - Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+</details>
+
+---
+
+## [0.4.10] - 2026-11-28
 
 ### English
 
@@ -472,15 +626,20 @@
 - Fix: the proxy now removes audio when serving **every** encrypted segment, independent of rebasing. It decrypts with the matching key, applies the PAT-based PMT cleanup and re-encrypts with the same key; if allocation metadata is missing, it uses the playlist's local key line instead. Packet count, AES-CBC alignment and rebasing remain unchanged. Two new regression tests cover skipped rebasing and missing segment metadata. 223 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI and long-running stream verification after installation is documented in the release notes.
 - Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 
----
-
-## [0.4.9] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- 0.4.8 entfernte Audio bereits aus dem PAN-HLS-Stream, blieb aber wirkungslos: Ein echter, entschlüsselter Tuya-Segmentauszug zeigt strukturell gültige PAT/PMT-Sektionen mit ungültiger CRC. Der Proxy vertraute der CRC und änderte nichts; HA meldete daraufhin `sample rate not set` und `Error muxing stream (Invalid argument)`. Der More-info-Dialog blieb ohne Player.
-- Lösung: Der Proxy ermittelt die PMT-PID aus der PAT-Programmtabelle, toleriert dabei die defekte Tuya-CRC und schreibt die PMT ohne Audioeintrag mit frischer CRC neu. Audio-Pakete werden weiterhin durch Null-Pakete ersetzt; Paketanzahl, AES-CBC-Ausrichtung und Timestamp-Rebasing bleiben unverändert. Am realen Auszug (843 TS-Pakete) ändern sich 24 Pakete, die neue PMT hat eine gültige CRC und keinen Audioeintrag mehr. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
-- Qualität: Vier neue Regressionstests sichern PAT-gestützte PMT-Erkennung, defekte CRC, Null-Pakete, CRC-Neuberechnung und video-only-Segmente. 221 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+- 0.4.9 bereinigte die PMT dank PAT-Zuordnung, blieb im laufenden PAN-Stream aber weiterhin wirkungslos: Ein frischer Proxy-Auszug (19:15 Uhr) enthielt noch immer Audiopakete und eine PMT mit Audioeintrag. Die Ursache war die Kopplung der Audioentfernung an den Timestamp-Rebase: Segmente aus älteren Allokationen werden vom Rebase bewusst übersprungen und behielten dadurch ihre Audiospur. HA meldete weiterhin `ADTS AAC detected`, `Packet corrupt` und `Error muxing stream (Invalid argument)`; der More-info-Dialog blieb ohne Player.
+- Lösung: Der Proxy entfernt Audio jetzt beim Ausliefern **jedes** verschlüsselten Segments, unabhängig vom Rebase. Er entschlüsselt mit dem zugehörigen Schlüssel, wendet die PAT-gestützte PMT-Bereinigung an und verschlüsselt mit demselben Schlüssel neu; fällt die Allokationsmetadaten aus, nutzt er die lokale Key-Zeile der Playlist. Paketanzahl, AES-CBC-Ausrichtung und Rebasing bleiben unverändert. Zwei neue Regressionstests sichern das Überspringen des Rebase und das Fehlen von Segmentmetadaten. 223 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+</details>
+
+---
+
+## [0.4.9] - 2026-11-28
 
 ### English
 
@@ -488,15 +647,20 @@
 - Fix: the proxy takes the PMT PID from the PAT program table, tolerates Tuya's broken CRC and rewrites the PMT without audio entries with a fresh CRC. Audio packets are still replaced by null packets; packet count, AES-CBC alignment and timestamp rebasing remain unchanged. On the real excerpt (843 TS packets) 24 packets change, the new PMT has a valid CRC and no audio entry. The UI and long-running stream verification after installation is documented in the release notes.
 - Quality: four new regression tests cover PAT-based PMT detection, broken CRC, null packets, CRC regeneration and video-only segments. 221 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 
----
-
-## [0.4.8] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Nach dem Proxy-Wechsel in 0.4.7 lieferte die PAN-Kamera im UI noch kein Bild. Die maskierten HA-Logs zeigen `Error parsing ADTS frame header!` aus `libav.aac_adtstoasc` und `Error muxing stream (Invalid data found when processing input)`; der Streamworker startete daraufhin im Zehn-Sekunden-Takt neu. Tuya sendet im HLS-Stream dieser Kamera fehlerhafte ADTS-AAC-Audioframes. HA erkennt das ADTS-Muster am ersten Paket, aktiviert den `aac_adtstoasc`-Filter und bricht beim Muxen ab.
-- Lösung: Der lokale HLS-Proxy entfernt Audiospuren aus der PMT und ersetzt Audio-Pakete durch Null-Pakete. Die Anzahl der 188-Byte-Pakete bleibt unverändert, damit AES-CBC-Ausrichtung und Timestamp-Rebasing erhalten bleiben; unverschlüsselte Segmente werden ebenso bereinigt. Video-only-Streams bleiben bytegleich. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
-- Qualität: Drei neue Regressionstests sichern PMT-Rewrite, CRC-Prüfung, Null-Pakete und die Unversehrtheit video-only-Segmente. 220 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+- 0.4.8 entfernte Audio bereits aus dem PAN-HLS-Stream, blieb aber wirkungslos: Ein echter, entschlüsselter Tuya-Segmentauszug zeigt strukturell gültige PAT/PMT-Sektionen mit ungültiger CRC. Der Proxy vertraute der CRC und änderte nichts; HA meldete daraufhin `sample rate not set` und `Error muxing stream (Invalid argument)`. Der More-info-Dialog blieb ohne Player.
+- Lösung: Der Proxy ermittelt die PMT-PID aus der PAT-Programmtabelle, toleriert dabei die defekte Tuya-CRC und schreibt die PMT ohne Audioeintrag mit frischer CRC neu. Audio-Pakete werden weiterhin durch Null-Pakete ersetzt; Paketanzahl, AES-CBC-Ausrichtung und Timestamp-Rebasing bleiben unverändert. Am realen Auszug (843 TS-Pakete) ändern sich 24 Pakete, die neue PMT hat eine gültige CRC und keinen Audioeintrag mehr. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Qualität: Vier neue Regressionstests sichern PAT-gestützte PMT-Erkennung, defekte CRC, Null-Pakete, CRC-Neuberechnung und video-only-Segmente. 221 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+</details>
+
+---
+
+## [0.4.8] - 2026-11-28
 
 ### English
 
@@ -504,15 +668,20 @@
 - Fix: the local HLS proxy removes audio entries from the PMT and replaces audio packets with null packets. The number of 188-byte packets stays unchanged so AES-CBC alignment and timestamp rebasing remain intact; clear segments are cleaned as well. Video-only streams stay byte-identical. The UI and long-running stream verification after installation is documented in the release notes.
 - Quality: three new regression tests cover the PMT rewrite, CRC validation, null packets and untouched video-only segments. 220 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 
----
-
-## [0.4.7] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- PAN-Stabilität: Ein 8-Minuten-UI-Soak am 28.11.2026 zeigte, dass der WebRTC-Player der netzversorgten Kamera nach etwa fünf Minuten verschwand, obwohl Home Assistant weiter `streaming` meldete. Die bei Streamstart frisch allokierte signierte RTSP-URL läuft nach rund fünf Minuten ab; go2rtc behält seine eigene Kopie dieser URL, die `Stream.update_source()` nicht ersetzen kann. Die Logs zeigen dazu einen 404 auf der laufenden Quelle und `i/o timeout`-Meldungen auf den signierten URLs (ausschließlich maskiert dokumentiert).
-- Lösung: Alle Kameras nutzen für das Video jetzt den bewährten lokalen HLS-Re-Proxy. Er hält eine stabile lokale `index.m3u8` und erneuert die Allokation im Hintergrund; damit sehen HA und go2rtc keine ablaufende signierte URL mehr. Stillbilder nutzen weiterhin die direkt allokierte Quelle, und ohne Proxy-Route bleibt die direkte Fallback-Kette erhalten. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade sind unverändert; die Wallbox bleibt read-only.
-- Qualität: Die Kamera-Regressionstests prüfen jetzt den stabilen Proxy für beide Kameras, den direkten RTSP-Fallback ohne Proxy und das Renewal über dieselbe lokale URL. 217 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach der Installation wird in den Release Notes dokumentiert.
+- Nach dem Proxy-Wechsel in 0.4.7 lieferte die PAN-Kamera im UI noch kein Bild. Die maskierten HA-Logs zeigen `Error parsing ADTS frame header!` aus `libav.aac_adtstoasc` und `Error muxing stream (Invalid data found when processing input)`; der Streamworker startete daraufhin im Zehn-Sekunden-Takt neu. Tuya sendet im HLS-Stream dieser Kamera fehlerhafte ADTS-AAC-Audioframes. HA erkennt das ADTS-Muster am ersten Paket, aktiviert den `aac_adtstoasc`-Filter und bricht beim Muxen ab.
+- Lösung: Der lokale HLS-Proxy entfernt Audiospuren aus der PMT und ersetzt Audio-Pakete durch Null-Pakete. Die Anzahl der 188-Byte-Pakete bleibt unverändert, damit AES-CBC-Ausrichtung und Timestamp-Rebasing erhalten bleiben; unverschlüsselte Segmente werden ebenso bereinigt. Video-only-Streams bleiben bytegleich. Die UI- und Dauerstream-Prüfung nach Installation wird in den Release Notes dokumentiert.
+- Qualität: Drei neue Regressionstests sichern PMT-Rewrite, CRC-Prüfung, Null-Pakete und die Unversehrtheit video-only-Segmente. 220 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+
+</details>
+
+---
+
+## [0.4.7] - 2026-11-28
 
 ### English
 
@@ -520,16 +689,20 @@
 - Fix: every camera now uses the proven local HLS reverse proxy for video. It serves one stable local `index.m3u8` and renews the upstream allocation in the background, so HA and go2rtc never see an expiring signed URL. Still images continue to use the directly allocated source, and the direct fallback chain remains in place without a proxy route. Entity IDs, unique IDs, automations, device identifiers and write paths are unchanged; the wallbox stays read-only.
 - Quality: camera regression tests now cover the stable proxy for both cameras, the direct RTSP fallback without a proxy and renewal through the same local URL. 217 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. The UI and long-running stream verification after installation is documented in the release notes.
 
----
-
-## [0.4.6] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Livebild des Türspions: Tuya liefert für Segmente und Keys unter anderem `Content-Type: video/mp2t; charset=binary`. aiohttp lehnt Parameter im `content_type`-Argument von `web.Response` ab (`ValueError: charset must not be in content_type argument`); der Proxy gab dadurch statt der Videodaten einen Fehler zurück und der More-info-Dialog blieb in der Ladeanimation. Alle Upstream-MIME-Typen werden jetzt auf den nackten Medientyp normalisiert, mit den sicheren Defaults `video/mp2t` und `application/octet-stream`.
-- Startpfad: Ein bereits fehlgeschlagener HA-Streamworker wird vor der frischen Quelle gestoppt, damit kein alter Worker mit abgelaufener URL parallel retryt. Das Stoppen wird auf zwei Sekunden begrenzt: Ein blockierter Worker darf HA's Start/Stop-Lock nicht halten und die Frontend-Anfrage `camera/stream` nicht hängen lassen. Damit bekommt der Player auch nach einem längeren Lauf wieder eine Stream-URL.
-- Qualität: Drei neue Regressionstests sichern `video/mp2t; charset=binary`, `application/octet-stream; charset=binary` und einen absichtlich hängenden Worker-Stop; 216 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only. Alle CI-Läufe für `184d16e` und `v0.4.6` sind grün (Release ZIP, Validate, Tests, CodeQL).
-- UI-Evidenz nach Installation: In einem frischen Browser-Tab mit aktivem HA-WebSocket rendert `more-info-camera` einen `<ha-camera-stream>`; der Türspion erreicht `readyState=4`, 1920×1080, `paused=false`, `error=null`, und `currentTime` steigt über sechs Sekunden von 31,17 auf 37,19 s – sichtbares Video statt Ladeanimation, ohne Netzwerk- oder Konsolenfehler. Frühere Proben hatten denselben Tab per `Page.navigate` in den Back-Forward Cache geschickt (`Page entered Back-Forward Cache`, fehlgeschlagener dynamischer Modul-Import), wodurch die Kamera-Komponente leer blieb; dieser Testfehler ist behoben. Die PAN-Kamera liefert über `ha-web-rtc-player` ebenfalls Video (`readyState=4`, 640×360, laufende Zeit); wiederholte `i/o timeout`-Meldungen auf kurzlebigen signierten Tuya-RTSP-URLs des direkten Pfads bleiben Gegenstand der laufenden Stabilitätsprüfung. Keine Signatur, URL, Token oder Geräte-ID in dieser Dokumentation.
+- PAN-Stabilität: Ein 8-Minuten-UI-Soak am 28.11.2026 zeigte, dass der WebRTC-Player der netzversorgten Kamera nach etwa fünf Minuten verschwand, obwohl Home Assistant weiter `streaming` meldete. Die bei Streamstart frisch allokierte signierte RTSP-URL läuft nach rund fünf Minuten ab; go2rtc behält seine eigene Kopie dieser URL, die `Stream.update_source()` nicht ersetzen kann. Die Logs zeigen dazu einen 404 auf der laufenden Quelle und `i/o timeout`-Meldungen auf den signierten URLs (ausschließlich maskiert dokumentiert).
+- Lösung: Alle Kameras nutzen für das Video jetzt den bewährten lokalen HLS-Re-Proxy. Er hält eine stabile lokale `index.m3u8` und erneuert die Allokation im Hintergrund; damit sehen HA und go2rtc keine ablaufende signierte URL mehr. Stillbilder nutzen weiterhin die direkt allokierte Quelle, und ohne Proxy-Route bleibt die direkte Fallback-Kette erhalten. Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade sind unverändert; die Wallbox bleibt read-only.
+- Qualität: Die Kamera-Regressionstests prüfen jetzt den stabilen Proxy für beide Kameras, den direkten RTSP-Fallback ohne Proxy und das Renewal über dieselbe lokale URL. 217 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Die UI- und Dauerstream-Prüfung nach der Installation wird in den Release Notes dokumentiert.
+
+</details>
+
+---
+
+## [0.4.6] - 2026-11-28
 
 ### English
 
@@ -538,17 +711,21 @@
 - Quality: three new regression tests cover `video/mp2t; charset=binary`, `application/octet-stream; charset=binary` and a deliberately blocked worker stop; 216 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations and write paths are unchanged; the wallbox stays read-only. All CI runs for `184d16e` and `v0.4.6` are green (Release ZIP, Validate, Tests, CodeQL).
 - UI evidence after installation: in a fresh browser tab with an active HA WebSocket, `more-info-camera` renders an `<ha-camera-stream>`; the door viewer reaches `readyState=4`, 1920×1080, `paused=false`, `error=null`, and `currentTime` advances from 31.17 to 37.19 s over six seconds — visible video instead of a loading spinner, with no network or console errors. Earlier probes had navigated the same tab into the Back-Forward Cache (`Page entered Back-Forward Cache`, failed dynamic module import), leaving the camera component empty; that test artefact is fixed. The pan/tilt camera also delivers video via `ha-web-rtc-player` (`readyState=4`, 640×360, advancing time). Repeated `i/o timeout` messages on short-lived signed Tuya RTSP URLs of the direct path remain under stability investigation. No signature, URL, token or device ID appears in this documentation.
 
----
-
-## [0.4.5] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Sicherheit: Der destruktive Schalter `sd_format` („Speicherkarte formatieren (löscht alle Daten)“) ist bei neuen Installationen standardmäßig deaktiviert (`entity_registry_enabled_default=False`). Bestehende Installationen behalten ihren Registry-Zustand; der Schalter bleibt manuell aktivierbar. Assist und Automationen können ihn frisch eingerichtete Systeme nicht versehentlich auslösen.
-- Eindeutigkeit: `basic_device_volume` und `volume` teilten den Anzeigenamen „Lautstärke“; ersterer heißt jetzt „Lautstärke (Grundeinstellung)“. Die Unique-IDs bleiben an den DPS-Code gebunden und sind unverändert.
-- Doku: Der lokale HLS-Re-Proxy wird in README und Architektur jetzt korrekt als Hauptpfad für batteriebetriebene Kameras beschrieben (seit 0.4.1), statt als letzter Fallback. Der deutsche Text benutzt durchgängig „Geräte-API“.
-- Qualität: Zwei weitere Regressionstests sichern das deaktivierte SD-Format-Default und die Read-only-Garantie der Wallbox; der Eindeutigkeitstest prüft jetzt die tatsächlichen Entity-Descriptions statt nur der Übersetzungsschlüssel. 213 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Stream-Code, Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade unverändert; die Wallbox bleibt read-only.
-- Evidenz: Die korrigierte Hash-Evidenz bezieht sich auf 0.4.4: Das veröffentlichte Release-Asset `tuya_project_cloud.zip` hat SHA-256 `1e3f64ed…b317092c`, das lokal gebaute ZIP mit `af250cd5…` ist dateiweise bytegleich und unterscheidet sich nur in den ZIP-Zeitstempeln. Der Wert `af250cd5…` wird nicht mehr als Release-Hash zitiert; der 0.4.5-Asset-Hash wird nach dem Release separat belegt.
+- Livebild des Türspions: Tuya liefert für Segmente und Keys unter anderem `Content-Type: video/mp2t; charset=binary`. aiohttp lehnt Parameter im `content_type`-Argument von `web.Response` ab (`ValueError: charset must not be in content_type argument`); der Proxy gab dadurch statt der Videodaten einen Fehler zurück und der More-info-Dialog blieb in der Ladeanimation. Alle Upstream-MIME-Typen werden jetzt auf den nackten Medientyp normalisiert, mit den sicheren Defaults `video/mp2t` und `application/octet-stream`.
+- Startpfad: Ein bereits fehlgeschlagener HA-Streamworker wird vor der frischen Quelle gestoppt, damit kein alter Worker mit abgelaufener URL parallel retryt. Das Stoppen wird auf zwei Sekunden begrenzt: Ein blockierter Worker darf HA's Start/Stop-Lock nicht halten und die Frontend-Anfrage `camera/stream` nicht hängen lassen. Damit bekommt der Player auch nach einem längeren Lauf wieder eine Stream-URL.
+- Qualität: Drei neue Regressionstests sichern `video/mp2t; charset=binary`, `application/octet-stream; charset=binary` und einen absichtlich hängenden Worker-Stop; 216 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only. Alle CI-Läufe für `184d16e` und `v0.4.6` sind grün (Release ZIP, Validate, Tests, CodeQL).
+- UI-Evidenz nach Installation: In einem frischen Browser-Tab mit aktivem HA-WebSocket rendert `more-info-camera` einen `<ha-camera-stream>`; der Türspion erreicht `readyState=4`, 1920×1080, `paused=false`, `error=null`, und `currentTime` steigt über sechs Sekunden von 31,17 auf 37,19 s – sichtbares Video statt Ladeanimation, ohne Netzwerk- oder Konsolenfehler. Frühere Proben hatten denselben Tab per `Page.navigate` in den Back-Forward Cache geschickt (`Page entered Back-Forward Cache`, fehlgeschlagener dynamischer Modul-Import), wodurch die Kamera-Komponente leer blieb; dieser Testfehler ist behoben. Die PAN-Kamera liefert über `ha-web-rtc-player` ebenfalls Video (`readyState=4`, 640×360, laufende Zeit); wiederholte `i/o timeout`-Meldungen auf kurzlebigen signierten Tuya-RTSP-URLs des direkten Pfads bleiben Gegenstand der laufenden Stabilitätsprüfung. Keine Signatur, URL, Token oder Geräte-ID in dieser Dokumentation.
+
+</details>
+
+---
+
+## [0.4.5] - 2026-11-28
 
 ### English
 
@@ -558,16 +735,22 @@
 - Quality: two further regression tests guard the disabled SD-format default and the wallbox read-only guarantee; the uniqueness test now checks actual entity descriptions instead of only translation keys. 213 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. Stream code, entity IDs, unique IDs, automations, device identifiers and write paths unchanged; the wallbox stays read-only.
 - Evidence: the corrected hash evidence refers to 0.4.4: the published release asset `tuya_project_cloud.zip` has SHA-256 `1e3f64ed…b317092c`, while the locally built ZIP with `af250cd5…` is byte-identical file by file and differs only in ZIP timestamps. The value `af250cd5…` is no longer cited as the release hash; the 0.4.5 asset hash is recorded separately after the release.
 
----
-
-## [0.4.4] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- UX-Audit aller sichtbaren Entitäten und Texte: DPS-Aliase mit mehreren Codes pro Namen erhalten jetzt eigene Anzeigenamen (`Luftfeuchtigkeit (Rohwert 2)`, `Temperatur (Rohwert 2/3)`, `CO₂ (Rohwert 2)`, `PM2,5 (Rohwert 2)`, `Spannung (Rohwert 2)`, `Strom (Rohwert 2)`, `Energie (Rohwert 2)`). Damit zeigt kein Gerät zwei Entitäten mit identischem Namen mehr. Unbekannte DPS-Codes erscheinen nur noch klar als Code gekennzeichnet (`Tuya-Wert (Code: …)`) statt als nackter Rohwert.
-- Beschreibende Namen statt Fachchinesisch: `humanoid_filter` heißt jetzt „Nur-Personen-Filter“ (ein Filter für erkannte Personen, kein Schalter für die Erkennung), `sd_format` warnt ausdrücklich vor dem Löschen aller Daten, `enable`/`record`/`pir_switch`/`doorbell_active` sind als Aktionen benannt. „Energie (Zählerstand)“ unterscheidet sich jetzt vom Schatten-Sensor „Gesamtenergie“; „Gerätestatus (Rohwert)“, „Heartbeat (Verbindungsüberwachung)“, „Energiesparmodus (Stufe)“ und „Livestreams bereitstellen (HLS)“ sind für Normalnutzer sofort verständlich. Diagnostics ersetzt `sha256-prefix (12 chars)` durch `pseudonymized device ID`.
-- DE und EN bleiben vollständig key- und platzhaltergleich, inklusive der neuen Regressionstests für eindeutige Namen, gekennzeichnete Codes und die Sicherheitshinweise. Entity-IDs, Unique-IDs, Automationen, Entity-Kategorien, Schreibpfade und Stream-Code sind unverändert; die Wallbox bleibt read-only.
-- Qualität: 211 Tests grün (vier neue UX-Regressionstests), `ruff check`, `ruff format --check` und `git diff --check` sauber. Nach dem Upgrade in Home Assistant: beide Kameras 140 s durchgehend `streaming`, Stillbilder beider Kameras erfolgreich, 0 Stream-Fehler beim Türspion. Die PAN-Kamera zeigte einen einzelnen initialen RTSP-404, den die bestehende Resilienz sofort durch `Stream.update_source()` mit frischer Allokation behob (`Started stream`, `Updating stream source`, danach 46 s ohne weitere Fehler). Keine DEBUG-Overrides aktiv.
+- Sicherheit: Der destruktive Schalter `sd_format` („Speicherkarte formatieren (löscht alle Daten)“) ist bei neuen Installationen standardmäßig deaktiviert (`entity_registry_enabled_default=False`). Bestehende Installationen behalten ihren Registry-Zustand; der Schalter bleibt manuell aktivierbar. Assist und Automationen können ihn frisch eingerichtete Systeme nicht versehentlich auslösen.
+- Eindeutigkeit: `basic_device_volume` und `volume` teilten den Anzeigenamen „Lautstärke“; ersterer heißt jetzt „Lautstärke (Grundeinstellung)“. Die Unique-IDs bleiben an den DPS-Code gebunden und sind unverändert.
+- Doku: Der lokale HLS-Re-Proxy wird in README und Architektur jetzt korrekt als Hauptpfad für batteriebetriebene Kameras beschrieben (seit 0.4.1), statt als letzter Fallback. Der deutsche Text benutzt durchgängig „Geräte-API“.
+- Qualität: Zwei weitere Regressionstests sichern das deaktivierte SD-Format-Default und die Read-only-Garantie der Wallbox; der Eindeutigkeitstest prüft jetzt die tatsächlichen Entity-Descriptions statt nur der Übersetzungsschlüssel. 213 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Stream-Code, Entity-IDs, Unique-IDs, Automationen, Device-Identifiers und Schreibpfade unverändert; die Wallbox bleibt read-only.
+- Evidenz: Die korrigierte Hash-Evidenz bezieht sich auf 0.4.4: Das veröffentlichte Release-Asset `tuya_project_cloud.zip` hat SHA-256 `1e3f64ed…b317092c`, das lokal gebaute ZIP mit `af250cd5…` ist dateiweise bytegleich und unterscheidet sich nur in den ZIP-Zeitstempeln. Der Wert `af250cd5…` wird nicht mehr als Release-Hash zitiert; der 0.4.5-Asset-Hash wird nach dem Release separat belegt.
+
+</details>
+
+---
+
+## [0.4.4] - 2026-11-28
 
 ### English
 
@@ -576,15 +759,21 @@
 - German and English stay fully identical in keys and placeholders, including four new regression tests for unique names, labelled codes and the safety warnings. Entity IDs, unique IDs, automations, entity categories, write paths and stream code are unchanged; the wallbox stays read-only.
 - Quality: 211 tests passing (four new UX regression tests), `ruff check`, `ruff format --check` and `git diff --check` clean. After upgrading in Home Assistant both cameras stayed `streaming` for 140 s, snapshots of both cameras succeeded, and the door viewer had 0 stream errors. The pan/tilt camera showed one initial RTSP 404 that the existing resilience immediately resolved via `Stream.update_source()` with a fresh allocation (`Started stream`, `Updating stream source`, then 46 s without further errors). No DEBUG overrides active.
 
----
-
-## [0.4.3] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Der lokale HLS-Re-Proxy des Türspions rebasiert die Zeitstempel bei jeder frischen Tuya-Allokation. Ein kontrollierter FFmpeg-7-Test zeigte, dass weder `EXT-X-DISCONTINUITY` noch `EXT-X-PROGRAM-DATE-TIME` den DTS-Reset von etwa 30 s korrigieren; Home Assists Stream-Validator meldete daraufhin `Timestamp discontinuity detected`. Der Proxy entschlüsselt jedes AES-128-Segment im Speicher mit dem ohnehin vorhandenen Key/IV, verschiebt PCR, PTS und DTS auf die laufende Zeitleiste und verschlüsselt das Segment mit demselben Key wieder. Key, IV und signierte URLs bleiben nur im Speicher und erscheinen nicht in Logs, State oder Diagnostics.
-- Ein 91,7-s-PyAV-Soak mit der HA-exakten DTS-Validierung gegen die live Tuya-Quelle ergab 2734 Frames/Pakete, 3 Allokationen, 0 Sprünge, 0 Fehler und eine leere Stderr. Der Laborsoak belegt den Dauerstream des Türspions über Allokationswechsel hinweg. Die HA-Live-Verifikation nach Installation dieser Version ist erfolgreich: 140 s durchgehend `streaming`, 0 `Timestamp discontinuity detected`, 0 `Failed to reload playlist`, 0 `Packet corrupt` und 0 `Stream ended; no additional packets`; Entity-IDs, Unique-IDs und Automationen bleiben unverändert. Der direkte RTSP-Pfad der Pan/Tilt-Kamera, die Low-Power-Erkennung, die Fallback-Kette und der Stillbildpfad über `ffmpeg` bleiben unverändert.
-- Qualität: 207 Tests grün (neu: TS-Zeitstempel inklusive PTS/DTS-Präfix und PCR-Reserved-Bits, 33-Bit-Wraparound auch in der Generationslogik, AES-Roundtrip, begrenzte Caches, Fehlerpfade und Allokationswechsel), `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unberührt; die Wallbox bleibt read-only. Es wurde keine neue Python-Abhängigkeit hinzugefügt; `cryptography` ist bereits Teil von Home Assistant.
+- UX-Audit aller sichtbaren Entitäten und Texte: DPS-Aliase mit mehreren Codes pro Namen erhalten jetzt eigene Anzeigenamen (`Luftfeuchtigkeit (Rohwert 2)`, `Temperatur (Rohwert 2/3)`, `CO₂ (Rohwert 2)`, `PM2,5 (Rohwert 2)`, `Spannung (Rohwert 2)`, `Strom (Rohwert 2)`, `Energie (Rohwert 2)`). Damit zeigt kein Gerät zwei Entitäten mit identischem Namen mehr. Unbekannte DPS-Codes erscheinen nur noch klar als Code gekennzeichnet (`Tuya-Wert (Code: …)`) statt als nackter Rohwert.
+- Beschreibende Namen statt Fachchinesisch: `humanoid_filter` heißt jetzt „Nur-Personen-Filter“ (ein Filter für erkannte Personen, kein Schalter für die Erkennung), `sd_format` warnt ausdrücklich vor dem Löschen aller Daten, `enable`/`record`/`pir_switch`/`doorbell_active` sind als Aktionen benannt. „Energie (Zählerstand)“ unterscheidet sich jetzt vom Schatten-Sensor „Gesamtenergie“; „Gerätestatus (Rohwert)“, „Heartbeat (Verbindungsüberwachung)“, „Energiesparmodus (Stufe)“ und „Livestreams bereitstellen (HLS)“ sind für Normalnutzer sofort verständlich. Diagnostics ersetzt `sha256-prefix (12 chars)` durch `pseudonymized device ID`.
+- DE und EN bleiben vollständig key- und platzhaltergleich, inklusive der neuen Regressionstests für eindeutige Namen, gekennzeichnete Codes und die Sicherheitshinweise. Entity-IDs, Unique-IDs, Automationen, Entity-Kategorien, Schreibpfade und Stream-Code sind unverändert; die Wallbox bleibt read-only.
+- Qualität: 211 Tests grün (vier neue UX-Regressionstests), `ruff check`, `ruff format --check` und `git diff --check` sauber. Nach dem Upgrade in Home Assistant: beide Kameras 140 s durchgehend `streaming`, Stillbilder beider Kameras erfolgreich, 0 Stream-Fehler beim Türspion. Die PAN-Kamera zeigte einen einzelnen initialen RTSP-404, den die bestehende Resilienz sofort durch `Stream.update_source()` mit frischer Allokation behob (`Started stream`, `Updating stream source`, danach 46 s ohne weitere Fehler). Keine DEBUG-Overrides aktiv.
+
+</details>
+
+---
+
+## [0.4.3] - 2026-11-28
 
 ### English
 
@@ -592,17 +781,20 @@
 - A 91.7 s PyAV soak with Home Assistant's exact DTS validation against the live Tuya source produced 2734 frames/packets, 3 allocations, 0 jumps, 0 errors and empty stderr. The lab soak verifies the door viewer's continuous stream across allocation changes. HA live verification after installing this version succeeded: 140 s continuously `streaming`, 0 `Timestamp discontinuity detected`, 0 `Failed to reload playlist`, 0 `Packet corrupt` and 0 `Stream ended; no additional packets`; entity IDs, unique IDs and automations are unchanged. The pan/tilt camera's direct RTSP path, low-power detection, fallback chain and still-image path via `ffmpeg` remain unchanged.
 - Quality: 207 tests passing (new: TS timestamps including PTS/DTS prefixes and PCR reserved bits, 33-bit wraparound in the generation state too, AES roundtrip, bounded caches, error paths and allocation changes), `ruff check`, `ruff format --check` and `git diff --check` clean. Entity IDs, unique IDs, automations and write paths are unchanged; the wallbox stays read-only. No new Python dependency was added; `cryptography` already ships with Home Assistant.
 
----
-
-## [0.4.2] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Der lokale HLS-Re-Proxy des Türspions liefert jetzt ein konventionelles Live-HLS-Fenster: höchstens vier Segmente, eine mit jedem aus dem Fenster fallenden Segment steigende `EXT-X-MEDIA-SEQUENCE` und stabile lokale Segment- und Key-URIs pro logischem Segment. Bisher wuchs Tuya's Segmentliste bei konstanter Sequenz 0; HA meldete daraufhin `Failed to reload playlist 0`, wiederholte `Packet corrupt`-Warnungen und `Stream ended; no additional packets`. Bei einer frischen Allokation bleiben bereits ausgelieferte Segmente im Fenster, der erste neue Abschnitt erhält genau ein `EXT-X-DISCONTINUITY`, und die Playlist deklariert Version 6 mit passender `EXT-X-DISCONTINUITY-SEQUENCE`.
-- Eine erreichbare, aber erstarrte Playlist wird nach 30 s erneuert; die Allokationscache-Zeit sinkt ebenfalls von 120 s auf 30 s, weil die Tuya-Sitzung in Live-Proben nach etwa 40 s keine neuen Segmente mehr lieferte. Die lokale URL bleibt dabei stabil, sodass go2rtc keine neue Registry braucht.
-- Ein 92-s-PyAV-Soak mit dem echten Proxycode gegen die live Tuya-Quelle ergab 2842 Frames ohne Fehler oder Libav-Warnungen. Der direkte Pfad für netzversorgte Kameras (RTSP), die Low-Power-Erkennung, die Fallback-Kette und der Stillbildpfad über `ffmpeg` bleiben unverändert. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unberührt; die Wallbox bleibt read-only.
-- Gehärtet: Unbekannte Proxy-Tokens erzeugen keinen Zustand mehr, verspätete Anfragen mit älterer Allokation geben die letzte gültige Playlist zurück, eine leere erste Playlist einer neuen Sitzung behält die ausstehende Diskontinuität, und die Diskontinuitätszählung läuft pro Kamera. Ein unveränderter AES-Key behält seine lokale URI.
-- Qualität: 191 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Keine Geheimnis-, Token-, URL- oder Rohgeräte-ID-Werte in Doku, Tests oder Logs.
+- Der lokale HLS-Re-Proxy des Türspions rebasiert die Zeitstempel bei jeder frischen Tuya-Allokation. Ein kontrollierter FFmpeg-7-Test zeigte, dass weder `EXT-X-DISCONTINUITY` noch `EXT-X-PROGRAM-DATE-TIME` den DTS-Reset von etwa 30 s korrigieren; Home Assists Stream-Validator meldete daraufhin `Timestamp discontinuity detected`. Der Proxy entschlüsselt jedes AES-128-Segment im Speicher mit dem ohnehin vorhandenen Key/IV, verschiebt PCR, PTS und DTS auf die laufende Zeitleiste und verschlüsselt das Segment mit demselben Key wieder. Key, IV und signierte URLs bleiben nur im Speicher und erscheinen nicht in Logs, State oder Diagnostics.
+- Ein 91,7-s-PyAV-Soak mit der HA-exakten DTS-Validierung gegen die live Tuya-Quelle ergab 2734 Frames/Pakete, 3 Allokationen, 0 Sprünge, 0 Fehler und eine leere Stderr. Der Laborsoak belegt den Dauerstream des Türspions über Allokationswechsel hinweg. Die HA-Live-Verifikation nach Installation dieser Version ist erfolgreich: 140 s durchgehend `streaming`, 0 `Timestamp discontinuity detected`, 0 `Failed to reload playlist`, 0 `Packet corrupt` und 0 `Stream ended; no additional packets`; Entity-IDs, Unique-IDs und Automationen bleiben unverändert. Der direkte RTSP-Pfad der Pan/Tilt-Kamera, die Low-Power-Erkennung, die Fallback-Kette und der Stillbildpfad über `ffmpeg` bleiben unverändert.
+- Qualität: 207 Tests grün (neu: TS-Zeitstempel inklusive PTS/DTS-Präfix und PCR-Reserved-Bits, 33-Bit-Wraparound auch in der Generationslogik, AES-Roundtrip, begrenzte Caches, Fehlerpfade und Allokationswechsel), `ruff check`, `ruff format --check` und `git diff --check` sauber. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unberührt; die Wallbox bleibt read-only. Es wurde keine neue Python-Abhängigkeit hinzugefügt; `cryptography` ist bereits Teil von Home Assistant.
+
+</details>
+
+---
+
+## [0.4.2] - 2026-11-28
 
 ### English
 
@@ -612,16 +804,22 @@
 - Hardened: unknown proxy tokens no longer create state, late requests with an older allocation return the last valid playlist, an empty first playlist of a new session keeps the pending discontinuity, and discontinuity counting is per camera. An unchanged AES key keeps its local URI.
 - Quality: 191 tests passing, `ruff check`, `ruff format --check` and `git diff --check` clean. No secret, token, URL or raw device ID values in docs, tests or logs.
 
----
-
-## [0.4.1] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Der Türspion (batteriebetrieben, `wireless_lowpower=true`) bekommt sein Video wieder über den lokalen HLS-Re-Proxy aus 0.3.0. Die direkte HLS-Allokation aus 0.4.0 dekodiert zwar in einer rein lesenden PyAV-Probe (911 Frames in 61 s), brach aber in der HA-Wiedergabe nach wenigen Paketen ab (`Stream ended; no additional packets`). Der Proxy bietet HA und go2rtc weiterhin eine stabile lokale `index.m3u8` und allokiert bei jedem (Neu)Start im Hintergrund eine frische signierte Quelle.
-- Netzversorgte Kameras behalten die frische RTSP-Allokation pro Streamstart; die Low-Power-Erkennung, die Fallback-Kette und der 10-s-Mindestabstand bei `Stream.update_source()` bleiben unverändert. Bei einem Worker-Fehler verwirft die Kamera beim Türspion die zwischengespeicherte Proxy-Allokation und verbindet sich über dieselbe lokale URL neu, damit die go2rtc-Registry stabil bleibt.
-- Stillbilder nutzen weiterhin die direkt allokierte frische Quelle über `ffmpeg`; damit bleibt der zuvor behobene HTTP-500-Fehler ohne aktiven Stream behoben. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
-- Qualität: 183 Tests grün (vier neue Kamera-Tests für Proxy-Quelle, Proxy-Renewal, zweiten Client und Offline-Fall), `ruff check`, `ruff format --check` und `git diff --check` sauber. Keine Geheimnis-, Token-, URL- oder Rohgeräte-ID-Werte in Doku, Tests oder Logs.
+- Der lokale HLS-Re-Proxy des Türspions liefert jetzt ein konventionelles Live-HLS-Fenster: höchstens vier Segmente, eine mit jedem aus dem Fenster fallenden Segment steigende `EXT-X-MEDIA-SEQUENCE` und stabile lokale Segment- und Key-URIs pro logischem Segment. Bisher wuchs Tuya's Segmentliste bei konstanter Sequenz 0; HA meldete daraufhin `Failed to reload playlist 0`, wiederholte `Packet corrupt`-Warnungen und `Stream ended; no additional packets`. Bei einer frischen Allokation bleiben bereits ausgelieferte Segmente im Fenster, der erste neue Abschnitt erhält genau ein `EXT-X-DISCONTINUITY`, und die Playlist deklariert Version 6 mit passender `EXT-X-DISCONTINUITY-SEQUENCE`.
+- Eine erreichbare, aber erstarrte Playlist wird nach 30 s erneuert; die Allokationscache-Zeit sinkt ebenfalls von 120 s auf 30 s, weil die Tuya-Sitzung in Live-Proben nach etwa 40 s keine neuen Segmente mehr lieferte. Die lokale URL bleibt dabei stabil, sodass go2rtc keine neue Registry braucht.
+- Ein 92-s-PyAV-Soak mit dem echten Proxycode gegen die live Tuya-Quelle ergab 2842 Frames ohne Fehler oder Libav-Warnungen. Der direkte Pfad für netzversorgte Kameras (RTSP), die Low-Power-Erkennung, die Fallback-Kette und der Stillbildpfad über `ffmpeg` bleiben unverändert. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unberührt; die Wallbox bleibt read-only.
+- Gehärtet: Unbekannte Proxy-Tokens erzeugen keinen Zustand mehr, verspätete Anfragen mit älterer Allokation geben die letzte gültige Playlist zurück, eine leere erste Playlist einer neuen Sitzung behält die ausstehende Diskontinuität, und die Diskontinuitätszählung läuft pro Kamera. Ein unveränderter AES-Key behält seine lokale URI.
+- Qualität: 191 Tests grün, `ruff check`, `ruff format --check` und `git diff --check` sauber. Keine Geheimnis-, Token-, URL- oder Rohgeräte-ID-Werte in Doku, Tests oder Logs.
+
+</details>
+
+---
+
+## [0.4.1] - 2026-11-28
 
 ### English
 
@@ -630,17 +828,21 @@
 - Still images continue to use the directly allocated fresh source via `ffmpeg`, so the previously fixed HTTP 500 without an active stream stays fixed. Entity IDs, unique IDs, automations and write paths are unchanged; the wallbox stays read-only.
 - Quality: 183 tests passing (four new camera tests for the proxy source, proxy renewal, a second client and the offline case), `ruff check`, `ruff format --check` and `git diff --check` clean. No secret, token, URL or raw device ID values in docs, tests or logs.
 
----
-
-## [0.4.0] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Das Kamera-Livebild nutzt jetzt – wie Home Assistants eigene Tuya-Integration und Xtend Tuya – eine bei jedem Streamstart frisch allokierte RTSP-Quelle. Der bisherige lokale HLS-Re-Proxy bleibt erhalten, wird aber nur noch als Fallback verwendet.
-- Batteriebetriebene Kameras werden über `wireless_lowpower=true` oder das Paar `wireless_awake` + `wireless_powermode` erkannt und nutzen HLS (ein einzelner Power-Code genügt nicht): Eine rein lesende PyAV-Probe am 28.11.2026 lieferte dort 911 Frames in 61 s, während RTSP nach 30 s erst ein Packet brachte. Die Pan/Tilt-Kamera erreichte über RTSP 884 Frames in 60 s, über HLS nur 239 Frames in 622 s.
-- Scheitert die bevorzugte Allokation, wird automatisch der andere Stream-Typ und danach der lokale Proxy versucht. Meldet der HA-Stream-Worker eine unbrauchbare Quelle, setzt `Stream.update_source()` eine neu allokierte Quelle ein (Mindestabstand 10 s). Stillbilder verwenden dieselbe frische Quelle und beheben damit die bisherige HTTP-500-Meldung ohne aktiven Stream.
-- Stream-URLs, Tokens, AES-Keys und Gerätekennungen erscheinen weiterhin nicht in State, Attributen, eigenen Logs, Recorder oder Diagnostics. Alle bestehenden Entity-IDs, Unique-IDs und Automationen bleiben unverändert; es werden keine Geräte-Schreibbefehle eingeführt, die Wallbox bleibt read-only.
-- Für Stillbilder wird Home Assistants `ffmpeg`-Komponente als Manifest-Abhängigkeit geladen; die Signature entspricht dem eingebauten Tuya-Camera-Code und ist seit HA 2025.8 verfügbar. Qualität: 179 Tests grün, Ruff und Formatierung sauber, `git diff --check` sauber. Unabhängige Vorabprüfung durch Claude Sonnet 5.5 mit „FREIGABE MIT AUFLAGEN“; alle Auflagen (Test-Patch, engere Low-Power-Heuristik, Bildpfad ohne Stream-Detach und ffmpeg-Dependency) wurden vor dem Release eingearbeitet.
+- Der Türspion (batteriebetrieben, `wireless_lowpower=true`) bekommt sein Video wieder über den lokalen HLS-Re-Proxy aus 0.3.0. Die direkte HLS-Allokation aus 0.4.0 dekodiert zwar in einer rein lesenden PyAV-Probe (911 Frames in 61 s), brach aber in der HA-Wiedergabe nach wenigen Paketen ab (`Stream ended; no additional packets`). Der Proxy bietet HA und go2rtc weiterhin eine stabile lokale `index.m3u8` und allokiert bei jedem (Neu)Start im Hintergrund eine frische signierte Quelle.
+- Netzversorgte Kameras behalten die frische RTSP-Allokation pro Streamstart; die Low-Power-Erkennung, die Fallback-Kette und der 10-s-Mindestabstand bei `Stream.update_source()` bleiben unverändert. Bei einem Worker-Fehler verwirft die Kamera beim Türspion die zwischengespeicherte Proxy-Allokation und verbindet sich über dieselbe lokale URL neu, damit die go2rtc-Registry stabil bleibt.
+- Stillbilder nutzen weiterhin die direkt allokierte frische Quelle über `ffmpeg`; damit bleibt der zuvor behobene HTTP-500-Fehler ohne aktiven Stream behoben. Entity-IDs, Unique-IDs, Automationen und Schreibpfade bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: 183 Tests grün (vier neue Kamera-Tests für Proxy-Quelle, Proxy-Renewal, zweiten Client und Offline-Fall), `ruff check`, `ruff format --check` und `git diff --check` sauber. Keine Geheimnis-, Token-, URL- oder Rohgeräte-ID-Werte in Doku, Tests oder Logs.
+
+</details>
+
+---
+
+## [0.4.0] - 2026-11-28
 
 ### English
 
@@ -650,15 +852,22 @@
 - Stream URLs, tokens, AES keys and device identifiers still never appear in state, attributes, integration logs, recorder or diagnostics. All existing entity IDs, unique IDs and automations remain unchanged; no device write commands are introduced and the wallbox stays read-only.
 - Still images load Home Assistant's `ffmpeg` component as a manifest dependency; the call signature matches the built-in Tuya camera code and is available since HA 2025.8. Quality: 179 tests passing, Ruff and formatting clean, `git diff --check` clean. Independent pre-review by Claude Sonnet 5.5 returned "APPROVED WITH CONDITIONS"; all conditions (test patch, stricter low-power heuristic, image path without stream detach and ffmpeg dependency) were addressed before the release.
 
----
-
-## [0.3.1] - 2026-11-28
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Geräte aus `tuya_project_cloud` erscheinen ab Home Assistant 2026.8 in Home Assistants Abschnitt „Verknüpfte Geräte“ gemeinsam mit den Einträgen der Original-`tuya`-Integration und von Xtend Tuya. Ursache war, dass die Registry-Einträge bisher nur den eigenen Identifier `tuya_project_cloud` trugen, während die beiden anderen Integrationen den gemeinsamen Identifier `tuya` verwenden.
-- `tuya_device_info()` ergänzt `("tuya", <Geräte-ID>)` zusätzlich zum bestehenden `("tuya_project_cloud", <Geräte-ID>)`. HA verknüpft Registry-Einträge ab 2026.8 über gemeinsame Identifier beziehungsweise Connections; auf älteren Versionen kann der gemeinsame Identifier Registry-Einträge verschiedener Tuya-Integrationen zusammenführen. Entity-IDs, Unique-IDs, Automationen und Geräte-Schreibbefehle bleiben unverändert; die Wallbox bleibt read-only.
-- Qualität: 169 Tests grün, Ruff und Formatierung sauber. Nach HACS-Upgrade und bestätigtem Neustart 17/17 Live-Checks grün: 8 Geräte, 85 Entitäten, unveränderte Entity-/Unique-ID-Hashes, alle Geräte mit verknüpften Registry-Einträgen, das Beispielgerät mit `tuya` und `xtend_tuya`, 0 `unavailable`, 0 `unknown`, 0 Repairs, 0 Automationen, keine neuen Stream-Fehler. Unabhängige Freigabe durch Claude Sonnet 5.5 ohne verbleibende Blocker.
+- Das Kamera-Livebild nutzt jetzt – wie Home Assistants eigene Tuya-Integration und Xtend Tuya – eine bei jedem Streamstart frisch allokierte RTSP-Quelle. Der bisherige lokale HLS-Re-Proxy bleibt erhalten, wird aber nur noch als Fallback verwendet.
+- Batteriebetriebene Kameras werden über `wireless_lowpower=true` oder das Paar `wireless_awake` + `wireless_powermode` erkannt und nutzen HLS (ein einzelner Power-Code genügt nicht): Eine rein lesende PyAV-Probe am 28.11.2026 lieferte dort 911 Frames in 61 s, während RTSP nach 30 s erst ein Packet brachte. Die Pan/Tilt-Kamera erreichte über RTSP 884 Frames in 60 s, über HLS nur 239 Frames in 622 s.
+- Scheitert die bevorzugte Allokation, wird automatisch der andere Stream-Typ und danach der lokale Proxy versucht. Meldet der HA-Stream-Worker eine unbrauchbare Quelle, setzt `Stream.update_source()` eine neu allokierte Quelle ein (Mindestabstand 10 s). Stillbilder verwenden dieselbe frische Quelle und beheben damit die bisherige HTTP-500-Meldung ohne aktiven Stream.
+- Stream-URLs, Tokens, AES-Keys und Gerätekennungen erscheinen weiterhin nicht in State, Attributen, eigenen Logs, Recorder oder Diagnostics. Alle bestehenden Entity-IDs, Unique-IDs und Automationen bleiben unverändert; es werden keine Geräte-Schreibbefehle eingeführt, die Wallbox bleibt read-only.
+- Für Stillbilder wird Home Assistants `ffmpeg`-Komponente als Manifest-Abhängigkeit geladen; die Signature entspricht dem eingebauten Tuya-Camera-Code und ist seit HA 2025.8 verfügbar. Qualität: 179 Tests grün, Ruff und Formatierung sauber, `git diff --check` sauber. Unabhängige Vorabprüfung durch Claude Sonnet 5.5 mit „FREIGABE MIT AUFLAGEN“; alle Auflagen (Test-Patch, engere Low-Power-Heuristik, Bildpfad ohne Stream-Detach und ffmpeg-Dependency) wurden vor dem Release eingearbeitet.
+
+</details>
+
+---
+
+## [0.3.1] - 2026-11-28
 
 ### English
 
@@ -666,17 +875,20 @@
 - `tuya_device_info()` adds `("tuya", <device ID>)` alongside the existing `("tuya_project_cloud", <device ID>)`. From 2026.8 on, HA links registry entries that share an identifier or connection; on older versions the shared identifier can merge registry entries from different Tuya integrations. Entity IDs, unique IDs, automations and device write commands remain unchanged; the wallbox stays read-only.
 - Quality: 169 tests passing, Ruff and formatting clean. After a HACS upgrade and confirmed restart, 17/17 live checks passed: 8 devices, 85 entities, unchanged entity/unique ID hashes, every device with linked registry entries, the sample device linked to both `tuya` and `xtend_tuya`, 0 `unavailable`, 0 `unknown`, 0 repairs, 0 automations and no new stream errors. Independent approval by Claude Sonnet 5.5 with no remaining blockers.
 
----
-
-## [0.3.0] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Das Kamera-Livebild läuft jetzt über einen lokalen HLS-Re-Proxy. Home Assistant und go2rtc sehen pro Kamera eine stabile lokale `index.m3u8`; die kurzlebigen signierten Tuya-URLs, AES-Keys und Mediensegmente bleiben ausschließlich im Proxy-Speicher.
-- Der Proxy registriert jede Kamera unter einem opaken Token, schreibt Key- und Segment-URLs auf lokale Pfade mit `.ts`/`.key` um und erneuert eine Allokation automatisch nach 120 Sekunden oder bei einer fehlgeschlagenen Playlist. Meldet der HA-Stream-Worker eine unbrauchbare Quelle, wird die Allokation verworfen und `Stream.update_source()` mit derselben lokalen URL aufgerufen. Die go2rtc-Stream-Registry muss dadurch nicht neu registriert werden.
-- Stream-URLs, Tokens und AES-Keys erscheinen weiterhin nicht in State, Attributen, eigenen Logs, Recorder, Diagnostics oder Config Entry. Die lokalen Proxy-Pfade sind opak und enthalten keine Tuya-Geheimnisse; der 144-Bit-Pfad-Token wirkt aber wie ein Bearer-Zugang zum Livestream und sollte nicht öffentlich geteilt werden. Beim Entladen des Config Entries werden alle Token-Routen und Proxy-Zustände entfernt; die drei HA-Views bleiben registriert und antworten ohne gültigen Token mit 404. Es werden keine Geräte-Schreibbefehle eingeführt; die Wallbox bleibt read-only.
-- Alle bestehenden Entity-IDs, Unique-IDs und Automationen bleiben unverändert. WebRTC wird weiterhin nicht angeboten (`device not supports`); die signierte RTSPS-Alternative lieferte in der Probe keine Frames und wird nicht verwendet.
-- Qualität: 168 Tests grün, Ruff und Formatierung sauber. Eine End-to-End-Probe beider Kameras lief je 180 Sekunden über den Proxy – PyAV und ffmpeg (go2rtc-kompatibel) – ohne Fehler. Ein zusätzlicher 10-Minuten-Soak je Kamera über die volle `RESOURCE_TTL` (600 s) endete ebenfalls mit `exit=0` und leeren Fehlerlisten. Unabhängige Freigabe durch Claude Sonnet 5.5 ohne verbleibende Blocker.
+- Geräte aus `tuya_project_cloud` erscheinen ab Home Assistant 2026.8 in Home Assistants Abschnitt „Verknüpfte Geräte“ gemeinsam mit den Einträgen der Original-`tuya`-Integration und von Xtend Tuya. Ursache war, dass die Registry-Einträge bisher nur den eigenen Identifier `tuya_project_cloud` trugen, während die beiden anderen Integrationen den gemeinsamen Identifier `tuya` verwenden.
+- `tuya_device_info()` ergänzt `("tuya", <Geräte-ID>)` zusätzlich zum bestehenden `("tuya_project_cloud", <Geräte-ID>)`. HA verknüpft Registry-Einträge ab 2026.8 über gemeinsame Identifier beziehungsweise Connections; auf älteren Versionen kann der gemeinsame Identifier Registry-Einträge verschiedener Tuya-Integrationen zusammenführen. Entity-IDs, Unique-IDs, Automationen und Geräte-Schreibbefehle bleiben unverändert; die Wallbox bleibt read-only.
+- Qualität: 169 Tests grün, Ruff und Formatierung sauber. Nach HACS-Upgrade und bestätigtem Neustart 17/17 Live-Checks grün: 8 Geräte, 85 Entitäten, unveränderte Entity-/Unique-ID-Hashes, alle Geräte mit verknüpften Registry-Einträgen, das Beispielgerät mit `tuya` und `xtend_tuya`, 0 `unavailable`, 0 `unknown`, 0 Repairs, 0 Automationen, keine neuen Stream-Fehler. Unabhängige Freigabe durch Claude Sonnet 5.5 ohne verbleibende Blocker.
+
+</details>
+
+---
+
+## [0.3.0] - 2026-11-27
 
 ### English
 
@@ -686,17 +898,22 @@
 - All existing entity IDs, unique IDs and automations remain unchanged. WebRTC is still not offered (`device not supports`); the signed RTSP alternative produced no frames in the probe and is not used.
 - Quality: 168 tests passing, Ruff and formatting clean. An end-to-end probe of both cameras ran for 180 seconds each through the proxy – with PyAV and ffmpeg (go2rtc-compatible) – without errors. An additional 10-minute soak per camera across the full `RESOURCE_TTL` (600 s) also finished with `exit=0` and empty error lists. Independent approval by Claude Sonnet 5.5 with no remaining blockers.
 
----
-
-## [0.2.8] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Behebt das Problem, dass ein Kamera-Livebild nach kurzer Zeit stehen blieb und die Oberfläche danach `mpegts: wrong sync byte` sowie `DESCRIBE failed: 404` meldete. Ursache war nicht WebRTC, sondern eine abgelaufene signierte HLS-URL: Der HA-Stream-Worker retryt eine fehlgeschlagene Quelle unbegrenzt mit exakt derselben URL, ohne `stream_source()` erneut aufzurufen.
-- Die Kamera verfolgt jetzt den vom HA-Stream-Worker gemeldeten Verfügbarkeitswechsel und ersetzt eine unbrauchbar gewordene Quelle über die öffentliche API `Stream.update_source()` durch eine neu allokierte signierte URL. Ein Mindestabstand von 10 Sekunden verhindert wiederholte Allokationen bei kurz aufeinanderfolgenden Fehlern; bei offline- oder veraltetem Gerät wird keine URL angefordert.
-- Signierte URLs bleiben weiterhin nur im Speicher. Die Integration schreibt sie nicht in State, Attribute, eigene Logs, Recorder oder Diagnostics; ihre Fehlermeldungen nutzen pseudonymisierte Gerätekennungen.
-- Alle bestehenden Entity-IDs, Unique-IDs und Automationen bleiben unverändert. Es werden keine Geräte-Schreibbefehle eingeführt; die Wallbox bleibt read-only. WebRTC wird weiterhin nicht angeboten (`device not supports`); der lokale 404 war ein Folgefehler der ungültigen HLS-Daten.
-- Qualität: 152 Tests grün, Ruff und Formatierung sauber. Unabhängige Code-Freigabe nach Gegenprüfung der HA-Quellen ohne verbleibende Blocker.
+- Das Kamera-Livebild läuft jetzt über einen lokalen HLS-Re-Proxy. Home Assistant und go2rtc sehen pro Kamera eine stabile lokale `index.m3u8`; die kurzlebigen signierten Tuya-URLs, AES-Keys und Mediensegmente bleiben ausschließlich im Proxy-Speicher.
+- Der Proxy registriert jede Kamera unter einem opaken Token, schreibt Key- und Segment-URLs auf lokale Pfade mit `.ts`/`.key` um und erneuert eine Allokation automatisch nach 120 Sekunden oder bei einer fehlgeschlagenen Playlist. Meldet der HA-Stream-Worker eine unbrauchbare Quelle, wird die Allokation verworfen und `Stream.update_source()` mit derselben lokalen URL aufgerufen. Die go2rtc-Stream-Registry muss dadurch nicht neu registriert werden.
+- Stream-URLs, Tokens und AES-Keys erscheinen weiterhin nicht in State, Attributen, eigenen Logs, Recorder, Diagnostics oder Config Entry. Die lokalen Proxy-Pfade sind opak und enthalten keine Tuya-Geheimnisse; der 144-Bit-Pfad-Token wirkt aber wie ein Bearer-Zugang zum Livestream und sollte nicht öffentlich geteilt werden. Beim Entladen des Config Entries werden alle Token-Routen und Proxy-Zustände entfernt; die drei HA-Views bleiben registriert und antworten ohne gültigen Token mit 404. Es werden keine Geräte-Schreibbefehle eingeführt; die Wallbox bleibt read-only.
+- Alle bestehenden Entity-IDs, Unique-IDs und Automationen bleiben unverändert. WebRTC wird weiterhin nicht angeboten (`device not supports`); die signierte RTSPS-Alternative lieferte in der Probe keine Frames und wird nicht verwendet.
+- Qualität: 168 Tests grün, Ruff und Formatierung sauber. Eine End-to-End-Probe beider Kameras lief je 180 Sekunden über den Proxy – PyAV und ffmpeg (go2rtc-kompatibel) – ohne Fehler. Ein zusätzlicher 10-Minuten-Soak je Kamera über die volle `RESOURCE_TTL` (600 s) endete ebenfalls mit `exit=0` und leeren Fehlerlisten. Unabhängige Freigabe durch Claude Sonnet 5.5 ohne verbleibende Blocker.
+
+</details>
+
+---
+
+## [0.2.8] - 2026-11-27
 
 ### English
 
@@ -706,18 +923,22 @@
 - All existing entity IDs, unique IDs and automations remain unchanged. No device write commands are introduced; the wallbox stays read-only. WebRTC is still not offered (`device not supports`); the local 404 was a follow-up error caused by invalid HLS data.
 - Quality: 152 tests passing, Ruff and formatting clean. Independent code approval after verification against the HA sources, with no remaining blockers.
 
----
-
-## [0.2.7] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die vier verifizierten DPS-Integer-Codes werden anhand der Geräte-Specifications ausgelegt: `Wert / 10**scale` mit dem `scale` des Geräts und fest hinterlegten, live bestätigten Einheiten sowie passenden Device-/State-Classes. Damit gleicht die Anzeige der Original-`tuya`-Integration, ohne einen geratenen festen Faktor.
-- Für das Balkonkraftwerk erscheinen `cur_power` in W (`power`/`measurement`), `cur_voltage` in V (`voltage`/`measurement`), `cur_current` in mA mit empfohlener Anzeige in A (`current`/`measurement`) und `add_ele` in kWh (`energy`/`total_increasing`). Diese Sensoren tragen lesbare Namen ohne „(Rohwert)“ und behalten ihre bisherigen Entity-IDs.
-- Unbekannte Codes, Kalibrierungswerte wie `power_coe`, Temperatur-, Feuchte- und Akku-Codes sowie fehlende oder ungültige Specifications bleiben unverändert roh. Die Auslegung wird beim Setup eingefroren; später eintreffende oder geänderte Specifications wirken erst nach einem Reload. Die Befehlspfade für Switch, Number, Light, Climate und Cover wurden nicht angefasst; die Wallbox bleibt read-only.
-- Alle bestehenden Unique-IDs, Entity-IDs und Automationen bleiben stabil. Neu hinzu kommt `add_ele`, sofern das Gerät den Code meldet – ohne gültige Specification als Rohwert, mit gültiger Specification als Messsensor. `cur_power`, `cur_voltage` und `cur_current` behalten ihre Entity-IDs und erhalten nur bei gültiger Specification Einheiten und Classes.
-- Diagnostics geben weiterhin keine Specifications-Metadaten aus; Redaction, Pseudonymisierung und die DE/EN-Übersetzungen wurden entsprechend erweitert und geprüft.
-- Qualität: 142 Tests grün, Ruff und Formatierung sauber. Unabhängige Code-Freigabe nach drei Prüfrunden ohne verbleibende Blocker.
+- Behebt das Problem, dass ein Kamera-Livebild nach kurzer Zeit stehen blieb und die Oberfläche danach `mpegts: wrong sync byte` sowie `DESCRIBE failed: 404` meldete. Ursache war nicht WebRTC, sondern eine abgelaufene signierte HLS-URL: Der HA-Stream-Worker retryt eine fehlgeschlagene Quelle unbegrenzt mit exakt derselben URL, ohne `stream_source()` erneut aufzurufen.
+- Die Kamera verfolgt jetzt den vom HA-Stream-Worker gemeldeten Verfügbarkeitswechsel und ersetzt eine unbrauchbar gewordene Quelle über die öffentliche API `Stream.update_source()` durch eine neu allokierte signierte URL. Ein Mindestabstand von 10 Sekunden verhindert wiederholte Allokationen bei kurz aufeinanderfolgenden Fehlern; bei offline- oder veraltetem Gerät wird keine URL angefordert.
+- Signierte URLs bleiben weiterhin nur im Speicher. Die Integration schreibt sie nicht in State, Attribute, eigene Logs, Recorder oder Diagnostics; ihre Fehlermeldungen nutzen pseudonymisierte Gerätekennungen.
+- Alle bestehenden Entity-IDs, Unique-IDs und Automationen bleiben unverändert. Es werden keine Geräte-Schreibbefehle eingeführt; die Wallbox bleibt read-only. WebRTC wird weiterhin nicht angeboten (`device not supports`); der lokale 404 war ein Folgefehler der ungültigen HLS-Daten.
+- Qualität: 152 Tests grün, Ruff und Formatierung sauber. Unabhängige Code-Freigabe nach Gegenprüfung der HA-Quellen ohne verbleibende Blocker.
+
+</details>
+
+---
+
+## [0.2.7] - 2026-11-27
 
 ### English
 
@@ -728,18 +949,23 @@
 - Diagnostics still omit specification metadata; redaction, pseudonymization and the DE/EN translations were extended and verified accordingly.
 - Quality: 142 tests passing, Ruff and formatting clean. Independent code approval after three review rounds with no remaining blockers.
 
----
-
-## [0.2.6] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Behebt einen Fehler, durch den der `dé EV Charger` trotz vorhandener IoT-Core-Shadow-Daten als unverfügbar angezeigt wurde. Tuya lehnt die klassischen Endpunkte `status`, `functions` und `specifications` für dieses Gerät mit den errno `2003`/`2009` („function not support“ bzw. „not support this device“) ab; die Werte liegen jedoch weiterhin frisch im Thing-Shadow vor.
-- Die Antwortcodes `2003`/`2009` werden nun als erwartetes Merkmal von IoT-Core-only-Geräten erkannt. Ein fehlgeschlagener Legacy-Status markiert das Gerät nicht mehr als Fehler, löst keine Repairs aus und verändert keine bestehenden Entity-IDs, Automationen oder Konfigurationen.
-- Sensoren aus dem Thing-Shadow richten ihre Verfügbarkeit nach den tatsächlich vorhandenen und erfolgreich aktualisierten Shadow-Daten statt nach dem Legacy-Status. Damit bleiben die 16 Lader-Sensoren verfügbar, sobald der Shadow Werte liefert; echte Shadow-Fehler und offline-Geräte bleiben weiterhin `unavailable`.
-- Ein fehlgeschlagener oder abgelehnter Shadow-Abruf markiert die Sensoren jetzt ausdrücklich als nicht aktuell; veraltete Werte bleiben nicht `available`. Wird der Legacy-Status nicht unterstützt, wird ein zuvor gespeicherter Status verworfen, damit keine alten DPS-Werte als aktuell erscheinen. Echte IoT-Core-Berechtigungsfehler lösen weiterhin einen Repair aus.
-- Diagnostics weist nun beide Aktualisierungsstatusse (`last_update_success`, `shadow_last_update_success`) pro Gerät aus; ohne sensible Werte. Echte Fehler (Autorisierung, Netzwerk, Rate-Limits, ungültige Antworten) werden unverändert erkannt; Redaction und Pseudonymisierung bleiben intakt. Es wurden keine Übersetzungsschlüssel geändert.
-- Qualität: 117 Tests grün, Ruff und Formatierung sauber. Unabhängige Freigabe durch Claude Sonnet 5.5 ohne verbleibende Blocker.
+- Die vier verifizierten DPS-Integer-Codes werden anhand der Geräte-Specifications ausgelegt: `Wert / 10**scale` mit dem `scale` des Geräts und fest hinterlegten, live bestätigten Einheiten sowie passenden Device-/State-Classes. Damit gleicht die Anzeige der Original-`tuya`-Integration, ohne einen geratenen festen Faktor.
+- Für das Balkonkraftwerk erscheinen `cur_power` in W (`power`/`measurement`), `cur_voltage` in V (`voltage`/`measurement`), `cur_current` in mA mit empfohlener Anzeige in A (`current`/`measurement`) und `add_ele` in kWh (`energy`/`total_increasing`). Diese Sensoren tragen lesbare Namen ohne „(Rohwert)“ und behalten ihre bisherigen Entity-IDs.
+- Unbekannte Codes, Kalibrierungswerte wie `power_coe`, Temperatur-, Feuchte- und Akku-Codes sowie fehlende oder ungültige Specifications bleiben unverändert roh. Die Auslegung wird beim Setup eingefroren; später eintreffende oder geänderte Specifications wirken erst nach einem Reload. Die Befehlspfade für Switch, Number, Light, Climate und Cover wurden nicht angefasst; die Wallbox bleibt read-only.
+- Alle bestehenden Unique-IDs, Entity-IDs und Automationen bleiben stabil. Neu hinzu kommt `add_ele`, sofern das Gerät den Code meldet – ohne gültige Specification als Rohwert, mit gültiger Specification als Messsensor. `cur_power`, `cur_voltage` und `cur_current` behalten ihre Entity-IDs und erhalten nur bei gültiger Specification Einheiten und Classes.
+- Diagnostics geben weiterhin keine Specifications-Metadaten aus; Redaction, Pseudonymisierung und die DE/EN-Übersetzungen wurden entsprechend erweitert und geprüft.
+- Qualität: 142 Tests grün, Ruff und Formatierung sauber. Unabhängige Code-Freigabe nach drei Prüfrunden ohne verbleibende Blocker.
+
+</details>
+
+---
+
+## [0.2.6] - 2026-11-27
 
 ### English
 
@@ -750,19 +976,23 @@
 - Diagnostics now reports both freshness flags (`last_update_success`, `shadow_last_update_success`) per device; no sensitive values are included. Real errors (authorization, network, rate limits, invalid responses) are still detected; redaction and pseudonymization remain intact. No translation keys were changed.
 - Quality: 117 tests passing, Ruff and formatting clean. Independent approval by Claude Sonnet 5.5 with no remaining blockers.
 
----
-
-## [0.2.5] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- UX: Bekannte DPS-Codes erhalten lesbare, de/en-lokalisierte Namen statt technischer Codes. Da die Skalierung pro Gerät unterschiedlich sein kann, bleiben alle DPS-Werte ausdrücklich als Rohwerte gekennzeichnet; es werden keine Einheiten, Device-Classes oder Statistiken erfunden.
-- Der doppelten Helligkeitssteuerung wird nur vorgebeugt, wenn die Light tatsächlich denselben Code nutzt. Andernfalls bleibt `bright_value_v2` wie in 0.2.4 als Number verfügbar. Alle 73 bestehenden Entity-IDs, Automationen und Konfigurationen bleiben unverändert.
-- Bestehende Switches behalten ihre Platzierung auf der Gerätekarte; es werden keine Entity-Kategorien nachträglich geändert. `work_state_debug` ist nun als Diagnose gekennzeichnet, und die Firmware aus dem Shadow erscheint als Geräte-Firmware. Zustandsübersetzungen gibt es nur für live belegte Werte (`101` = Bereitschaft, `300` = Lädt); die Anzeigenamen einiger Shadow-Sensoren wurden präzisiert (z. B. „Configured maximum current“), ihre Entity-IDs bleiben gleich.
-- Fehler und Repairs nutzen vollständig lokalisierte Sätze statt englischer Rohmeldungen. Auch andere Befehlsfehler als Code 1106 werden als verständlicher `HomeAssistantError` gemeldet; Debug-Logs behalten Fehlercodes, aber keine sensiblen Rohtexte.
-- Die Kamera folgt jetzt derselben Verfügbarkeitslogik wie die übrigen Plattformen; die Stream-URL wird weiterhin nie gespeichert oder protokolliert. Regionsnamen vermeiden doppelte Klammern, Geräte ohne Namen erhalten einen freundlichen Platzhalter statt der internen ID.
-- Alle Plattformen deklarieren `PARALLEL_UPDATES`. Die Mindestversion steigt auf Home Assistant 2025.8.0, weil `OptionsFlowWithReload` dort eingeführt wurde.
-- Qualität: 109 Tests grün, Ruff und Formatierung sauber. Zwei unabhängige Review-Runden durch Claude Sonnet 5.5, abschließend ohne verbleibende Release-Blocker.
+- Behebt einen Fehler, durch den der `dé EV Charger` trotz vorhandener IoT-Core-Shadow-Daten als unverfügbar angezeigt wurde. Tuya lehnt die klassischen Endpunkte `status`, `functions` und `specifications` für dieses Gerät mit den errno `2003`/`2009` („function not support“ bzw. „not support this device“) ab; die Werte liegen jedoch weiterhin frisch im Thing-Shadow vor.
+- Die Antwortcodes `2003`/`2009` werden nun als erwartetes Merkmal von IoT-Core-only-Geräten erkannt. Ein fehlgeschlagener Legacy-Status markiert das Gerät nicht mehr als Fehler, löst keine Repairs aus und verändert keine bestehenden Entity-IDs, Automationen oder Konfigurationen.
+- Sensoren aus dem Thing-Shadow richten ihre Verfügbarkeit nach den tatsächlich vorhandenen und erfolgreich aktualisierten Shadow-Daten statt nach dem Legacy-Status. Damit bleiben die 16 Lader-Sensoren verfügbar, sobald der Shadow Werte liefert; echte Shadow-Fehler und offline-Geräte bleiben weiterhin `unavailable`.
+- Ein fehlgeschlagener oder abgelehnter Shadow-Abruf markiert die Sensoren jetzt ausdrücklich als nicht aktuell; veraltete Werte bleiben nicht `available`. Wird der Legacy-Status nicht unterstützt, wird ein zuvor gespeicherter Status verworfen, damit keine alten DPS-Werte als aktuell erscheinen. Echte IoT-Core-Berechtigungsfehler lösen weiterhin einen Repair aus.
+- Diagnostics weist nun beide Aktualisierungsstatusse (`last_update_success`, `shadow_last_update_success`) pro Gerät aus; ohne sensible Werte. Echte Fehler (Autorisierung, Netzwerk, Rate-Limits, ungültige Antworten) werden unverändert erkannt; Redaction und Pseudonymisierung bleiben intakt. Es wurden keine Übersetzungsschlüssel geändert.
+- Qualität: 117 Tests grün, Ruff und Formatierung sauber. Unabhängige Freigabe durch Claude Sonnet 5.5 ohne verbleibende Blocker.
+
+</details>
+
+---
+
+## [0.2.5] - 2026-11-27
 
 ### English
 
@@ -774,20 +1004,24 @@
 - All platforms declare `PARALLEL_UPDATES`. The minimum version rises to Home Assistant 2025.8.0 because `OptionsFlowWithReload` was introduced there.
 - Quality: 109 tests passing, Ruff and formatting clean. Two independent review rounds by Claude Sonnet 5.5, ending with no remaining release blockers.
 
----
-
-## [0.2.4] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Qualitäts-Audit der Integration ohne Funktionsverlust: alle bestehenden Plattformen, Entitäten, Services, Automationen, Dashboards und Konfigurationen bleiben erhalten.
-- API-Härtung: HTTP-Status werden geprüft (401/403/429/5xx), Token-Refresh ist gegen parallele Requests abgesichert, kurze Token-Laufzeiten werden begrenzt und die Geräteliste unterstützt Pagination.
-- Coordinator: Shadow-Werte werden alle 60 Sekunden aktualisiert und bei leerer oder fehlgeschlagener Antwort sofort erneut versucht; neue Lader-Sensoren erscheinen dynamisch, sobald Daten eintreffen. Fehlgeschlagene Statuslesevorgänge markieren betroffene Geräte als unverfügbar.
-- Setup-Fehler werden korrekt als `ConfigEntryNotReady`/`ConfigEntryAuthFailed` gemeldet; Repairs werden gedrosselt und beim Entfernen des Eintrags gelöscht. Ein abgelehnter Befehl (1106) erzeugt einen Repair und eine lokalisierte `ServiceValidationError`.
-- Datenschutz: Redaction und Pseudonymisierung für Tokens, Secrets, Access-ID/Secret-Werte, Geräte-IDs, UIDs, Stream-URLs und `m3u8`; Diagnostics enthalten weiterhin keine vertraulichen Werte.
-- Stabilität der Entity-IDs: Light- und Cover-DPS-Codes werden in fester Reihenfolge gewählt. Der Switch-Filter behält bewusst alle live beobachteten Boolean-, Enum-, Integer- und String-Codes bei und schließt nur doppelte Light-Codes aus.
-- UX/DE/EN: lokalisierte Regionsauswahl, Reauth ohne erneute Validierung alter Daten, korrekte Options-Texte zu deaktivierten Entitäten und präzisere Sensorbezeichnungen. Die Doku beschreibt jetzt eindeutig, dass nur zur Laufzeit kein App-Login nötig ist.
-- Tests/CI: 81 Tests grün, `pytest.ini` mit `strict-markers`/`strict-config`, `validate.yml` mit Concurrency und Timeouts, Ruff und Formatierung sauber.
+- UX: Bekannte DPS-Codes erhalten lesbare, de/en-lokalisierte Namen statt technischer Codes. Da die Skalierung pro Gerät unterschiedlich sein kann, bleiben alle DPS-Werte ausdrücklich als Rohwerte gekennzeichnet; es werden keine Einheiten, Device-Classes oder Statistiken erfunden.
+- Der doppelten Helligkeitssteuerung wird nur vorgebeugt, wenn die Light tatsächlich denselben Code nutzt. Andernfalls bleibt `bright_value_v2` wie in 0.2.4 als Number verfügbar. Alle 73 bestehenden Entity-IDs, Automationen und Konfigurationen bleiben unverändert.
+- Bestehende Switches behalten ihre Platzierung auf der Gerätekarte; es werden keine Entity-Kategorien nachträglich geändert. `work_state_debug` ist nun als Diagnose gekennzeichnet, und die Firmware aus dem Shadow erscheint als Geräte-Firmware. Zustandsübersetzungen gibt es nur für live belegte Werte (`101` = Bereitschaft, `300` = Lädt); die Anzeigenamen einiger Shadow-Sensoren wurden präzisiert (z. B. „Configured maximum current“), ihre Entity-IDs bleiben gleich.
+- Fehler und Repairs nutzen vollständig lokalisierte Sätze statt englischer Rohmeldungen. Auch andere Befehlsfehler als Code 1106 werden als verständlicher `HomeAssistantError` gemeldet; Debug-Logs behalten Fehlercodes, aber keine sensiblen Rohtexte.
+- Die Kamera folgt jetzt derselben Verfügbarkeitslogik wie die übrigen Plattformen; die Stream-URL wird weiterhin nie gespeichert oder protokolliert. Regionsnamen vermeiden doppelte Klammern, Geräte ohne Namen erhalten einen freundlichen Platzhalter statt der internen ID.
+- Alle Plattformen deklarieren `PARALLEL_UPDATES`. Die Mindestversion steigt auf Home Assistant 2025.8.0, weil `OptionsFlowWithReload` dort eingeführt wurde.
+- Qualität: 109 Tests grün, Ruff und Formatierung sauber. Zwei unabhängige Review-Runden durch Claude Sonnet 5.5, abschließend ohne verbleibende Release-Blocker.
+
+</details>
+
+---
+
+## [0.2.4] - 2026-11-27
 
 ### English
 
@@ -800,15 +1034,25 @@
 - UX/DE/EN: localized region selector, reauth without revalidating old data, corrected option text for disabled entities and more precise sensor names. The docs now state clearly that no app login is needed at runtime only.
 - Tests/CI: 81 tests passing, `pytest.ini` with `strict-markers`/`strict-config`, `validate.yml` with concurrency and timeouts, Ruff and formatting clean.
 
----
-
-## [0.2.3] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Die Climate-Entity nutzt jetzt `native_current_temperature`, `native_target_temperature` und `_attr_native_temperature_unit`. Damit verschwinden die Deprecation-Warnungen, die ab Home Assistant 2027.11 zum Fehler würden.
-- Ein doppelt gesetztes `TARGET_TEMPERATURE`-Feature bei Geräten mit `mode`-DPS wurde entfernt.
-- Version und Dokumentation auf 0.2.3 nachgezogen; 49 Tests grün, Ruff sauber.
+- Qualitäts-Audit der Integration ohne Funktionsverlust: alle bestehenden Plattformen, Entitäten, Services, Automationen, Dashboards und Konfigurationen bleiben erhalten.
+- API-Härtung: HTTP-Status werden geprüft (401/403/429/5xx), Token-Refresh ist gegen parallele Requests abgesichert, kurze Token-Laufzeiten werden begrenzt und die Geräteliste unterstützt Pagination.
+- Coordinator: Shadow-Werte werden alle 60 Sekunden aktualisiert und bei leerer oder fehlgeschlagener Antwort sofort erneut versucht; neue Lader-Sensoren erscheinen dynamisch, sobald Daten eintreffen. Fehlgeschlagene Statuslesevorgänge markieren betroffene Geräte als unverfügbar.
+- Setup-Fehler werden korrekt als `ConfigEntryNotReady`/`ConfigEntryAuthFailed` gemeldet; Repairs werden gedrosselt und beim Entfernen des Eintrags gelöscht. Ein abgelehnter Befehl (1106) erzeugt einen Repair und eine lokalisierte `ServiceValidationError`.
+- Datenschutz: Redaction und Pseudonymisierung für Tokens, Secrets, Access-ID/Secret-Werte, Geräte-IDs, UIDs, Stream-URLs und `m3u8`; Diagnostics enthalten weiterhin keine vertraulichen Werte.
+- Stabilität der Entity-IDs: Light- und Cover-DPS-Codes werden in fester Reihenfolge gewählt. Der Switch-Filter behält bewusst alle live beobachteten Boolean-, Enum-, Integer- und String-Codes bei und schließt nur doppelte Light-Codes aus.
+- UX/DE/EN: lokalisierte Regionsauswahl, Reauth ohne erneute Validierung alter Daten, korrekte Options-Texte zu deaktivierten Entitäten und präzisere Sensorbezeichnungen. Die Doku beschreibt jetzt eindeutig, dass nur zur Laufzeit kein App-Login nötig ist.
+- Tests/CI: 81 Tests grün, `pytest.ini` mit `strict-markers`/`strict-config`, `validate.yml` mit Concurrency und Timeouts, Ruff und Formatierung sauber.
+
+</details>
+
+---
+
+## [0.2.3] - 2026-11-27
 
 ### English
 
@@ -816,15 +1060,20 @@
 - Removed a duplicate `TARGET_TEMPERATURE` feature assignment for devices with a `mode` DPS.
 - Version and documentation updated to 0.2.3; 49 tests passing, Ruff clean.
 
----
-
-## [0.2.2] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Live-Fix: Tuya liefert `values` von Integer-Funktionen teilweise als JSON-String. Der Client normalisiert solche Werte jetzt zu einem Dictionary; die `number`-Plattform überspringt ungültige oder unvollständige Bereiche statt beim Setup abzubrechen.
-- Zwei neue Regressionstests (JSON-String-Normalisierung und robustes Number-Setup); insgesamt 49 Tests grün, Ruff sauber.
-- Version und Dokumentation auf 0.2.2 nachgezogen.
+- Die Climate-Entity nutzt jetzt `native_current_temperature`, `native_target_temperature` und `_attr_native_temperature_unit`. Damit verschwinden die Deprecation-Warnungen, die ab Home Assistant 2027.11 zum Fehler würden.
+- Ein doppelt gesetztes `TARGET_TEMPERATURE`-Feature bei Geräten mit `mode`-DPS wurde entfernt.
+- Version und Dokumentation auf 0.2.3 nachgezogen; 49 Tests grün, Ruff sauber.
+
+</details>
+
+---
+
+## [0.2.2] - 2026-11-27
 
 ### English
 
@@ -832,15 +1081,20 @@
 - Two new regression tests (JSON-string normalization and robust number setup); 49 tests passing, Ruff clean.
 - Version and documentation updated to 0.2.2.
 
----
-
-## [0.2.1] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- CI: Der Autostart der Reauth-Flows wird im Auth-Fehler-Test während der Teardown-Phase unterdrückt; damit laufen alle 47 Tests auch auf dem GitHub-Runner sauber.
-- HACS-Metadaten: Repository-Topics und eigene Brand-Assets (`icon.png`, `icon@2x.png`) ergänzt; die HACS-Validierung ist damit vollständig grün.
-- Dokumentation und Version auf 0.2.1 nachgezogen.
+- Live-Fix: Tuya liefert `values` von Integer-Funktionen teilweise als JSON-String. Der Client normalisiert solche Werte jetzt zu einem Dictionary; die `number`-Plattform überspringt ungültige oder unvollständige Bereiche statt beim Setup abzubrechen.
+- Zwei neue Regressionstests (JSON-String-Normalisierung und robustes Number-Setup); insgesamt 49 Tests grün, Ruff sauber.
+- Version und Dokumentation auf 0.2.2 nachgezogen.
+
+</details>
+
+---
+
+## [0.2.1] - 2026-11-27
 
 ### English
 
@@ -848,19 +1102,20 @@
 - HACS metadata: repository topics and local brand assets (`icon.png`, `icon@2x.png`) added; HACS validation is now fully green.
 - Documentation and version updated to 0.2.1.
 
----
-
-## [0.2.0] - 2026-11-27
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
-- Thing-Shadow-Client (`GET /v2.0/cloud/thing/{id}/shadow/properties`) mit 16 flachen Lader-Sensoren für Spannung, Strom, Leistung, Energie, Ladestrom und Firmware.
-- `camera`-Plattform mit kurzlebigen HLS-URLs aus `POST /v1.0/devices/{id}/stream/actions/allocate`; keine URL in State, Attributen, Logs, Recorder oder Diagnostics.
-- Coordinator lädt Shadow-Daten einmal pro Gerät, meldet fehlende IoT-Core-Autorisierung als Repair und startet bei Auth-Fehlern den Reauth-Flow.
-- Optionen für Shadow und Kamera; `OptionsFlowWithReload` lädt den Eintrag nach dem Speichern neu.
-- Redaction um `stream_url`, `url`, `m3u8` und `token` erweitert; Diagnostics enthalten nur Shadow-Codes, keine Werte.
-- 47 Tests grün, Ruff-Prüfung und Formatierung sauber, Live-Probe mit 8 Geräten und 23 Shadow-Properties erfolgreich.
-- Testabhängigkeit `PyTurboJPEG` ergänzt: HA importiert `turbojpeg` beim Laden der Kamera-Plattform.
+- CI: Der Autostart der Reauth-Flows wird im Auth-Fehler-Test während der Teardown-Phase unterdrückt; damit laufen alle 47 Tests auch auf dem GitHub-Runner sauber.
+- HACS-Metadaten: Repository-Topics und eigene Brand-Assets (`icon.png`, `icon@2x.png`) ergänzt; die HACS-Validierung ist damit vollständig grün.
+- Dokumentation und Version auf 0.2.1 nachgezogen.
+
+</details>
+
+---
+
+## [0.2.0] - 2026-11-27
 
 ### English
 
@@ -872,9 +1127,37 @@
 - 47 tests passing, Ruff check and format clean, live probe with 8 devices and 23 shadow properties successful.
 - Added test dependency `PyTurboJPEG`: HA imports `turbojpeg` when loading the camera platform.
 
+<details>
+<summary>Deutsch</summary>
+
+### Deutsch
+
+- Thing-Shadow-Client (`GET /v2.0/cloud/thing/{id}/shadow/properties`) mit 16 flachen Lader-Sensoren für Spannung, Strom, Leistung, Energie, Ladestrom und Firmware.
+- `camera`-Plattform mit kurzlebigen HLS-URLs aus `POST /v1.0/devices/{id}/stream/actions/allocate`; keine URL in State, Attributen, Logs, Recorder oder Diagnostics.
+- Coordinator lädt Shadow-Daten einmal pro Gerät, meldet fehlende IoT-Core-Autorisierung als Repair und startet bei Auth-Fehlern den Reauth-Flow.
+- Optionen für Shadow und Kamera; `OptionsFlowWithReload` lädt den Eintrag nach dem Speichern neu.
+- Redaction um `stream_url`, `url`, `m3u8` und `token` erweitert; Diagnostics enthalten nur Shadow-Codes, keine Werte.
+- 47 Tests grün, Ruff-Prüfung und Formatierung sauber, Live-Probe mit 8 Geräten und 23 Shadow-Properties erfolgreich.
+- Testabhängigkeit `PyTurboJPEG` ergänzt: HA importiert `turbojpeg` beim Laden der Kamera-Plattform.
+
+</details>
+
 ---
 
 ## [0.1.0] - 2026-11-27
+
+### English
+
+- Live feasibility proof for project token only (Access ID/Secret), no app login.
+- Config flow with Access ID, Access Secret and region; reauth and interval options.
+- Async OpenAPI client with HMAC-SHA256, token cache and error classes.
+- `DataUpdateCoordinator` for device list, status, functions and specifications.
+- Dynamic entities: switch, sensor, number, light, climate, cover.
+- Diagnostics with redaction and repairs for API/region problems.
+- Unit tests and documentation (de/en).
+
+<details>
+<summary>Deutsch</summary>
 
 ### Deutsch
 
@@ -886,12 +1169,4 @@
 - Diagnostics mit Redaction und Repairs für API-/Regionsprobleme.
 - Unit-Tests und Dokumentation (de/en).
 
-### English
-
-- Live feasibility proof for project token only (Access ID/Secret), no app login.
-- Config flow with Access ID, Access Secret and region; reauth and interval options.
-- Async OpenAPI client with HMAC-SHA256, token cache and error classes.
-- `DataUpdateCoordinator` for device list, status, functions and specifications.
-- Dynamic entities: switch, sensor, number, light, climate, cover.
-- Diagnostics with redaction and repairs for API/region problems.
-- Unit tests and documentation (de/en).
+</details>

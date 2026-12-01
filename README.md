@@ -1,6 +1,244 @@
+# Tuya Project Cloud for Home Assistant
+
+[English](README.md) · [Deutsch](README.de.md)
+
+[![HACS][badge-hacs]][hacs-action]
+[![Release][badge-release]][releases]
+[![Validate][badge-validate]][workflow-validate]
+[![Tests][badge-tests]][workflow-tests]
+
+**Control Tuya devices through your own cloud project – using only an Access ID and Access Secret. No app login, no user token and no QR code in Home Assistant; the one-time QR scan in the Tuya console is still required.**
+
+This integration is deliberately lean: it queries the official Tuya OpenAPI, creates entities from the datapoints (DPS) the devices actually report, and adds IoT Core shadow values and cameras. It is **not a replacement** for the official Tuya integration, but a specialised alternative when authentication must happen through a cloud project only.
+
+## Contents
+
+- [Who is it for](#who-is-it-for)
+- [Comparison with other Tuya integrations](#comparison-with-other-tuya-integrations)
+- [Prerequisites](#prerequisites)
+- [Tuya Developer Platform: set up the project and app account](#tuya-developer-platform-set-up-the-project-and-app-account)
+- [Installation](#installation)
+- [Configuration in Home Assistant](#configuration-in-home-assistant)
+- [Entities and services](#entities-and-services)
+- [Security and privacy](#security-and-privacy)
+- [Troubleshooting](#troubleshooting)
+- [Known limits](#known-limits)
+- [Development and contributing](#development-and-contributing)
+- [Project status and catalog inclusion](#project-status-and-catalog-inclusion)
+- [License](#license)
+
+## Who is it for
+
+You want to …
+
+- … use your Tuya devices with the credentials of your **own cloud project** without signing in with an app account at runtime.
+- … see additional values the official integration does not show – for example IoT Core shadow data from a wallbox.
+- … adjust a compatible wallbox's charging current through a single, tightly scoped datapoint (`x_charge_current`, confirmed by readback).
+- … run a camera through a local HLS proxy that transparently renews expiring signed Tuya URLs.
+- … get a complete German **and** English UI, maintained documentation and stable entity IDs – new entities are always additive.
+
+If you mainly need broad device coverage with minimal setup, the [official Tuya integration](https://www.home-assistant.io/integrations/tuya/) is usually the better choice. If missing DPS values and energy dashboard entities matter most, have a look at [Xtend Tuya](https://github.com/azerty9971/xtend_tuya).
+
+## Comparison with other Tuya integrations
+
+| Feature | Official Tuya integration | Xtend Tuya | Tuya Project Cloud |
+| --- | --- | --- | --- |
+| Sign-in in Home Assistant | User code from the app, QR code scanned in the app | Optionally without cloud credentials **alongside** the official integration; cloud credentials possible for full coverage | Access ID + Access Secret of your own cloud project only |
+| App account needed at runtime | Yes (user code/QR) | No when cloud credentials are used; otherwise app account | **No.** The app account is linked once in the Tuya console |
+| Data source | Tuya SDK, cloud push, supported device categories | Adds entities of the official integration and reads additional DPs; per its [project README](https://github.com/azerty9971/xtend_tuya) partly uses "hacks" | Tuya OpenAPI, cloud polling (10–900 s), plus IoT Core shadow |
+| Device coverage | Broad but limited to SDK categories | Very broad, including "hidden" DPs | Dynamic from `status`/`functions` and available shadow properties; unknown codes are never invented |
+| Additional sensors | Only fields reported by the SDK | Many, partly with auto-correction | Presence-driven shadow sensors (phase power, temperatures, last session), four verified measurement codes with `scale` |
+| IoT Core thing shadow | Not part of the integration | Yes | Yes, with readback-confirmed charge-current control; all other configuration values stay read-only |
+| Live view | No dedicated proxy for expiring URLs | Own WebRTC/HLS path, partly requiring user-bound tokens | RTSP for mains-powered cameras, local HLS proxy for battery cameras; WebRTC experimental (opt-in) |
+| Local control / `local_key` | No | Not in the default path | **No.** Cloud only, no LAN and no `local_key` |
+| German and English UI | Yes | Mostly English | Complete DE/EN including form help, icons, error texts and documentation |
+| License | Apache-2.0 (Home Assistant Core) | GPL-3.0 | MIT |
+| Can run alongside others | – | Can run alongside the official integration | Yes; shared `tuya` identifier links devices from HA 2026.8 on |
+
+**Important:** The three integrations have different goals. This project targets users with their own Tuya cloud project who want interoperable, stable entities. If you mainly want "all datapoints", Xtend Tuya is the better fit; if you want the simplest standard setup, use the official integration. A detailed technical mapping of Xtend features is in the [Xtend feature matrix](docs/xtend-feature-matrix.md).
+
+## Prerequisites
+
+- Home Assistant **2026.8.0** or newer. From this version on, devices with a shared `tuya` identifier are reliably shown as linked; `OptionsFlowWithReload` has been available since 2025.8. On older installations version 0.4.35 remains usable.
+- An account on the [Tuya Developer Platform](https://platform.tuya.com/) and a Smart Life or Tuya app account with at least one device.
+- A cloud project with an authorization key (Access ID and Access Secret) and authorised API services.
+- HACS or the Home Assistant Marketplace (both list the integration once it is in the catalog).
+
+## Tuya Developer Platform: set up the project and app account
+
+The following steps happen **once in the Tuya console**. In Home Assistant you later enter only the credentials and the region.
+
+### 1. Create a cloud project
+
+1. Sign in at [platform.tuya.com](https://platform.tuya.com/).
+2. Open **Cloud → Development** in the left menu and choose **Create Cloud Project**.
+3. Enter a project name, select **Smart Home** as the **Development Method** and pick the **Data Center** matching your app account.
+4. In the configuration wizard, authorise the offered API services. For smart home projects these are usually *Smart Home Device Management* (or *Smart Home Basic Service*), *IoT Core* and *Device Status Notification*. Menu names differ by project type and console version.
+5. Open the project. The **Overview** page shows the **Access ID** (also called *Client ID*) and the **Access Secret** (*Client Secret*) under **Authorization Key**. Store both safely; this guide never displays the secret.
+
+**Finding the region:** In the app, check **Me → Settings → Account and Security → Region**. The project's data center must match it, otherwise devices stay invisible. Mapping: China → `cn`, Western America → `us`, Eastern America → `us_east`, Central Europe → `eu`, Western Europe → `eu_west`, India → `in`, Singapore → `sg`.
+
+### 2. Link the app account to the project
+
+1. Open the project's **Devices** tab.
+2. Choose **Link Tuya App Account → Add App Account**. A QR code appears.
+3. Scan the QR code with the **Smart Life or Tuya app** and confirm the login in the app (*Confirm login*).
+4. In the console choose the device linking method: for a quick start select **Automatic Link** with **Read, Write, Manage** permissions. Confirm with **OK**.
+5. Check **All Devices** to see whether your devices appear in the list. Only devices visible there can be reached through the OpenAPI.
+
+One app account can be linked to at most two projects. For a third project you must unlink it from another one first. After adding new devices in the app, check the project's device list and refresh the link if needed.
+
+> **Difference to the official integration:** Its setup asks for a **user code** (app: **Me → ⚙ → Account and Security → User Code**) and has the app scan a QR code shown by Home Assistant. This integration deliberately uses **no** user code and no app password. Linking the app account once in the Tuya console is still required, because otherwise devices are invisible to every cloud project.
+
+### 3. Authorise API services
+
+1. Open the project's **Service API** tab and choose **Go to Authorize**. Alternatively open **Cloud → Cloud Services**, find the service, subscribe (free trial where available) and assign it to the project.
+2. Authorise the services you need:
+   - **Smart Home Device Management** (or *Smart Home Basic Service*): device list, status and commands. Without it Tuya answers with `28841105`.
+   - **IoT Core**: thing shadow data such as wallbox values. Without it the shadow API denies access.
+   - **IoT Video Live Stream** (also called *IoT Live Video Stream* in the API reference): stream allocation for cameras.
+3. Confirm with **OK**. API changes take effect in Home Assistant after reloading the integration entry.
+
+Device, status and shadow APIs deliberately do not use `iot-03` (not authorised: `28841105`). The opt-in WebRTC path uses `/v1.0/iot-03/open-hub/access-config` only for MQTT configuration; it is off by default.
+
+## Installation
+
+### Marketplace / HACS
+
+1. Open the **Marketplace** in Home Assistant (from 2026.11) or **HACS → Integrations**.
+2. Search for **Tuya Project Cloud** and install it. Not listed yet? In HACS choose **Add custom repository**, URL `https://github.com/Ebenhoeh80/tuya_project_cloud`, category **Integration**.
+3. Restart Home Assistant.
+4. Go to **Settings → Devices & services → Add Integration → Tuya Project Cloud**.
+
+### Manual
+
+Copy the `custom_components/tuya_project_cloud` folder to `/config/custom_components/` and restart Home Assistant. Then add the integration entry as described above.
+
+## Configuration in Home Assistant
+
+| Field | Meaning |
+| --- | --- |
+| Access ID | Access ID / client ID from **Overview → Authorization Key** of the Tuya project |
+| Access Secret | The matching secret; entered masked in the form |
+| Region | Project data center: `cn`, `us`, `us_east`, `eu`, `eu_west`, `in`, `sg` |
+
+Pasted values are trimmed; empty values or values containing whitespace are rejected before the cloud call (`credentials_format`). If the secret was rotated, use Home Assistant's reauthentication flow: **Devices & services → Tuya Project Cloud → Reauthenticate**.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| Polling interval | 30 s | Cloud polling interval, 10–900 s. Shadow values refresh about once per minute |
+| Read IoT Core shadow | on | Creates the additional wallbox sensors |
+| Camera platform | on | Creates the camera entities |
+| WebRTC (experimental) | off | Advertises native WebRTC hooks; Tuya currently does not answer reliably, HLS remains the main path |
+| Charge current control | on | Allows writing `x_charge_current` through the number entity |
+| Use entity categories | off | Moves configuration/diagnostic entities into the corresponding sections |
+| Normalise units | off | Applies known Tuya units and device classes |
+
+Both opt-in options (`use_entity_categories`, `normalize_units`) default to off so existing dashboards and history are not silently changed. Saving options reloads the entry.
+
+## Entities and services
+
+The integration creates entities dynamically from the devices' datapoints. The table lists the main detection rules, not every combination. New entities are added; existing entity IDs and unique IDs stay unchanged.
+
+| Platform | Detection |
+| --- | --- |
+| Switch | Functions with `switch`, `onoff`, `power`, `enable`; Boolean and existing Enum/Integer/String codes are retained, light codes excluded |
+| Sensor | Read-only codes such as `battery`, `temperature`, `humidity`; four verified measurement codes (`cur_power`, `cur_voltage`, `cur_current`, `add_ele`) with `scale` from the specifications and fixed units |
+| Number | Integer functions with `min`/`max`/`step`; plus the wallbox charge-current setpoint |
+| Select | Enum functions with at least two options (record mode, power-on behavior); options always come from the device |
+| Light | `switch_led` / `led_switch`, optional `bright_value` |
+| Climate | Category `kt`/`ykq`/`hvac` or `temp_set` |
+| Cover | Category `cl`/`curtain`/`jc` or `control`/`position` |
+| Sensor (shadow) | Available IoT Core `x_*` properties: work state, voltages, currents, power, energy, charge current, firmware, phase values, temperatures, last session |
+| Camera | Categories `sp`, `sp_wnq`, `jtmspro`, `videolock`, `jtmsbh` or IPC-typical status codes / functions containing `stream` |
+
+**Wallbox:** Charging current is available as a number entity with the levels reported by the device (for example 6/8/10/13/16 A). Only `x_charge_current` is written, never above the installation maximum. The readback confirms the reported property change, not the physical effect during an active charge; that effect is unverified. `x_do_charge`, `x_max_current_cfg`, earthing, NFC and plug-and-charge settings are **never** written. There is also a target and an "averaged charge control" switch (off by default) that alternates between neighbouring levels when a target cannot be met exactly. The code path is active only while charging; "unverified" refers to the missing physical verification against the measured phase current, not to a missing code path. It is not a solar surplus controller.
+
+**Camera:** Mains-powered cameras use RTSP directly with proactive renewal before URL expiry. Battery-powered cameras run through the local HLS reverse proxy with a stable playlist. Historically, the door viewer has shown both visible video after MIME normalisation and, later, loading-spinner problems again; the cause is not conclusively clarified. The proxy renews the Tuya source automatically and restarting the stream helps when a spinner appears. The Smart Life app has no ONVIF or RTSP switch.
+
+**Service:** `tuya_project_cloud.get_device_status` returns cached, redacted status data and optionally shadow values. It sends no commands. Parameters are `device_id` and `include_shadow`; the response contains `name`, `online`, `status` and, with `include_shadow`, an additional `shadow` object.
+
+## Security and privacy
+
+- At runtime only the project's Access ID and Access Secret are used – no app password, user code or user token.
+- Credentials live in the Home Assistant config entry and are not additionally encrypted there. The secret is masked in the form.
+- Diagnostics and the status service remove tokens, secrets, `local_key`, UID, location data, stream URLs and `m3u8`; device IDs are pseudonymised.
+- Local proxy URLs contain an opaque 144-bit token. It acts like an access key to the live stream and should not be shared.
+- The proxy only fetches public http(s) hosts, checks redirects, caps response sizes and sets security headers. Resolved DNS names are not re-checked.
+- Wallbox control is a physical function: use automations with low write rates and verify them during a real charge.
+
+Details: [SECURITY.md](SECURITY.md).
+
+## Troubleshooting
+
+| Symptom | Likely cause | Solution |
+| --- | --- | --- |
+| No devices after setup | App account not linked or wrong region | Check **Devices → Link Tuya App Account** in the Tuya console; compare the region with the app |
+| Error `28841105` | API service not authorised | Check **Service API → Go to Authorize** or **Cloud → Cloud Services** |
+| `invalid_auth` | Wrong or rotated secret, or whitespace | Reauthenticate; copy values from the console and remove whitespace |
+| `cannot_connect` | Wrong region or no network connectivity | Correct the region and check OpenAPI reachability |
+| Wallbox shows `2003` / `2009` | Device does not offer the legacy `/status` and `/functions` endpoints | Expected for IoT Core devices; shadow sensors still work |
+| Camera shows only a spinner | Tuya source, MIME or playlist issue; historically inconsistent | Restart the stream; the proxy renews the source. No ONVIF/RTSP switch in the app |
+| Stream ends with `404` | Signed Tuya URL expired | The proxy allocates a fresh source; restart the stream if needed |
+| WebRTC error at HA startup | Experimental path without a device answer | Known and harmless; `enable_webrtc` is off by default. If enabled, turn it off again and use HLS |
+
+## Known limits
+
+- Cloud polling only; no LAN, no `local_key`, no Pulsar push and no MQTT-based device discovery.
+- Device, status and shadow APIs do not use `iot-03` (not authorised: `28841105`); only the optional WebRTC path retrieves its MQTT configuration from there.
+- Tuya rate limits apply per project; commands are around 4 per second.
+- Scaling of `x_*` shadow values comes from community references and is not confirmed by the manufacturer. Ambiguous times and raw counters are omitted.
+- WebRTC is experimental and off by default; the HLS proxy remains the effective main path.
+- A full PTZ test record and the effect of averaged charge control during an active charge are not verified.
+
+## Development and contributing
+
+```bash
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements_test.txt
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check custom_components tests
+.venv\Scripts\python -m ruff format --check custom_components tests
+```
+
+Background and decisions: [architecture](docs/architektur.md), [feasibility](docs/machbarkeit.md), [API test plan](docs/api-testplan.md), [Xtend feature matrix](docs/xtend-feature-matrix.md). German versions are linked from the [German README](README.de.md).
+
+Please report bugs and feature requests through [GitHub issues](https://github.com/Ebenhoeh80/tuya_project_cloud/issues). Do not publish credentials, tokens, stream URLs or raw device IDs in logs or screenshots. Documentation changes are always made in German **and** English.
+
+## Project status and catalog inclusion
+
+The current version overview is in the [CHANGELOG.md](CHANGELOG.md). The technical requirements for inclusion in the HACS/Marketplace catalog are met:
+
+- one repository, one integration under `custom_components/tuya_project_cloud/`;
+- `hacs.json` and `manifest.json` with `domain`, `name`, `version`, `documentation`, `issue_tracker`, `codeowners` and `categories`;
+- complete `translations/en.json` and `translations/de.json` plus `icons.json`;
+- brand assets under `custom_components/tuya_project_cloud/brand/`, MIT license, repository description, topics and enabled issues;
+- GitHub Actions for **Hassfest** and the **HACS Action** on every push and pull request;
+- full GitHub releases with a ZIP asset (`tuya_project_cloud.zip`) and DE/EN release notes; tag and manifest version match.
+
+Inclusion itself happens through a pull request to the `integration` list in `hacs/default` (alphabetical order) by the repository owner, with links to the green validation runs and the latest release. Until then the integration can be installed as a custom repository.
+
+## License
+
+MIT – see [LICENSE](LICENSE).
+
+[badge-hacs]: https://img.shields.io/badge/HACS-Custom-orange.svg
+[hacs-action]: https://hacs.xyz/docs/publish/integration/
+[badge-release]: https://img.shields.io/github/v/release/Ebenhoeh80/tuya_project_cloud
+[releases]: https://github.com/Ebenhoeh80/tuya_project_cloud/releases
+[badge-validate]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/validate.yml/badge.svg
+[workflow-validate]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/validate.yml
+[badge-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml/badge.svg
+[workflow-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml
+
+---
+
+<details>
+<summary>Deutsch</summary>
+
 # Tuya Project Cloud für Home Assistant
 
-[Deutsch](README.md) · [English](README.en.md)
+[English](README.md) · [Deutsch](README.de.md)
 
 [![HACS][badge-hacs]][hacs-action]
 [![Release][badge-release]][releases]
@@ -55,7 +293,7 @@ Wenn du dagegen möglichst viele Geräteklassen mit möglichst wenig Einrichtung
 | Lizenz | Apache-2.0 (Home Assistant Core) | GPL-3.0 | MIT |
 | Gleichzeitiger Betrieb | – | Kann neben der offiziellen Integration laufen | Ja; gemeinsamer `tuya`-Identifier verknüpft Geräte ab HA 2026.8 |
 
-**Wichtig:** Die drei Integrationen haben unterschiedliche Ziele. Dieses Projekt richtet sich an Nutzer mit eigenem Tuya-Cloud-Projekt und interoperablen, stabilen Entitäten. Wer nur „möglichst alle Datenpunkte“ will, ist bei Xtend Tuya besser aufgehoben; wer eine möglichst einfache Standardeinrichtung will, bei der offiziellen Integration. Eine detaillierte, technische Abbildung der Xtend-Funktionen findest du in [docs/xtend-feature-matrix.md](docs/xtend-feature-matrix.md) / [docs/xtend-feature-matrix.en.md](docs/xtend-feature-matrix.en.md).
+**Wichtig:** Die drei Integrationen haben unterschiedliche Ziele. Dieses Projekt richtet sich an Nutzer mit eigenem Tuya-Cloud-Projekt und interoperablen, stabilen Entitäten. Wer nur „möglichst alle Datenpunkte“ will, ist bei Xtend Tuya besser aufgehoben; wer eine möglichst einfache Standardeinrichtung will, bei der offiziellen Integration. Eine detaillierte, technische Abbildung der Xtend-Funktionen findest du in [Xtend-Feature-Matrix](docs/xtend-feature-matrix.de.md).
 
 ## Voraussetzungen
 
@@ -201,7 +439,7 @@ python -m venv .venv
 .venv\Scripts\python -m ruff format --check custom_components tests
 ```
 
-Hintergründe und Entscheidungen (jeweils DE/EN): [Architektur](docs/architektur.md) / [Architecture](docs/architektur.en.md), [Machbarkeit](docs/machbarkeit.md) / [Feasibility](docs/machbarkeit.en.md), [API-Testplan](docs/api-testplan.md) / [API test plan](docs/api-testplan.en.md), [Xtend-Feature-Matrix](docs/xtend-feature-matrix.md) / [Xtend feature matrix](docs/xtend-feature-matrix.en.md).
+Hintergründe und Entscheidungen: [Architektur](docs/architektur.de.md), [Machbarkeit](docs/machbarkeit.de.md), [API-Testplan](docs/api-testplan.de.md), [Xtend-Feature-Matrix](docs/xtend-feature-matrix.de.md). Die englischen Fassungen stehen in der [README](README.md).
 
 Bug-Reports und Feature-Wünsche bitte über [GitHub Issues](https://github.com/Ebenhoeh80/tuya_project_cloud/issues). In Logs und Screenshots bitte keine Zugangsdaten, Tokens, Stream-URLs oder Rohgeräte-IDs veröffentlichen. Änderungen an der Dokumentation erfolgen immer in Deutsch **und** Englisch.
 
@@ -230,3 +468,5 @@ MIT – siehe [LICENSE](LICENSE).
 [workflow-validate]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/validate.yml
 [badge-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml/badge.svg
 [workflow-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml
+
+</details>

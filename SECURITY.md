@@ -1,6 +1,35 @@
-# Security Policy / Sicherheitsrichtlinie
+# Security Policy
 
-[Deutsch](#deutsch) · [English](#english)
+[English](#english) · [Deutsch](#deutsch)
+
+## English
+
+### Reporting a vulnerability
+
+Please do **not** report security issues in a public issue. Use GitHub's private reporting instead: **Security → Report a vulnerability** in the repository `Ebenhoeh80/tuya_project_cloud`. Include the affected version, steps to reproduce and the impact. Remove Access IDs, Access Secrets, tokens, stream URLs and device IDs from logs and screenshots first.
+
+The **latest published version** is supported; fixes ship as a new patch release (HACS).
+
+### Security model
+
+- **Authentication:** At runtime only the Access ID and Access Secret of your own Tuya cloud project. No app login, QR code, user password or user token.
+- **Credentials:** They live in Home Assistant's config entry (not additionally encrypted there) and are entered masked, without browser autocomplete. Pasted values are trimmed; empty values or values containing whitespace never reach the cloud.
+- **No secrets in logs or diagnostics:** Diagnostics and the `get_device_status` service redact tokens, secrets, `local_key`, UID, location, stream URLs and `m3u8`; device IDs are pseudonymized. Debug logs only show shortened identifiers.
+- **Local HLS proxy:** The proxy URLs contain a random token with 144 bits of entropy and must be treated like an access key. Signed Tuya URLs, keys and segments are never printed in states or logs. The proxy only fetches http(s) addresses of public hosts (short, numeric or hex IPv4 forms and IPv4-mapped IPv6 are judged as IP addresses too), follows redirects only after checking them and caps every response (playlist 2 MiB, key 4 KiB, segment 32 MiB). Its responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Resolved DNS names are not re-checked for internal addresses.
+- **Writes:** Commands go to the project's devices. For the wallbox only the charge-current setpoint is written, only to levels the device reports up to the installation maximum and only with a confirmed readback; start/stop, earthing and authorization settings are never written. Charge control can be switched off in the options.
+- **MQTT/WebRTC:** Experimental and off by default; the connection uses TLS whenever the broker supplies an `ssl`, `mqtts` or `wss` address.
+
+### Recommendations for operators
+
+1. Give the Tuya project only the API services it needs (per the Tuya docs: device management/control, IoT Core and IoT Video Live Stream) and rotate the Access Secret in the Tuya console if it was shared by accident (re-authenticate the integration).
+2. Do not share proxy or stream URLs and do not post diagnostics downloads unchecked.
+3. Keep Home Assistant up to date and do not expose it to the internet without protection.
+4. Wallbox control is a physical function: use automations with low write rates and check them during a real charge.
+
+---
+
+<details>
+<summary>Deutsch</summary>
 
 ## Deutsch
 
@@ -26,26 +55,4 @@ Unterstützt wird jeweils die **neueste veröffentlichte Version**; Korrekturen 
 3. Halte Home Assistant aktuell und exponiere ihn nicht ohne Absicherung ins Internet.
 4. Die Wallbox-Steuerung ist eine physische Funktion: Nutze Automationen mit niedrigen Schreibraten und prüfe sie bei einer echten Ladung.
 
-## English
-
-### Reporting a vulnerability
-
-Please do **not** report security issues in a public issue. Use GitHub's private reporting instead: **Security → Report a vulnerability** in the repository `Ebenhoeh80/tuya_project_cloud`. Include the affected version, steps to reproduce and the impact. Remove Access IDs, Access Secrets, tokens, stream URLs and device IDs from logs and screenshots first.
-
-The **latest published version** is supported; fixes ship as a new patch release (HACS).
-
-### Security model
-
-- **Authentication:** At runtime only the Access ID and Access Secret of your own Tuya cloud project. No app login, QR code, user password or user token.
-- **Credentials:** They live in Home Assistant's config entry (not additionally encrypted there) and are entered masked, without browser autocomplete. Pasted values are trimmed; empty values or values containing whitespace never reach the cloud.
-- **No secrets in logs or diagnostics:** Diagnostics and the `get_device_status` service redact tokens, secrets, `local_key`, UID, location, stream URLs and `m3u8`; device IDs are pseudonymized. Debug logs only show shortened identifiers.
-- **Local HLS proxy:** The proxy URLs contain a random token with 144 bits of entropy and must be treated like an access key. Signed Tuya URLs, keys and segments are never printed in states or logs. The proxy only fetches http(s) addresses of public hosts (short, numeric or hex IPv4 forms and IPv4-mapped IPv6 are judged as IP addresses too), follows redirects only after checking them and caps every response (playlist 2 MiB, key 4 KiB, segment 32 MiB). Its responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Resolved DNS names are not re-checked for internal addresses.
-- **Writes:** Commands go to the project's devices. For the wallbox only the charge-current setpoint is written, only to levels the device reports up to the installation maximum and only with a confirmed readback; start/stop, earthing and authorization settings are never written. Charge control can be switched off in the options.
-- **MQTT/WebRTC:** Experimental and off by default; the connection uses TLS whenever the broker supplies an `ssl`, `mqtts` or `wss` address.
-
-### Recommendations for operators
-
-1. Give the Tuya project only the API services it needs (per the Tuya docs: device management/control, IoT Core and IoT Video Live Stream) and rotate the Access Secret in the Tuya console if it was shared by accident (re-authenticate the integration).
-2. Do not share proxy or stream URLs and do not post diagnostics downloads unchecked.
-3. Keep Home Assistant up to date and do not expose it to the internet without protection.
-4. Wallbox control is a physical function: use automations with low write rates and check them during a real charge.
+</details>
