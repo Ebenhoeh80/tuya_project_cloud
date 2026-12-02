@@ -460,9 +460,12 @@ async def test_expired_token_response_uses_refresh_once(code: int) -> None:
     success = _response(200, {"success": True, "result": {"ok": True}})
     client._session = MagicMock()
     client._session.request = MagicMock(side_effect=[first, success])
-    client.async_refresh_token = AsyncMock(
-        side_effect=lambda: setattr(client, "_access_token", "new-access")
-    )
+
+    async def _mock_refresh() -> None:
+        client._access_token = "new-access"
+        client._expires_at = time.time() + 7200
+
+    client.async_refresh_token = AsyncMock(side_effect=_mock_refresh)
 
     result = await client._request("GET", "/v1.0/test")
 
