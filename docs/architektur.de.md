@@ -134,7 +134,7 @@ Der Arbeitsstand 30.11.2026 ergänzt die Darstellung, ohne die Zuordnung selbst 
 | `28841105` (API nicht autorisiert) | Repair-Issue „api_not_authorized“, Entitäten trotzdem aus Status, keine Commands |
 | `28841105` auf Thing-Shadow | Repair-Issue „iot_core_not_authorized“, übrige Sensoren bleiben verfügbar |
 | `1106 illegal permission` | Repair-Issue „command_not_authorized“ und `ServiceValidationError` mit lokalisierter Meldung; weitere Befehle bleiben möglich |
-| Timeout / 5xx / 429 | `ConfigEntryNotReady` beim Setup, `UpdateFailed` im Coordinator, Backoff |
+| Timeout / 5xx / 429 | `ConfigEntryNotReady` beim Setup, `UpdateFailed` im Coordinator, begrenztes Backoff; 429 berücksichtigt `Retry-After` und wiederholt einmal |
 | Falsche Region → leere Liste | Repair-Issue „region_mismatch“ |
 | Stream-Allokation fehlgeschlagen | `stream_source()` liefert `None`; Setup und andere Entitäten bleiben gesund |
 | Quelle abgelaufen / ungültige Stream-Daten | Die Kamera allokiert erneut und ruft `stream.update_source()` mit der frischen Quelle auf (10 s Mindestabstand) |

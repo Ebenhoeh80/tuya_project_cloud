@@ -5,6 +5,25 @@
 
 ---
 
+## [0.4.38] - 2026-12-02
+
+- **Ursache:** Die API-Spezifikation und der bestehende Client hatten trotz sicherem Token- und Paging-Code fünf Abweichungen: ungültige oder abgelaufene Projekt-Tokens konnten eine manuelle Reauthentifizierung erzwingen, HTTP 429 hatte keine verzögerungsbewusste Behandlung, `Retry-After` wurde nicht ausgewertet, die Geräte-Pagination kannte nur eine Response-Form und bekannte Geräte-Metadaten wurden nicht konsistent aktualisiert.
+- **Lösung:** Fünf additive API-Spezifikations-Quickwins: Refresh-Token-Rotation über `/v1.0/token/{refresh_token}`; einmalige gesperrte Erneuerung bei errno 1010/1011 und HTTP 401/403; HTTP-429-Auswertung mit `Retry-After` als Sekunden oder HTTP-Datum und einem einmaligen Retry; Geräte-Pagination für `result.devices[]` und `result.list[]`; Aktualisierung von Kategorie, Produkt-ID/-Name, UID und Owner-ID ohne Identitätsänderung.
+- **Risiko:** Serverseitige Refresh- oder Retry-Anweisungen verschieben den nächsten API-Zeitpunkt; Wartezeiten sind auf 60 Sekunden begrenzt, es gibt höchstens einen Retry und alle vorhandenen Entitäts-/Geräteidentitäten sowie Schreibpfade bleiben erhalten.
+- **Ergebnis:** Neue Regressiontests decken die fünf Härtungen ab. Die vollständige GitHub-CI muss vor der Veröffentlichung grün sein.
+
+<details>
+<summary>English</summary>
+
+- **Cause:** The API specification and existing client had five defensive gaps despite secure token and paging code: invalid or expired project tokens could require manual reauthentication, HTTP 429 had no delay-aware handling, `Retry-After` was ignored, device pagination accepted only one response shape, and known device metadata was not refreshed consistently.
+- **Fix:** Five additive API quickwins: refresh-token rotation through `/v1.0/token/{refresh_token}`; one locked refresh and retry for errno 1010/1011 and HTTP 401/403; HTTP 429 handling with `Retry-After` as seconds or an HTTP date and a single bounded retry; pagination for both `result.devices[]` and `result.list[]`; category, product ID/name, UID and owner metadata refresh without identity changes.
+- **Risk:** Server refresh or retry guidance changes the next API timing; waits are capped at 60 seconds, retries are single, and all existing entity/device identities and write paths remain unchanged.
+- **Result:** New regression tests cover all five hardening areas. GitHub CI must pass before publication.
+
+</details>
+
+---
+
 ## [0.4.37] - 2026-12-01
 
 ### Deutsch

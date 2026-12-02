@@ -8,6 +8,27 @@
 </details>
 
 
+## [0.4.38] - 2026-12-02
+
+### English
+
+- **Cause:** The live API specification and existing client had defensive gaps despite the already strong authentication and paging implementation: invalid or expired project tokens could require a manual re-authentication, HTTP 429 lacked server-delay handling, `Retry-After` was not parsed, the associated-device pagination accepted only one response shape, and known device metadata was not refreshed consistently.
+- **Fix:** Five additive API-specification quickwins: (1) token refresh uses `/v1.0/token/{refresh_token}` and rotates both tokens; (2) errno 1010/1011 and HTTP 401/403 perform one locked refresh and retry, then return authentication failures if refresh is unavailable; (3) HTTP 429 reads `Retry-After` as seconds or HTTP date and retries once with a bounded delay of at most 60 seconds; (4) associated-device pagination accepts both `result.devices[]` and `result.list[]` while preserving `last_row_key` cursors; (5) each successful device-list poll refreshes category, product ID/name, UID and owner metadata without changing the stable Tuya or integration device identity.
+- **Risk:** A refresh token or server-provided retry delay may change the timing of the next API call; the implementation bounds waits, retries only once and preserves the existing entity IDs, unique IDs, device identifiers and all write paths. Existing read-only, camera, shadow and charge-control behavior is unchanged.
+- **Result:** API and coordinator regression tests cover token rotation, expired-token retry, `Retry-After`, both device-list shapes and metadata refresh. Full verification is green on GitHub CI before release.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Trotz des vorhandenen sicheren Token- und Paging-Codes bestanden bei der API-Spezifikation Abweichungen: abgelaufene oder ungültige Projekt-Tokens konnten eine manuelle Reauthentifizierung erzwingen, HTTP 429 hatte keine verzögerungsbewusste Behandlung, `Retry-After` wurde nicht ausgewertet, die Geräte-Pagination kannte nur eine Response-Form und bekannte Geräte-Metadaten wurden nicht konsistent aktualisiert.
+- **Lösung:** Fünf additive API-Spezifikations-Quickwins: (1) Die Token-Erneuerung nutzt `/v1.0/token/{refresh_token}` und rotiert Access- und Refresh-Token; (2) errno 1010/1011 sowie HTTP 401/403 lösen eine einmalige gesperrte Token-Erneuerung und einen Retry aus, danach erfolgt bei fehlendem Refresh-Token eine Authentifizierungsfehler-Rückmeldung; (3) HTTP 429 liest `Retry-After` als Sekunden oder HTTP-Datum und wiederholt genau einmal mit höchstens 60 Sekunden Verzögerung; (4) die verknüpfte Geräteliste akzeptiert sowohl `result.devices[]` als auch `result.list[]` und behält `last_row_key`-Cursor bei; (5) jeder erfolgreiche Geräte-List-Poll aktualisiert Kategorie, Produkt-ID/-Name, UID und Owner-ID, ohne stabile Tuya- oder Integrations-Identitäten zu ändern.
+- **Risiko:** Ein Refresh-Token oder vom Server vorgeschlagener Retry-Abstand kann den nächsten API-Zeitpunkt verschieben; die Implementierung begrenzt Wartezeiten, wiederholt höchstens einmal und erhält Entity-IDs, Unique-IDs, Device-Identifiers und alle bestehenden Schreibpfade. Lesen, Kameras, Shadow-Daten und Ladestromsteuerung bleiben unverändert.
+- **Ergebnis:** API- und Coordinator-Regressionsfälle decken Token-Rotation, abgelaufenen Token, `Retry-After`, beide Geräte-Listenformen und aktualisierte Metadaten ab. Die vollständige Verifikation läuft auf GitHub-CI vor der Veröffentlichung grün.
+
+</details>
+
+---
+
 ## [0.4.37] - 2026-12-01
 
 ### English

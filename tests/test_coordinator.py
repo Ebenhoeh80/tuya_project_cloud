@@ -610,3 +610,39 @@ async def test_other_command_errors_are_localized(
     assert "secret-detail" not in str(err.value)
     update_issue.assert_not_called()
     coordinator.async_request_refresh.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_device_metadata_is_refreshed_without_changing_identity(
+    hass, mock_config_entry
+) -> None:
+    """Category, product and owner metadata are refreshed without ID drift."""
+    coordinator = _make_coordinator(hass, mock_config_entry)
+    coordinator.client.async_get_devices = AsyncMock(
+        return_value=[
+            {
+                "id": "dev1",
+                "name": "Updated name",
+                "category": "cz",
+                "product_id": "product-new",
+                "product_name": "Updated product",
+                "uid": "uid-new",
+                "owner_id": "owner-new",
+                "online": True,
+            }
+        ]
+    )
+    coordinator.client.async_get_status = AsyncMock(return_value={})
+    coordinator.client.async_get_functions = AsyncMock(return_value={})
+    coordinator.client.async_get_specifications = AsyncMock(return_value={})
+
+    data = await coordinator._async_update_data()
+    device = data["dev1"]
+
+    assert device.id == "dev1"
+    assert device.name == "Updated name"
+    assert device.category == "cz"
+    assert device.product_id == "product-new"
+    assert device.product_name == "Updated product"
+    assert device.uid == "uid-new"
+    assert device.owner_id == "owner-new"

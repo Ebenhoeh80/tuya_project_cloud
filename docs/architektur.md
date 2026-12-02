@@ -134,7 +134,7 @@ The 2026-11-30 work state improves presentation without changing the mapping its
 | `28841105` (API not authorized) | Repair issue "api_not_authorized", entities still from status, no commands |
 | `28841105` on thing shadow | Repair issue "iot_core_not_authorized", remaining sensors stay available |
 | `1106 illegal permission` | Repair issue "command_not_authorized" plus a `ServiceValidationError` with a localized message; other commands remain available |
-| Timeout / 5xx / 429 | `ConfigEntryNotReady` at setup, `UpdateFailed` in coordinator, backoff |
+| Timeout / 5xx / 429 | `ConfigEntryNotReady` at setup, `UpdateFailed` in coordinator, bounded backoff; 429 honors `Retry-After` and retries once |
 | Wrong region → empty list | Repair issue "region_mismatch" |
 | Stream allocation failed | `stream_source()` returns `None`; setup and other entities stay healthy |
 | Source expired / invalid stream data | The camera allocates again and calls `stream.update_source()` with the fresh source (10 s minimum interval) |

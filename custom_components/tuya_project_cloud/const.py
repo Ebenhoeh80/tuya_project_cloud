@@ -62,6 +62,7 @@ REGIONS = {
 
 # Verified working endpoint families (live 2026-11-27).
 ENDPOINT_TOKEN = "/v1.0/token"
+ENDPOINT_TOKEN_REFRESH = "/v1.0/token/{refresh_token}"
 ENDPOINT_ASSOCIATED_DEVICES = "/v1.0/iot-01/associated-users/devices"
 ENDPOINT_DEVICE_STATUS = "/v1.0/devices/{device_id}/status"
 ENDPOINT_DEVICE_FUNCTIONS = "/v1.0/devices/{device_id}/functions"
@@ -100,6 +101,8 @@ PLATFORMS = (
 
 # Error codes observed or documented.
 ERR_SIGN_INVALID = "sign invalid"
+ERR_TOKEN_INVALID = 1010
+ERR_ACCESS_TOKEN_EXPIRED = 1011
 ERR_NO_PERMISSION = 1106
 # IoT Core-only devices reject the legacy device endpoints but serve the thing
 # shadow normally. They are expected, not failures.

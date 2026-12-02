@@ -421,3 +421,104 @@ async def test_concurrent_requests_share_one_token_refresh() -> None:
     client._session.request = MagicMock(return_value=response)
     await asyncio.gather(*(client._request("GET", "/v1.0/test") for _ in range(3)))
     client.async_get_token.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_refresh_token_stores_rotated_token() -> None:
+    """Refresh-token rotation replaces the access and refresh tokens atomically."""
+    client = _client(_session())
+    client._refresh_token = "old-refresh"
+    request = AsyncMock(
+        return_value={
+            "success": True,
+            "result": {
+                "access_token": "new-access",
+                "refresh_token": "new-refresh",
+                "expire_time": 7200,
+                "uid": "user-2",
+            },
+        }
+    )
+    with patch.object(client, "_request", request):
+        await client.async_refresh_token()
+    assert client._access_token == "new-access"
+    assert client._refresh_token == "new-refresh"
+    assert client.uid == "user-2"
+    assert request.await_args.args[:2] == ("GET", "/v1.0/token/old-refresh")
+
+
+@pytest.mark.parametrize("code", [1010, 1011])
+@pytest.mark.asyncio
+async def test_expired_token_response_uses_refresh_once(code: int) -> None:
+    """Expired/invalid token codes retry once after a successful refresh."""
+    client = _client(_session())
+    client._access_token = "old-access"
+    client._refresh_token = "refresh"
+    client._expires_at = time.time() + 7200
+
+    first = _response(200, {"success": False, "code": code, "msg": "invalid token"})
+    success = _response(200, {"success": True, "result": {"ok": True}})
+    client._session = MagicMock()
+    client._session.request = MagicMock(side_effect=[first, success])
+    client.async_refresh_token = AsyncMock(
+        side_effect=lambda: setattr(client, "_access_token", "new-access")
+    )
+
+    result = await client._request("GET", "/v1.0/test")
+
+    assert result == {"success": True, "result": {"ok": True}}
+    client.async_refresh_token.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_retry_after_is_parsed_and_bounded() -> None:
+    """Retry-After seconds are exposed without allowing an unbounded sleep."""
+    response_headers = MagicMock()
+    response_headers.get.return_value = "45"
+    assert 45.0 == __import__(
+        "custom_components.tuya_project_cloud.api", fromlist=["_retry_after"]
+    )._retry_after(response_headers)
+
+    response_headers.get.return_value = "9999"
+    assert 60.0 == __import__(
+        "custom_components.tuya_project_cloud.api", fromlist=["_retry_after"]
+    )._retry_after(response_headers)
+
+
+@pytest.mark.asyncio
+async def test_429_retries_once_before_connection_error() -> None:
+    """HTTP 429 is retried once with the server delay, not retried forever."""
+    client = _client(_session())
+    client._access_token = "abc"
+    client._expires_at = time.time() + 7200
+
+    limited = _response(429)
+    limited.headers = {"Retry-After": "0"}
+    success = _response(200, {"success": True, "result": {"ok": True}})
+    client._session = MagicMock()
+    client._session.request = MagicMock(side_effect=[limited, success])
+
+    result = await client._request("GET", "/v1.0/test")
+    assert result == {"success": True, "result": {"ok": True}}
+    assert client._session.request.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_device_pagination_accepts_list_and_devices() -> None:
+    """Both documented device-list response shapes are mapped safely."""
+    client = _client(_session())
+    request = AsyncMock(
+        side_effect=[
+            {
+                "result": {
+                    "list": [{"id": "dev1"}],
+                    "has_more": True,
+                    "last_row_key": "next",
+                }
+            },
+            {"result": {"devices": [{"id": "dev2"}], "has_more": False}},
+        ]
+    )
+    with patch.object(client, "_request", request):
+        devices = await client.async_get_devices()
+    assert [device["id"] for device in devices] == ["dev1", "dev2"]
