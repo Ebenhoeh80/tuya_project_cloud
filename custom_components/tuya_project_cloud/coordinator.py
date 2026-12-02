@@ -164,6 +164,20 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
                 )
             if isinstance(raw.get("product_name"), str) and raw["product_name"].strip():
                 device.product_name = readable_label(raw["product_name"].strip())
+            elif not device.product_name:
+                device.product_name = ""
+            if isinstance(raw.get("product_id"), str) and raw["product_id"].strip():
+                device.product_id = str(raw["product_id"].strip())
+            elif not device.product_id:
+                device.product_id = ""
+            if isinstance(raw.get("category"), str) and raw["category"].strip():
+                device.category = str(raw["category"].strip())
+            elif not device.category:
+                device.category = ""
+            if isinstance(raw.get("uid"), str):
+                device.uid = str(raw["uid"])
+            if isinstance(raw.get("owner_id"), str):
+                device.owner_id = str(raw["owner_id"])
             device.online = bool(raw.get("online", device.online))
             label = redact_identifier(device_id)
 

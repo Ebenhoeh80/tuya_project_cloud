@@ -9,6 +9,8 @@ import json
 import time
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -25,12 +27,15 @@ from .const import (
     ENDPOINT_THING_SHADOW,
     ENDPOINT_THING_SHADOW_ISSUE,
     ENDPOINT_TOKEN,
+    ENDPOINT_TOKEN_REFRESH,
     ENDPOINT_WEBRTC_CONFIG,
+    ERR_ACCESS_TOKEN_EXPIRED,
     ERR_API_NOT_AUTHORIZED,
     ERR_DEVICE_NOT_SUPPORTED,
     ERR_FUNCTION_NOT_SUPPORTED,
     ERR_NO_PERMISSION,
     ERR_SIGN_INVALID,
+    ERR_TOKEN_INVALID,
     REGIONS,
 )
 
@@ -78,6 +83,11 @@ class TuyaUnsupportedError(TuyaApiError):
 
 class TuyaConnectionError(TuyaApiError):
     """Transient network or server error."""
+
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        """Initialize the error with an optional server-suggested retry delay."""
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 @dataclass(slots=True)
@@ -137,6 +147,7 @@ class TuyaOpenApi:
         self._secret = access_secret.encode("utf-8")
         self._base_url = REGIONS[region].rstrip("/")
         self._access_token: str | None = None
+        self._refresh_token: str | None = None
         self._expires_at = 0.0
         self._token_lock = asyncio.Lock()
         self._uid: str | None = None
@@ -176,6 +187,8 @@ class TuyaOpenApi:
         *,
         body: dict[str, Any] | None = None,
         authenticated: bool = True,
+        _auth_retry: bool = False,
+        _rate_retry: bool = False,
     ) -> dict[str, Any]:
         """Perform a signed request and return the decoded response."""
         if authenticated and not self._valid_token():
@@ -222,8 +235,31 @@ class TuyaOpenApi:
         if status in (401, 403):
             self._access_token = None
             self._expires_at = 0.0
+            if authenticated and not _auth_retry and self._refresh_token:
+                await self.async_refresh_token()
+                return await self._request(
+                    method,
+                    path,
+                    body=body,
+                    authenticated=True,
+                    _auth_retry=True,
+                )
             raise TuyaAuthenticationError("Tuya request was rejected")
-        if status == 429 or status >= 500:
+        if status == 429:
+            retry_after = _retry_after(response.headers)
+            if authenticated and not _rate_retry:
+                await asyncio.sleep(retry_after if retry_after is not None else 1.0)
+                return await self._request(
+                    method,
+                    path,
+                    body=body,
+                    authenticated=True,
+                    _rate_retry=True,
+                )
+            raise TuyaConnectionError(
+                f"Tuya Cloud returned HTTP {status}", retry_after=retry_after
+            )
+        if status >= 500:
             raise TuyaConnectionError(f"Tuya Cloud returned HTTP {status}")
         if status >= 400:
             raise TuyaApiError(f"Tuya Cloud returned HTTP {status}")
@@ -237,6 +273,19 @@ class TuyaOpenApi:
                 raise TuyaAuthorizationError(message, code=code)
             if code in (ERR_FUNCTION_NOT_SUPPORTED, ERR_DEVICE_NOT_SUPPORTED):
                 raise TuyaUnsupportedError(message, code=code)
+            if code in (ERR_TOKEN_INVALID, ERR_ACCESS_TOKEN_EXPIRED):
+                self._access_token = None
+                self._expires_at = 0.0
+                if authenticated and not _auth_retry and self._refresh_token:
+                    await self.async_refresh_token()
+                    return await self._request(
+                        method,
+                        path,
+                        body=body,
+                        authenticated=True,
+                        _auth_retry=True,
+                    )
+                raise TuyaAuthenticationError(message)
             if ERR_SIGN_INVALID in message.lower() or code in (1004, 1005):
                 raise TuyaAuthenticationError(message)
             if status in (401, 403):
@@ -265,8 +314,43 @@ class TuyaOpenApi:
             expire = int(result.get("expire_time", 7200))
         except (TypeError, ValueError):
             expire = 7200
+        refresh_token = result.get("refresh_token")
+        self._refresh_token = str(refresh_token) if refresh_token else None
         # Keep a usable window even when Tuya reports a very short lifetime.
         self._expires_at = time.time() + max(expire, 90)
+
+    async def async_refresh_token(self) -> None:
+        """Rotate the access token with the refresh token when Tuya expires it."""
+        if not self._refresh_token:
+            raise TuyaAuthenticationError("Tuya refresh token is missing")
+        async with self._token_lock:
+            path = ENDPOINT_TOKEN_REFRESH.format(
+                refresh_token=quote(self._refresh_token, safe="")
+            )
+            data = await self._request("GET", path, authenticated=False)
+            result = data.get("result", data)
+            if not isinstance(result, dict):
+                raise TuyaAuthenticationError(
+                    "Tuya refresh-token response missing result"
+                )
+            token = result.get("access_token")
+            if not token:
+                raise TuyaAuthenticationError(
+                    "Tuya refresh-token response missing access_token"
+                )
+            self._access_token = str(token)
+            refresh_token = result.get("refresh_token")
+            self._refresh_token = (
+                str(refresh_token) if refresh_token else self._refresh_token
+            )
+            uid = result.get("uid")
+            if uid is not None:
+                self._uid = str(uid)
+            try:
+                expire = int(result.get("expire_time", 7200))
+            except (TypeError, ValueError):
+                expire = 7200
+            self._expires_at = time.time() + max(expire, 90)
 
     async def async_get_devices(self) -> list[dict[str, Any]]:
         """Return all devices linked to the project's app accounts."""
@@ -280,9 +364,14 @@ class TuyaOpenApi:
             result = data.get("result", {})
             if not isinstance(result, dict):
                 break
-            devices.extend(
-                item for item in result.get("devices", []) if isinstance(item, dict)
-            )
+            raw_devices = result.get("devices")
+            if not isinstance(raw_devices, list) and isinstance(
+                result.get("list"), list
+            ):
+                raw_devices = result.get("list")
+            if not isinstance(raw_devices, list):
+                raw_devices = []
+            devices.extend(item for item in raw_devices if isinstance(item, dict))
             has_more = str(result.get("has_more", False)).lower() == "true"
             next_key = result.get("last_row_key")
             if not has_more or not next_key or str(next_key) == last_row_key:
@@ -424,6 +513,30 @@ class TuyaOpenApi:
         """Validate credentials by fetching a token and the device list."""
         await self.async_get_token()
         await self.async_get_devices()
+
+
+def _retry_after(headers: Any) -> float | None:
+    """Parse Retry-After as seconds or an HTTP date, bounded to avoid blocking."""
+    if headers is None:
+        return None
+    try:
+        raw = headers.get("Retry-After")
+    except (AttributeError, TypeError):
+        raw = None
+    if raw is None:
+        return None
+    raw = str(raw).strip()
+    try:
+        seconds = float(raw)
+        return min(max(seconds, 0.0), 60.0)
+    except ValueError:
+        try:
+            parsed = parsedate_to_datetime(raw)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=UTC)
+            return min(max((parsed - datetime.now(UTC)).total_seconds(), 0.0), 60.0)
+        except (TypeError, ValueError, OverflowError):
+            return None
 
 
 def _nonce() -> str:

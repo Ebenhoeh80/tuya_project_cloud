@@ -54,7 +54,7 @@ nonce: <UUID>
 sign: <SIGN>
 ```
 
-**Expected:** `access_token`, `refresh_token`, `expire_time`, `uid` (with/without `result` wrapper depending on parser).
+**Expected:** `access_token`, `refresh_token`, `expire_time`, `uid` (with/without `result` wrapper depending on parser). The integration also covers refresh-token rotation and bounded retries for 1010/1011 and HTTP 429 (`Retry-After`).
 
 **Proof:** Access ID/Secret, region, timestamp and signature are correct. Without success everything else is worthless.
 
