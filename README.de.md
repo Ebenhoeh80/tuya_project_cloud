@@ -1,20 +1,40 @@
-# Tuya Project Cloud für Home Assistant
+<p align="center">
+  <img src="custom_components/tuya_project_cloud/brand/icon@2x.png" alt="Tuya Project Cloud" width="128">
+</p>
 
-[![Sponsor auf GitHub](https://img.shields.io/badge/%E2%9D%A4%20Sponsor%20auf%20GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Ebenhoeh80)
-[![Über PayPal spenden](https://img.shields.io/badge/%E2%9D%A4%20Über%20PayPal%20spenden-00457C.svg?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/pool/9p84qTHCFr?sr=wccr)
-[![Buy Me a Coffee](https://img.shields.io/badge/%E2%98%95%20Buy%20me%20a%20coffee-FFDD00.svg?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/daneben)
+<h1 align="center">Tuya Project Cloud für Home Assistant</h1>
 
-[English](README.md) · [Deutsch](README.de.md)
+<p align="center">
+  <a href="https://github.com/sponsors/Ebenhoeh80"><img src="https://img.shields.io/badge/%E2%9D%A4%20Sponsor%20auf%20GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor auf GitHub"></a>
+  <a href="https://www.paypal.com/pool/9p84qTHCFr?sr=wccr"><img src="https://img.shields.io/badge/%E2%9D%A4%20Über%20PayPal%20spenden-00457C.svg?style=for-the-badge&logo=paypal&logoColor=white" alt="Über PayPal spenden"></a>
+  <a href="https://buymeacoffee.com/daneben"><img src="https://img.shields.io/badge/%E2%98%95%20Buy%20me%20a%20coffee-FFDD00.svg?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
+</p>
 
+<p align="center">
+  <a href="https://github.com/hacs/default"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge" alt="HACS Custom"></a>
+  <a href="https://github.com/Ebenhoeh80/tuya_project_cloud/releases"><img src="https://img.shields.io/github/v/release/Ebenhoeh80/tuya_project_cloud?style=for-the-badge" alt="GitHub-Release"></a>
+  <a href="https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Ebenhoeh80/tuya_project_cloud/validate.yml?style=for-the-badge&label=Validierung" alt="Validierung"></a>
+  <a href="https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Ebenhoeh80/tuya_project_cloud/tests.yml?style=for-the-badge&label=Tests" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-green.svg?style=for-the-badge" alt="Lizenz: MIT"></a>
+</p>
 
-[![HACS][badge-hacs]][hacs-action]
-[![Release][badge-release]][releases]
-[![Validate][badge-validate]][workflow-validate]
-[![Tests][badge-tests]][workflow-tests]
+<p align="center"><strong><a href="README.md">English</a> · <a href="README.de.md">Deutsch</a></strong></p>
 
-**Tuya-Geräte über das eigene Cloud-Projekt steuern – ausschließlich mit Access ID und Access Secret. Kein App-Login, kein Benutzer-Token und kein QR-Code in Home Assistant; der einmalige QR-Scan in der Tuya-Konsole bleibt nötig.**
+<p align="center"><strong>Tuya-Geräte über das eigene Cloud-Projekt steuern – ausschließlich mit Access ID und Access Secret.</strong></p>
+
+<p align="center">Kein App-Login · Kein Benutzer-Token zur Laufzeit · Kein QR-Login in Home Assistant · <strong>nur Cloud-Polling</strong></p>
+
+---
 
 Diese Integration ist bewusst schlank: Sie fragt die offizielle Tuya-OpenAPI ab, erzeugt Entitäten aus den tatsächlich gemeldeten Datenpunkten (DPS) und ergänzt IoT-Core-Shadow-Werte sowie Kameras. Sie ist **kein Ersatz** für die offizielle Tuya-Integration, sondern eine spezialisierte Alternative, wenn die Anmeldung nur über ein Cloud-Projekt erfolgen soll.
+
+## ✨ Highlights
+
+| | | |
+| --- | --- | --- |
+| ☁️ **Eigenes Cloud-Projekt** — Access ID und Access Secret, ohne App-Konto zur Laufzeit | 🚫 **Nur Cloud-Anmeldung** — kein QR-Login oder Benutzer-Token in Home Assistant | 🧩 **Dynamische Entitäten** — Geräte und Datenpunkte liefern Switches, Sensoren, Numbers, Lights, Climate und Covers |
+| 🔋 **IoT-Core-Shadow** — zusätzliche Wallbox- und Gerätewerte über die Thing-Shadow-API | 📹 **Kamera-Unterstützung** — RTSP wo passend, plus lokaler HLS-Proxy für Batteriekameras | 🌍 **Vollständige Lokalisierung** — englische und deutsche Oberfläche, Doku und Release-Notes |
+
 
 ## Inhalt
 
@@ -32,7 +52,7 @@ Diese Integration ist bewusst schlank: Sie fragt die offizielle Tuya-OpenAPI ab,
 - [Projektstatus und Aufnahme in den Katalog](#projektstatus-und-aufnahme-in-den-katalog)
 - [Lizenz](#lizenz)
 
-## Für wen geeignet
+## ✨ Für wen geeignet
 
 Du möchtest …
 
@@ -44,7 +64,7 @@ Du möchtest …
 
 Wenn du dagegen möglichst viele Geräteklassen mit möglichst wenig Einrichtung brauchst, ist die [offizielle Tuya-Integration](https://www.home-assistant.io/integrations/tuya/) meist die bessere Wahl. Wenn dir vor allem fehlende DPS-Werte und Energie-Dashboard-Entitäten wichtig sind, ist [Xtend Tuya](https://github.com/azerty9971/xtend_tuya) einen Blick wert.
 
-## Vergleich mit anderen Tuya-Integrationen
+## 🔀 Vergleich mit anderen Tuya-Integrationen
 
 | Merkmal | Offizielle Tuya-Integration | Xtend Tuya | Tuya Project Cloud |
 | --- | --- | --- | --- |
@@ -62,14 +82,14 @@ Wenn du dagegen möglichst viele Geräteklassen mit möglichst wenig Einrichtung
 
 **Wichtig:** Die drei Integrationen haben unterschiedliche Ziele. Dieses Projekt richtet sich an Nutzer mit eigenem Tuya-Cloud-Projekt und interoperablen, stabilen Entitäten. Wer nur „möglichst alle Datenpunkte“ will, ist bei Xtend Tuya besser aufgehoben; wer eine möglichst einfache Standardeinrichtung will, bei der offiziellen Integration. Eine detaillierte, technische Abbildung der Xtend-Funktionen findest du in [Xtend-Feature-Matrix](docs/xtend-feature-matrix.de.md).
 
-## Voraussetzungen
+## 📋 Voraussetzungen
 
 - Home Assistant **2026.8.0** oder neuer. Ab dieser Version werden Geräte mit gemeinsamem `tuya`-Identifier zuverlässig als verknüpft dargestellt; `OptionsFlowWithReload` ist bereits seit 2025.8 verfügbar. Auf älteren Installationen bleibt Version 0.4.35 nutzbar.
 - Ein Konto auf der [Tuya Developer Platform](https://platform.tuya.com/) und ein Smart-Life- oder Tuya-App-Konto mit mindestens einem Gerät.
 - Ein Cloud-Projekt mit Authorization Key (Access ID und Access Secret) und freigeschalteten API-Diensten.
 - HACS oder der Home-Assistant-Marketplace (beide zeigen die Integration an, sobald sie im Katalog gelistet ist).
 
-## Tuya Developer Platform: Projekt und App-Konto einrichten
+## 🛠️ Tuya Developer Platform: Projekt und App-Konto einrichten
 
 Die folgenden Schritte geschehen **einmalig in der Tuya-Konsole**. In Home Assistant gibst du später nur die Zugangsdaten und die Region ein.
 
@@ -106,7 +126,7 @@ Ein App-Konto kann mit höchstens zwei Projekten verknüpft werden. Wer ein drit
 
 Für Geräte-, Status- und Shadow-APIs wird `iot-03` bewusst nicht verwendet (nicht autorisiert: `28841105`). Der optional aktivierte WebRTC-Pfad nutzt `/v1.0/iot-03/open-hub/access-config` ausschließlich für die MQTT-Konfiguration; er ist standardmäßig aus.
 
-## Installation
+## ⬇️ Installation
 
 ### Marketplace / HACS
 
@@ -119,7 +139,7 @@ Für Geräte-, Status- und Shadow-APIs wird `iot-03` bewusst nicht verwendet (ni
 
 Den Ordner `custom_components/tuya_project_cloud` nach `/config/custom_components/` kopieren und Home Assistant neu starten. Danach wie oben den Integrations-Eintrag anlegen.
 
-## Konfiguration in Home Assistant
+## ⚙️ Konfiguration in Home Assistant
 
 | Feld | Bedeutung |
 | --- | --- |
@@ -141,7 +161,7 @@ Eingefügte Werte werden getrimmt; leere Werte oder Werte mit Leerzeichen werden
 
 Beide Opt-in-Optionen (`use_entity_categories`, `normalize_units`) sind standardmäßig aus, damit bestehende Dashboards und Verläufe nicht still verändert werden. Das Speichern der Optionen lädt den Eintrag neu.
 
-## Entitäten und Dienste
+## 🧩 Entitäten und Dienste
 
 Die Integration erzeugt Entitäten dynamisch aus den Datenpunkten der Geräte. Die Tabelle nennt die wichtigsten Erkennungsregeln, nicht jede Kombination. Neue Entitäten kommen hinzu, vorhandene Entity-IDs und Unique-IDs bleiben unverändert.
 
@@ -163,7 +183,7 @@ Die Integration erzeugt Entitäten dynamisch aus den Datenpunkten der Geräte. D
 
 **Dienst:** `tuya_project_cloud.get_device_status` gibt zwischengespeicherte, redaktierte Statusdaten und optional Shadow-Werte zurück. Er sendet keine Befehle. Die Parameter sind `device_id` und `include_shadow`; die Antwort enthält `name`, `online`, `status` und bei `include_shadow` zusätzlich `shadow`.
 
-## Sicherheit und Datenschutz
+## 🔒 Sicherheit und Datenschutz
 
 - Zur Laufzeit werden nur Access ID und Access Secret des Projekts verwendet – kein App-Passwort, kein User Code und kein Benutzer-Token.
 - Zugangsdaten liegen im Home-Assistant-Konfigurationseintrag und werden dort nicht zusätzlich verschlüsselt. Das Secret wird im Formular verdeckt eingegeben.
@@ -174,7 +194,7 @@ Die Integration erzeugt Entitäten dynamisch aus den Datenpunkten der Geräte. D
 
 Details: [SECURITY.md](SECURITY.md).
 
-## Fehlerbehebung
+## 🩺 Fehlerbehebung
 
 | Symptom | Wahrscheinliche Ursache | Lösung |
 | --- | --- | --- |
@@ -187,7 +207,7 @@ Details: [SECURITY.md](SECURITY.md).
 | Stream endet mit `404` | Signierte Tuya-URL abgelaufen | Der Proxy allokiert neu; bei Bedarf den Stream neu starten |
 | WebRTC-Fehler beim HA-Start | Experimenteller Pfad ohne Antwort des Geräts | Bekannt und harmlos; `enable_webrtc` ist standardmäßig aus. Falls aktiviert, Option deaktivieren und HLS nutzen |
 
-## Bekannte Grenzen
+## ⚠️ Bekannte Grenzen
 
 - Nur Cloud-Polling; kein LAN, kein `local_key`, kein Pulsar-Push und keine Geräte-Erkennung über MQTT.
 - Für Geräte-, Status- und Shadow-APIs wird `iot-03` nicht verwendet (nicht autorisiert: `28841105`); nur der optionale WebRTC-Pfad holt darüber seine MQTT-Konfiguration.
@@ -196,7 +216,7 @@ Details: [SECURITY.md](SECURITY.md).
 - Die experimentelle WebRTC-Option ist standardmäßig aus; der HLS-Proxy bleibt der wirksame Hauptpfad.
 - Ein vollständiges PTZ-Testprotokoll und die Wirkung der gemittelten Ladestromregelung bei echter Ladung sind nicht verifiziert.
 
-## Entwicklung und Mitmachen
+## 🧑‍💻 Entwicklung und Mitmachen
 
 ```bash
 python -m venv .venv
@@ -210,7 +230,7 @@ Hintergründe und Entscheidungen: [Architektur](docs/architektur.de.md), [Machba
 
 Bug-Reports und Feature-Wünsche bitte über [GitHub Issues](https://github.com/Ebenhoeh80/tuya_project_cloud/issues). In Logs und Screenshots bitte keine Zugangsdaten, Tokens, Stream-URLs oder Rohgeräte-IDs veröffentlichen. Änderungen an der Dokumentation erfolgen immer in Deutsch **und** Englisch.
 
-## Projektstatus und Aufnahme in den Katalog
+## 🗂️ Projektstatus und Aufnahme in den Katalog
 
 Die aktuelle Versionsübersicht steht im [CHANGELOG.md](CHANGELOG.md). Die technischen Voraussetzungen für die Aufnahme in den HACS-/Marketplace-Katalog sind erfüllt:
 
@@ -223,7 +243,7 @@ Die aktuelle Versionsübersicht steht im [CHANGELOG.md](CHANGELOG.md). Die techn
 
 Die Aufnahme selbst erfolgt über einen Pull Request in `hacs/default` (`integration` Liste, alphabetisch sortiert) durch den Repository-Inhaber, mit Links zu den grünen Validierungsläufen und zum neuesten Release. Bis zur Aufnahme kann die Integration als benutzerdefiniertes Repository installiert werden.
 
-## Lizenz
+## 📄 Lizenz
 
 MIT – siehe [LICENSE](LICENSE).
 
@@ -236,10 +256,18 @@ MIT – siehe [LICENSE](LICENSE).
 [badge-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml/badge.svg
 [workflow-tests]: https://github.com/Ebenhoeh80/tuya_project_cloud/actions/workflows/tests.yml
 
-## Unterstützung
+---
 
-Wenn dieses Projekt dir Zeit erspart oder hilft, kannst du die Weiterentwicklung unterstützen:
+## ❤️ Dieses Projekt unterstützen
 
-- [Als GitHub-Sponsor unterstützen](https://github.com/sponsors/Ebenhoeh80)
-- [Über PayPal spenden](https://www.paypal.com/pool/9p84qTHCFr?sr=wccr)
-- [Buy me a Coffee](https://buymeacoffee.com/daneben)
+<div align="center">
+
+**Ich entwickle und betreue diese Integration in meiner freien Zeit und trage die Entwicklungskosten selbst.**
+
+Wenn sie dir Zeit oder Mühe erspart, hilft ein kleiner freiwilliger Beitrag, das Projekt weiterzuführen. Jeder Beitrag wird geschätzt.
+
+<a href="https://github.com/sponsors/Ebenhoeh80"><img src="https://img.shields.io/badge/%E2%9D%A4%20Sponsor%20auf%20GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor auf GitHub" height="42"></a>
+<a href="https://www.paypal.com/pool/9p84qTHCFr?sr=wccr"><img src="https://img.shields.io/badge/%E2%9D%A4%20Über%20PayPal%20spenden-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Über PayPal spenden" height="42"></a>
+<a href="https://buymeacoffee.com/daneben"><img src="https://img.shields.io/badge/%E2%98%95%20Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" height="42"></a>
+
+</div>
