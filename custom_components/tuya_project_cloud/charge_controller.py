@@ -33,6 +33,7 @@ from .charger_control import (
     current_setpoint,
     supports_charge_control,
 )
+from .const import CHARGE_SHADOW_STALE_AFTER
 from .utils import coerce_float, redact_identifier
 
 if TYPE_CHECKING:
@@ -43,7 +44,7 @@ _LOGGER = logging.getLogger(__name__)
 DITHER_TICK = 15.0
 DITHER_MIN_DWELL = 90.0
 DITHER_HYSTERESIS = 0.15
-DITHER_STALE_AFTER = 120.0
+DITHER_STALE_AFTER = CHARGE_SHADOW_STALE_AFTER
 DITHER_BACKOFF_BASE = 60.0
 DITHER_BACKOFF_MAX = 300.0
 WORK_STATE_CODE = "x_work_state"

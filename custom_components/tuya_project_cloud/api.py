@@ -23,11 +23,13 @@ from .const import (
     ENDPOINT_DEVICE_SPECIFICATIONS,
     ENDPOINT_DEVICE_STATUS,
     ENDPOINT_MQTT_CONFIG,
+    ENDPOINT_PROJECT_DEVICES,
     ENDPOINT_STREAM_ALLOCATE,
     ENDPOINT_THING_SHADOW,
     ENDPOINT_THING_SHADOW_ISSUE,
     ENDPOINT_TOKEN,
     ENDPOINT_TOKEN_REFRESH,
+    ENDPOINT_USER_STREAM_ALLOCATE,
     ENDPOINT_WEBRTC_CONFIG,
     ERR_ACCESS_TOKEN_EXPIRED,
     ERR_API_NOT_AUTHORIZED,
@@ -57,6 +59,10 @@ def _function_values(raw: Any) -> dict[str, Any]:
 
 class TuyaApiError(Exception):
     """Base exception for Tuya OpenAPI errors."""
+
+    def __init__(self, message: str, *, code: int | str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class TuyaAuthenticationError(TuyaApiError):
@@ -97,6 +103,7 @@ class TuyaFunction:
     code: str
     type: str = ""
     values: dict[str, Any] = field(default_factory=dict)
+    is_status_spec: bool = False
 
 
 @dataclass(slots=True)
@@ -189,6 +196,7 @@ class TuyaOpenApi:
         authenticated: bool = True,
         _auth_retry: bool = False,
         _rate_retry: bool = False,
+        _server_retry: bool = False,
     ) -> dict[str, Any]:
         """Perform a signed request and return the decoded response."""
         if authenticated and not self._valid_token():
@@ -236,7 +244,7 @@ class TuyaOpenApi:
             self._access_token = None
             self._expires_at = 0.0
             if authenticated and not _auth_retry and self._refresh_token:
-                await self.async_refresh_token()
+                await self.async_refresh_token(force=False)
                 return await self._request(
                     method,
                     path,
@@ -247,22 +255,34 @@ class TuyaOpenApi:
             raise TuyaAuthenticationError("Tuya request was rejected")
         if status == 429:
             retry_after = _retry_after(response.headers)
-            if authenticated and not _rate_retry:
+            if not _rate_retry:
                 await asyncio.sleep(retry_after if retry_after is not None else 1.0)
                 return await self._request(
                     method,
                     path,
                     body=body,
-                    authenticated=True,
+                    authenticated=authenticated,
+                    _auth_retry=_auth_retry,
                     _rate_retry=True,
+                    _server_retry=_server_retry,
                 )
             raise TuyaConnectionError(
                 f"Tuya Cloud returned HTTP {status}", retry_after=retry_after
             )
         if status >= 500:
+            if not _server_retry:
+                return await self._request(
+                    method,
+                    path,
+                    body=body,
+                    authenticated=authenticated,
+                    _auth_retry=_auth_retry,
+                    _rate_retry=_rate_retry,
+                    _server_retry=True,
+                )
             raise TuyaConnectionError(f"Tuya Cloud returned HTTP {status}")
         if status >= 400:
-            raise TuyaApiError(f"Tuya Cloud returned HTTP {status}")
+            raise TuyaApiError(f"Tuya Cloud returned HTTP {status}", code=status)
 
         if data.get("success") is False:
             code = data.get("code")
@@ -277,7 +297,7 @@ class TuyaOpenApi:
                 self._access_token = None
                 self._expires_at = 0.0
                 if authenticated and not _auth_retry and self._refresh_token:
-                    await self.async_refresh_token()
+                    await self.async_refresh_token(force=False)
                     return await self._request(
                         method,
                         path,
@@ -319,11 +339,13 @@ class TuyaOpenApi:
         # Keep a usable window even when Tuya reports a very short lifetime.
         self._expires_at = time.time() + max(expire, 90)
 
-    async def async_refresh_token(self) -> None:
-        """Rotate the access token with the refresh token when Tuya expires it."""
+    async def async_refresh_token(self, *, force: bool = True) -> None:
+        """Rotate the access token once when a refresh is actually required."""
         if not self._refresh_token:
             raise TuyaAuthenticationError("Tuya refresh token is missing")
         async with self._token_lock:
+            if not force and self._valid_token():
+                return
             path = ENDPOINT_TOKEN_REFRESH.format(
                 refresh_token=quote(self._refresh_token, safe="")
             )
@@ -353,31 +375,80 @@ class TuyaOpenApi:
             self._expires_at = time.time() + max(expire, 90)
 
     async def async_get_devices(self) -> list[dict[str, Any]]:
-        """Return all devices linked to the project's app accounts."""
-        devices: list[dict[str, Any]] = []
+        """Return project devices, preferring app-account links with direct fallback."""
+        associated: list[dict[str, Any]] = []
+        associated_error: Exception | None = None
         last_row_key: str | None = None
-        for _ in range(20):
-            path = f"{ENDPOINT_ASSOCIATED_DEVICES}?size=100"
-            if last_row_key:
-                path += f"&last_row_key={quote(last_row_key, safe='')}"
-            data = await self._request("GET", path)
-            result = data.get("result", {})
-            if not isinstance(result, dict):
-                break
-            raw_devices = result.get("devices")
-            if not isinstance(raw_devices, list) and isinstance(
-                result.get("list"), list
-            ):
+        try:
+            for _ in range(20):
+                path = f"{ENDPOINT_ASSOCIATED_DEVICES}?size=100"
+                if last_row_key:
+                    path += f"&last_row_key={quote(last_row_key, safe='')}"
+                data = await self._request("GET", path)
+                result = data.get("result", {})
+                if not isinstance(result, dict):
+                    break
+                raw_devices = result.get("devices")
+                if not isinstance(raw_devices, list) and isinstance(
+                    result.get("list"), list
+                ):
+                    raw_devices = result.get("list")
+                if not isinstance(raw_devices, list):
+                    raw_devices = []
+                associated.extend(
+                    item for item in raw_devices if isinstance(item, dict)
+                )
+                has_more = str(result.get("has_more", False)).lower() == "true"
+                next_key = result.get("last_row_key")
+                if not has_more or not next_key or str(next_key) == last_row_key:
+                    break
+                last_row_key = str(next_key)
+        except (TuyaApiError, TuyaConnectionError) as err:
+            associated_error = err
+
+        if associated:
+            return associated
+
+        project_devices: list[dict[str, Any]] = []
+        project_error: Exception | None = None
+        try:
+            for page in range(1, 21):
+                path = f"{ENDPOINT_PROJECT_DEVICES}?page_no={page}&page_size=100"
+                data = await self._request("GET", path)
+                result = data.get("result", {})
+                if not isinstance(result, dict):
+                    break
                 raw_devices = result.get("list")
-            if not isinstance(raw_devices, list):
-                raw_devices = []
-            devices.extend(item for item in raw_devices if isinstance(item, dict))
-            has_more = str(result.get("has_more", False)).lower() == "true"
-            next_key = result.get("last_row_key")
-            if not has_more or not next_key or str(next_key) == last_row_key:
-                break
-            last_row_key = str(next_key)
-        return devices
+                if not isinstance(raw_devices, list):
+                    raw_devices = result.get("devices")
+                if not isinstance(raw_devices, list):
+                    raw_devices = []
+                project_devices.extend(
+                    item for item in raw_devices if isinstance(item, dict)
+                )
+                total = result.get("total")
+                has_more = str(result.get("has_more", False)).lower() == "true"
+                if not has_more:
+                    if isinstance(total, int) and page * 100 < total:
+                        continue
+                    break
+        except (TuyaApiError, TuyaConnectionError) as err:
+            project_error = err
+
+        if project_devices:
+            deduplicated: dict[str, dict[str, Any]] = {}
+            for device in project_devices:
+                device_id = device.get("id")
+                if isinstance(device_id, str) and device_id:
+                    deduplicated[device_id] = device
+            return list(deduplicated.values())
+
+        if project_error is not None:
+            raise project_error
+        if associated_error is not None:
+            raise associated_error
+
+        return []
 
     async def async_get_status(self, device_id: str) -> dict[str, Any]:
         """Return the current DPS status as code -> value."""
@@ -419,6 +490,7 @@ class TuyaOpenApi:
                         code=item["code"],
                         type=item.get("type", ""),
                         values=_function_values(item.get("values", {})),
+                        is_status_spec=(key == "status"),
                     )
         return definitions
 
@@ -465,16 +537,43 @@ class TuyaOpenApi:
         )
 
     async def async_allocate_stream(
-        self, device_id: str, stream_type: str = "hls"
+        self,
+        device_id: str,
+        stream_type: str = "hls",
+        uid: str | None = None,
     ) -> str:
-        """Allocate a short-lived signed stream URL without storing it."""
-        path = ENDPOINT_STREAM_ALLOCATE.format(device_id=device_id)
-        data = await self._request("POST", path, body={"type": stream_type})
-        result = data.get("result", {})
-        url = result.get("url") if isinstance(result, dict) else None
-        if not url:
-            raise TuyaApiError("Tuya stream allocation returned no URL")
-        return str(url)
+        """Allocate a short-lived signed stream URL without storing it.
+
+        The established device endpoint remains the primary path. Only if it
+        raises is the user endpoint tried once, and only when a UID is available.
+        """
+        primary_path = ENDPOINT_STREAM_ALLOCATE.format(device_id=device_id)
+        try:
+            data = await self._request("POST", primary_path, body={"type": stream_type})
+            result = data.get("result", {})
+            url = result.get("url") if isinstance(result, dict) else None
+            if not url:
+                raise TuyaApiError("Tuya stream allocation returned no URL")
+            return str(url)
+        except (TuyaUnsupportedError, TuyaApiError) as primary_error:
+            allowed_fallback = isinstance(primary_error, TuyaUnsupportedError) or (
+                getattr(primary_error, "code", None) in (404,)
+            )
+            effective_uid = uid if uid is not None else self._uid
+            if not allowed_fallback or not effective_uid:
+                raise
+            fallback_path = ENDPOINT_USER_STREAM_ALLOCATE.format(
+                uid=quote(str(effective_uid), safe=""),
+                device_id=quote(str(device_id), safe=""),
+            )
+            data = await self._request(
+                "POST", fallback_path, body={"type": stream_type}
+            )
+            result = data.get("result", {})
+            url = result.get("url") if isinstance(result, dict) else None
+            if not url:
+                raise TuyaApiError("Tuya stream allocation returned no URL")
+            return str(url)
 
     @property
     def uid(self) -> str | None:

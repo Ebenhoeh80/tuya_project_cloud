@@ -248,9 +248,11 @@ async def test_unload_entry_unloads_every_platform(hass, mock_config_entry) -> N
         assert await async_unload_entry(hass, mock_config_entry) is True
     platforms = {str(platform) for platform in unload.call_args.args[1]}
     assert platforms == {
+        "binary_sensor",
         "camera",
         "climate",
         "cover",
+        "fan",
         "light",
         "number",
         "select",

@@ -469,6 +469,16 @@
         "name": "Averaged charge control"
       }
     },
+    "binary_sensor": {
+      "dps_unknown_binary": {
+        "name": "Tuya state (code: {code})"
+      }
+    },
+    "fan": {
+      "dps_fan": {
+        "name": "Fan"
+      }
+    },
     "number": {
       "charge_current_control": {
         "name": "Charge current limit"

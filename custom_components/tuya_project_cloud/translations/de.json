@@ -469,6 +469,16 @@
         "name": "Gemittelte Ladestrom-Regelung"
       }
     },
+    "binary_sensor": {
+      "dps_unknown_binary": {
+        "name": "Tuya-Zustand (Code: {code})"
+      }
+    },
+    "fan": {
+      "dps_fan": {
+        "name": "Ventilator"
+      }
+    },
     "number": {
       "charge_current_control": {
         "name": "Ladestrom-Limit"

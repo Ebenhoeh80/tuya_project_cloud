@@ -372,11 +372,19 @@
       }
     },
     "binary_sensor": {
+      "dps_unknown_binary": {
+        "default": "mdi:check-circle-outline"
+      },
       "dps_binary": {
         "default": "mdi:check-circle-outline"
       },
       "dps_unknown_binary_sensor": {
         "default": "mdi:check-circle-outline"
+      }
+    },
+    "fan": {
+      "dps_fan": {
+        "default": "mdi:fan"
       }
     },
     "button": {

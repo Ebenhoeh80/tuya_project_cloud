@@ -167,12 +167,14 @@ The integration creates entities dynamically from the devices' datapoints. The t
 
 | Platform | Detection |
 | --- | --- |
-| Switch | Functions with `switch`, `onoff`, `power`, `enable`; Boolean and existing Enum/Integer/String codes are retained, light codes excluded |
+| Switch | Functions with `switch`, `onoff`, `power`, `enable`; Boolean and existing Enum/Integer/String codes are retained, light and fan codes excluded |
+| Binary sensor | Read-only status specifications with Boolean type only; existing switches and sensors are excluded |
 | Sensor | Read-only codes such as `battery`, `temperature`, `humidity`; four verified measurement codes (`cur_power`, `cur_voltage`, `cur_current`, `add_ele`) with `scale` from the specifications and fixed units |
 | Number | Integer functions with `min`/`max`/`step`; plus the wallbox charge-current setpoint |
 | Select | Enum functions with at least two options (record mode, power-on behavior); options always come from the device |
-| Light | `switch_led` / `led_switch`, optional `bright_value` |
-| Climate | Category `kt`/`ykq`/`hvac` or `temp_set` |
+| Light | `switch_led` / `led_switch`, optional `bright_value`; valid integer ranges normalize brightness and write values |
+| Fan | Category `fs`/`fsd`/`fskg`/`ks` or explicit `fan_switch`, `fan_speed`, `fan_mode`, `windspeed` DPS codes; ranges and modes come from specifications |
+| Climate | Category `kt`/`ykq`/`hvac` or `temp_set`; HVAC/fan/preset modes are used only from real Enum specifications |
 | Cover | Category `cl`/`curtain`/`jc` or `control`/`position` |
 | Sensor (shadow) | Available IoT Core `x_*` properties: work state, voltages, currents, power, energy, charge current, firmware, phase values, temperatures, last session |
 | Camera | Categories `sp`, `sp_wnq`, `jtmspro`, `videolock`, `jtmsbh` or IPC-typical status codes / functions containing `stream` |

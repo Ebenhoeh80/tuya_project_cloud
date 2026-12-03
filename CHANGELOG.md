@@ -8,6 +8,27 @@
 </details>
 
 
+## [0.4.39] - 2026-12-03
+
+### English
+
+- **Cause:** Five API and entity edge cases remained after the 0.4.38 hardening: charge-current writes could start from stale shadow data, associated-user discovery could miss project-visible devices, concurrent expired-token responses could rotate the refresh token more than once, 429/5xx handling was incomplete, and camera stream fallback could retry unsuitable authorization/server errors.
+- **Fix:** Charge commands now require fresh shadow data and a 120-second freshness window; `/v1.0/devices` is used as an additive direct-project fallback when associated-device discovery is empty or unavailable, with stable ID deduplication; refresh is single-flight and only retried once per request; HTTP 429 and 5xx are bounded and retried once; camera fallback tries the user/device stream endpoint only for unsupported/404 endpoint errors. Additive platform improvements also include read-only Boolean status sensors, spec-driven fan entities, validated integer range normalization for light/cover/climate, and climate fan/preset modes from real Enum specifications.
+- **Risk:** The direct-project fallback can add devices in projects where only the direct endpoint exposes them; the existing associated-device path remains primary and identity fields stay unchanged. Fan and range entities use the reported specification and fall back to the previous behavior when no valid range exists. The wallbox write path remains limited to `x_charge_current`, now also guarded against stale shadow data.
+- **Result:** 431 tests pass, including API fallback, refresh single-flight, 429/5xx, stale charger shadow, stream fallback, binary sensor, fan and spec-range regressions. `ruff check`, `ruff format --check` and `git diff --check` are clean. Existing entity IDs, unique IDs, device identifiers and write paths remain unchanged.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Nach der Härtung in 0.4.38 blieben fünf API- und Entitäten-Randfälle offen: Ladestrombefehle konnten aus veralteten Shadow-Daten entstehen, die Associated-User-Ermittlung konnte projekt-sichtbare Geräte verpassen, konkurrierende abgelaufene Token-Antworten konnten den Refresh mehrfach rotieren, 429/5xx waren unvollständig behandelt und der Kamera-Fallback konnte ungeeignete Berechtigungs-/Serverfehler erneut versuchen.
+- **Lösung:** Ladestrombefehle verlangen jetzt einen frischen Shadow und ein 120-sekündiges Frischefenster; `/v1.0/devices` dient als zusätzlicher Projekt-Discovery-Fallback, wenn Associated-User-Ergebnisse leer oder nicht erreichbar sind, mit stabiler ID-Deduplizierung; Refresh ist gesperrt und wird pro Request höchstens einmal wiederholt; HTTP 429 und 5xx werden begrenzt einmalig wiederholt; der Kamera-Fallback versucht den User/Device-Endpunkt nur bei Unsupported-/404-Endpunktfehlern. Zusätzlich kommen rein lesende Boolean-Statussensoren, Spec-gesteuerte Ventilator-Entitäten, validierte Integer-Ranges für Licht/Rollo/Klima und Climate-Fan-/Preset-Modi aus echten Enum-Specs hinzu.
+- **Risiko:** Der Projekt-Fallback kann Geräte in Projekten hinzufügen, in denen nur der direkte Endpunkt sie sieht; Associated-User bleibt primär, Identitätsfelder bleiben unverändert. Fan- und Range-Entitäten nutzen ausschließlich gemeldete Specifications und behalten bei fehlender validierter Range das bisherige Verhalten. Der Wallbox-Schreibpfad bleibt auf `x_charge_current` begrenzt und prüft jetzt zusätzlich die Shadow-Frische.
+- **Ergebnis:** 431 Tests grün, einschließlich API-Fallback, Refresh-Einzelfluss, 429/5xx, stale Shadow, Stream-Fallback, Binärsensor, Fan und Spec-Ranges. `ruff check`, `ruff format --check` und `git diff --check` sauber. Bestehende Entity-IDs, Unique-IDs, Device-Identifiers und Schreibpfade bleiben unverändert.
+
+</details>
+
+---
+
 ## [0.4.38] - 2026-12-02
 
 ### English

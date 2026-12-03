@@ -37,6 +37,7 @@ DEFAULT_ENABLE_CHARGE_CONTROL = True
 
 # Thing shadow data changes while charging; refresh it slower than DPS status.
 SHADOW_REFRESH_INTERVAL = 60
+CHARGE_SHADOW_STALE_AFTER = 120.0
 
 # Charge-current control: the only shadow code the integration ever writes.
 CHARGE_CURRENT_CODE = "x_charge_current"
@@ -64,6 +65,7 @@ REGIONS = {
 ENDPOINT_TOKEN = "/v1.0/token"
 ENDPOINT_TOKEN_REFRESH = "/v1.0/token/{refresh_token}"
 ENDPOINT_ASSOCIATED_DEVICES = "/v1.0/iot-01/associated-users/devices"
+ENDPOINT_PROJECT_DEVICES = "/v1.0/devices"
 ENDPOINT_DEVICE_STATUS = "/v1.0/devices/{device_id}/status"
 ENDPOINT_DEVICE_FUNCTIONS = "/v1.0/devices/{device_id}/functions"
 ENDPOINT_DEVICE_SPECIFICATIONS = "/v1.0/devices/{device_id}/specifications"
@@ -71,6 +73,9 @@ ENDPOINT_DEVICE_COMMANDS = "/v1.0/devices/{device_id}/commands"
 ENDPOINT_THING_SHADOW = "/v2.0/cloud/thing/{device_id}/shadow/properties"
 ENDPOINT_THING_SHADOW_ISSUE = "/v2.0/cloud/thing/{device_id}/shadow/properties/issue"
 ENDPOINT_STREAM_ALLOCATE = "/v1.0/devices/{device_id}/stream/actions/allocate"
+ENDPOINT_USER_STREAM_ALLOCATE = (
+    "/v1.0/users/{uid}/devices/{device_id}/stream/actions/allocate"
+)
 ENDPOINT_WEBRTC_CONFIG = "/v1.0/devices/{device_id}/webrtc-configs"
 # Custom-project tokens (grant_type=1) use the iot-03 open-hub endpoint.
 ENDPOINT_MQTT_CONFIG = "/v1.0/iot-03/open-hub/access-config"
@@ -90,10 +95,12 @@ WEBRTC_MODE = "webrtc"
 
 PLATFORMS = (
     "switch",
+    "binary_sensor",
     "sensor",
     "number",
     "select",
     "light",
+    "fan",
     "climate",
     "cover",
     "camera",

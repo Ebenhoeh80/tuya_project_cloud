@@ -24,6 +24,7 @@ from .charger_control import (
     supports_charge_control,
 )
 from .const import (
+    CHARGE_SHADOW_STALE_AFTER,
     CONF_ENABLE_CHARGE_CONTROL,
     DEFAULT_ENABLE_CHARGE_CONTROL,
     LIGHT_CODES,
@@ -45,6 +46,8 @@ EXCLUDED_CODES = {
     "temp_set",
     "percent_control",
     "position",
+    "fan_speed",
+    "windspeed",
 }
 
 
@@ -172,10 +175,13 @@ class TuyaChargeCurrentNumber(
     def available(self) -> bool:
         """Require an online device with a freshly read shadow and levels."""
         device = self._tuya_device
+        age = self.coordinator.shadow_age(self._device_id)
         return super().available and bool(
             device
             and device.online
             and device.shadow_last_update_success
+            and age is not None
+            and age <= CHARGE_SHADOW_STALE_AFTER
             and supports_charge_control(device.shadow)
         )
 
@@ -257,10 +263,13 @@ class TuyaChargeTargetNumber(
     def available(self) -> bool:
         """Require an online device with a freshly read shadow and levels."""
         device = self._tuya_device
+        age = self.coordinator.shadow_age(self._device_id)
         return super().available and bool(
             device
             and device.online
             and device.shadow_last_update_success
+            and age is not None
+            and age <= CHARGE_SHADOW_STALE_AFTER
             and supports_charge_control(device.shadow)
         )
 

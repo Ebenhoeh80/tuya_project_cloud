@@ -58,6 +58,8 @@ def _collect_entities(entry: Any) -> list[TuyaSwitch | TuyaChargeAveragingSwitch
                 continue
             if code in LIGHT_CODES:
                 continue
+            if code in {"fan_switch", "fan_speed", "fan_mode", "windspeed"}:
+                continue
             description = SWITCH_DESCRIPTIONS.get(code) or SwitchEntityDescription(
                 key=code,
                 translation_key="dps_unknown_switch",

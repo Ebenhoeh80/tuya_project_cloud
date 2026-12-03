@@ -15,6 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONTROL_CODES
 from .discovery import DynamicEntityAdder
+from .dps import validated_integer_range
 from .entity import TuyaProjectCloudEntity
 from .utils import coerce_int
 
@@ -93,16 +94,26 @@ class TuyaCover(TuyaProjectCloudEntity, CoverEntity):
         device = self._tuya_device
         if not device or not self._position_code:
             return None
-        value = coerce_int(device.status.get(self._position_code))
-        return value == 0 if value is not None else None
+        position = self.current_cover_position
+        return position == 0 if position is not None else None
 
     @property
     def current_cover_position(self) -> int | None:
-        """Return the current position."""
+        """Return the current position, normalized only from a validated range."""
         device = self._tuya_device
         if not device or not self._position_code:
             return None
-        return coerce_int(device.status.get(self._position_code))
+        value = coerce_int(device.status.get(self._position_code))
+        if value is None:
+            return None
+        specification = device.specifications.get(self._position_code)
+        if specification is not None:
+            range_value = validated_integer_range(specification.values)
+            if range_value is not None:
+                minimum, maximum, _step = range_value
+                if maximum > minimum:
+                    return round((value - minimum) / (maximum - minimum) * 100)
+        return value
 
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
@@ -128,6 +139,17 @@ class TuyaCover(TuyaProjectCloudEntity, CoverEntity):
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Set the cover position."""
         if self._position_code and (position := kwargs.get("position")) is not None:
+            value = int(position)
+            device = self._tuya_device
+            if device:
+                specification = device.specifications.get(self._position_code)
+                if specification is not None:
+                    range_value = validated_integer_range(specification.values)
+                    if range_value is not None:
+                        minimum, maximum, step = range_value
+                        raw = minimum + position / 100 * (maximum - minimum)
+                        value = round((raw - minimum) / step) * step + minimum
+                        value = min(maximum, max(minimum, value))
             await self.coordinator.async_send_command(
-                self._device_id, self._position_code, int(position)
+                self._device_id, self._position_code, int(value)
             )

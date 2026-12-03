@@ -350,6 +350,55 @@ async def test_stream_allocation() -> None:
 
 
 @pytest.mark.asyncio
+async def test_stream_allocation_user_fallback_once() -> None:
+    """The user endpoint is tried once only after a device-endpoint failure."""
+    client = _client(_session())
+    client._uid = "user/1"
+    request = AsyncMock(
+        side_effect=[
+            TuyaUnsupportedError("primary failed", code=2009),
+            {"result": {"url": "https://example.invalid/fallback.m3u8"}},
+        ]
+    )
+    with patch.object(client, "_request", request):
+        url = await client.async_allocate_stream("dev1", "hls", uid="user/1")
+    assert url.endswith("fallback.m3u8")
+    assert request.await_count == 2
+    assert request.await_args_list[0].args[:2] == (
+        "POST",
+        "/v1.0/devices/dev1/stream/actions/allocate",
+    )
+    assert request.await_args_list[1].args[:2] == (
+        "POST",
+        "/v1.0/users/user%2F1/devices/dev1/stream/actions/allocate",
+    )
+
+
+@pytest.mark.asyncio
+async def test_stream_fallback_requires_uid() -> None:
+    """Without uid there is no user-endpoint fallback and no extra request."""
+    client = _client(_session())
+    request = AsyncMock(side_effect=TuyaApiError("primary failed"))
+    with (
+        patch.object(client, "_request", request),
+        pytest.raises(TuyaApiError),
+    ):
+        await client.async_allocate_stream("dev1")
+    assert request.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_stream_fallback_not_used_for_generic_api_error() -> None:
+    """Generic, auth and server errors do not trigger the user endpoint fallback."""
+    client = _client(_session())
+    client._uid = "user1"
+    request = AsyncMock(side_effect=TuyaApiError("generic failure", code=1106))
+    with patch.object(client, "_request", request), pytest.raises(TuyaApiError):
+        await client.async_allocate_stream("dev1")
+    assert request.await_count == 1
+
+
+@pytest.mark.asyncio
 async def test_stream_allocation_without_url() -> None:
     """A response without a URL is reported as an API error."""
     client = _client(_session())
@@ -447,6 +496,48 @@ async def test_refresh_token_stores_rotated_token() -> None:
     assert request.await_args.args[:2] == ("GET", "/v1.0/token/old-refresh")
 
 
+@pytest.mark.asyncio
+async def test_project_device_fallback_on_empty_associated_list() -> None:
+    """The direct project list fills discovery when app-account links are empty."""
+    client = _client(_session())
+    request = AsyncMock(
+        side_effect=[
+            {"result": {"devices": [], "has_more": False}},
+            {
+                "result": {
+                    "list": [{"id": "project-dev1"}],
+                    "total": 1,
+                    "has_more": False,
+                }
+            },
+        ]
+    )
+    with patch.object(client, "_request", request):
+        devices = await client.async_get_devices()
+    assert [device["id"] for device in devices] == ["project-dev1"]
+    assert request.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_project_device_fallback_deduplicates_ids() -> None:
+    """Direct project pagination never emits duplicate device ids."""
+    client = _client(_session())
+    request = AsyncMock(
+        side_effect=[
+            {"result": {"list": [], "has_more": False}},
+            {
+                "result": {
+                    "devices": [{"id": "dev1"}, {"id": "dev1"}],
+                    "has_more": False,
+                }
+            },
+        ]
+    )
+    with patch.object(client, "_request", request):
+        devices = await client.async_get_devices()
+    assert [device["id"] for device in devices] == ["dev1"]
+
+
 @pytest.mark.parametrize("code", [1010, 1011])
 @pytest.mark.asyncio
 async def test_expired_token_response_uses_refresh_once(code: int) -> None:
@@ -461,7 +552,7 @@ async def test_expired_token_response_uses_refresh_once(code: int) -> None:
     client._session = MagicMock()
     client._session.request = MagicMock(side_effect=[first, success])
 
-    async def _mock_refresh() -> None:
+    async def _mock_refresh(*, force: bool = True) -> None:
         client._access_token = "new-access"
         client._expires_at = time.time() + 7200
 
@@ -503,6 +594,19 @@ async def test_429_retries_once_before_connection_error() -> None:
 
     result = await client._request("GET", "/v1.0/test")
     assert result == {"success": True, "result": {"ok": True}}
+    assert client._session.request.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_http_5xx_retries_once_then_connection_error() -> None:
+    """A 5xx response retries once and never retries forever."""
+    client = _client(_session())
+    client._access_token = "abc"
+    client._expires_at = time.time() + 7200
+    client._session = MagicMock()
+    client._session.request = MagicMock(side_effect=[_response(500), _response(500)])
+    with pytest.raises(TuyaConnectionError):
+        await client._request("GET", "/v1.0/test")
     assert client._session.request.call_count == 2
 
 

@@ -7,6 +7,8 @@ are additionally interpreted in :mod:`interpret.py`; all other values stay raw.
 
 from __future__ import annotations
 
+import json
+
 from homeassistant.components.number import NumberEntityDescription
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -15,6 +17,54 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.components.switch import SwitchEntityDescription
 from homeassistant.const import PERCENTAGE, EntityCategory
+
+
+def enum_options(values: object) -> list[str]:
+    """Return a real enum range only when it is a list of scalar options."""
+    if isinstance(values, str):
+        try:
+            values = json.loads(values)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return []
+    if not isinstance(values, dict):
+        return []
+    options = values.get("range")
+    if not isinstance(options, list):
+        return []
+    return [str(option) for option in options if isinstance(option, (str, int, float))]
+
+
+def unique_specification(device: object, code: str):
+    """Prefer a full DPS specification over a writable-function fallback."""
+    specifications = getattr(device, "specifications", {})
+    specification = (
+        specifications.get(code) if isinstance(specifications, dict) else None
+    )
+    if specification is not None:
+        return specification
+    functions = getattr(device, "functions", {})
+    return functions.get(code) if isinstance(functions, dict) else None
+
+
+def validated_integer_range(values: object) -> tuple[float, float, float] | None:
+    """Return a validated (min, max, step) tuple from an integer specification."""
+    if isinstance(values, str):
+        try:
+            values = json.loads(values)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return None
+    if not isinstance(values, dict):
+        return None
+    try:
+        minimum = float(values["min"])
+        maximum = float(values["max"])
+        step = float(values.get("step", 1))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if minimum >= maximum or step <= 0:
+        return None
+    return minimum, maximum, step
+
 
 SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
     code: SensorEntityDescription(

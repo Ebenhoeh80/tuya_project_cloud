@@ -15,6 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import LIGHT_CODES
 from .discovery import DynamicEntityAdder
+from .dps import validated_integer_range
 from .entity import TuyaProjectCloudEntity
 from .utils import coerce_float
 
@@ -79,18 +80,43 @@ class TuyaLight(TuyaProjectCloudEntity, LightEntity):
 
     @property
     def brightness(self) -> int | None:
-        """Return brightness as 0-255."""
+        """Return brightness as 0-255, using a validated spec range when present."""
         if not self._brightness_code or not self._tuya_device:
             return None
         value = coerce_float(self._tuya_device.status.get(self._brightness_code))
-        return round(value / 100 * 255) if value is not None else None
+        if value is None:
+            return None
+        specification = self._tuya_device.specifications.get(self._brightness_code)
+        if specification is None:
+            specification = self._tuya_device.functions.get(self._brightness_code)
+        if specification is not None:
+            range_value = validated_integer_range(specification.values)
+            if range_value is not None:
+                minimum, maximum, _step = range_value
+                if maximum > minimum:
+                    return round((value - minimum) / (maximum - minimum) * 255)
+        # Preserve the established 0-100 behaviour without an unambiguous range.
+        return round(value / 100 * 255)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on, optionally setting brightness."""
         if ATTR_BRIGHTNESS in kwargs and self._brightness_code:
             value = round(kwargs[ATTR_BRIGHTNESS] / 255 * 100)
+            if self._tuya_device:
+                specification = self._tuya_device.specifications.get(
+                    self._brightness_code
+                )
+                if specification is not None:
+                    range_value = validated_integer_range(specification.values)
+                    if range_value is not None:
+                        minimum, maximum, step = range_value
+                        raw = minimum + kwargs[ATTR_BRIGHTNESS] / 255 * (
+                            maximum - minimum
+                        )
+                        value = round((raw - minimum) / step) * step + minimum
+                        value = min(maximum, max(minimum, value))
             await self.coordinator.async_send_command(
-                self._device_id, self._brightness_code, value
+                self._device_id, self._brightness_code, int(value)
             )
         else:
             await self._async_send(True)

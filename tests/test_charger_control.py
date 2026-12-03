@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -60,6 +61,7 @@ def _coordinator(hass, entry, device: TuyaDevice) -> TuyaProjectCloudCoordinator
     client.async_get_thing_shadow = AsyncMock(return_value=_shadow(13, time=200))
     coordinator = TuyaProjectCloudCoordinator(hass, entry, client)
     coordinator.data = {device.id: device}
+    coordinator._last_shadow_refresh[device.id] = time.monotonic()
     return coordinator
 
 
@@ -124,6 +126,16 @@ async def test_offline_or_unsupported_device_is_refused(
 ) -> None:
     device = _device(shadow={} if online else None, online=online)
     coordinator = _coordinator(hass, mock_config_entry, device)
+    with pytest.raises(HomeAssistantError):
+        await coordinator.async_set_charge_current("chg1", 10)
+    coordinator.client.async_issue_shadow_property.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_stale_shadow_is_refused(hass, mock_config_entry) -> None:
+    device = _device()
+    coordinator = _coordinator(hass, mock_config_entry, device)
+    coordinator._last_shadow_refresh[device.id] = time.monotonic() - 121
     with pytest.raises(HomeAssistantError):
         await coordinator.async_set_charge_current("chg1", 10)
     coordinator.client.async_issue_shadow_property.assert_not_awaited()

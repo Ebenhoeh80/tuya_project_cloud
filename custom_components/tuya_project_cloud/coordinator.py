@@ -37,6 +37,7 @@ from .const import (
     CHARGE_CONFIRM_ATTEMPTS,
     CHARGE_CONFIRM_INTERVAL,
     CHARGE_CURRENT_CODE,
+    CHARGE_SHADOW_STALE_AFTER,
     CONF_ENABLE_SHADOW,
     CONF_SCAN_INTERVAL,
     DEFAULT_ENABLE_SHADOW,
@@ -330,7 +331,15 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
         device = (self.data or {}).get(device_id)
         shadow = device.shadow if device is not None else {}
         levels = allowed_levels(shadow)
-        if device is None or not device.online or not supports_charge_control(shadow):
+        age = self.shadow_age(device_id)
+        if (
+            device is None
+            or not device.online
+            or not device.shadow_last_update_success
+            or age is None
+            or age > CHARGE_SHADOW_STALE_AFTER
+            or not supports_charge_control(shadow)
+        ):
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="charge_control_unavailable",
@@ -346,6 +355,18 @@ class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
                 },
             )
         async with self._charge_lock:
+            age = self.shadow_age(device_id)
+            if (
+                not device.online
+                or not device.shadow_last_update_success
+                or age is None
+                or age > CHARGE_SHADOW_STALE_AFTER
+                or not supports_charge_control(device.shadow)
+            ):
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="charge_control_unavailable",
+                )
             # Read the baseline inside the lock so a queued call never compares
             # against a setpoint the previous call has just changed.
             shadow = device.shadow

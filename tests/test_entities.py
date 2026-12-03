@@ -25,6 +25,9 @@ from custom_components.tuya_project_cloud.api import (
     TuyaFunction,
     TuyaShadowProperty,
 )
+from custom_components.tuya_project_cloud.binary_sensor import (
+    async_setup_entry as binary_sensor_setup,
+)
 from custom_components.tuya_project_cloud.climate import (
     async_setup_entry as climate_setup,
 )
@@ -38,6 +41,7 @@ from custom_components.tuya_project_cloud.entity import (
     TuyaShadowEntity,
     tuya_device_info,
 )
+from custom_components.tuya_project_cloud.fan import async_setup_entry as fan_setup
 from custom_components.tuya_project_cloud.light import async_setup_entry as light_setup
 from custom_components.tuya_project_cloud.number import (
     async_setup_entry as number_setup,
@@ -145,6 +149,102 @@ async def test_platform_creation(setup, expected_count: int) -> None:
     added = []
     await setup(MagicMock(), _entry(_device()), lambda entities: added.extend(entities))
     assert len(added) == expected_count
+
+
+@pytest.mark.asyncio
+async def test_binary_status_boolean_is_additive_and_read_only() -> None:
+    """Only status Boolean specs create binary sensors, and no command methods exist."""
+    device = _device()
+    device.status["presence"] = True
+    device.specifications["presence"] = TuyaFunction(
+        "presence", "Boolean", {}, is_status_spec=True
+    )
+    device.status["switch_writable"] = True
+    device.specifications["switch_writable"] = TuyaFunction(
+        "switch_writable", "Boolean", {}, is_status_spec=True
+    )
+    device.functions["switch_writable"] = TuyaFunction("switch_writable", "Boolean")
+    added = []
+    await binary_sensor_setup(MagicMock(), _entry(device), lambda e: added.extend(e))
+    assert [entity.unique_id for entity in added] == ["dev1_presence"]
+    assert added[0].is_on is True
+
+
+@pytest.mark.asyncio
+async def test_fan_platform_uses_only_unique_fan_specs() -> None:
+    """A fan appears only for fan category or explicit fan DPS codes."""
+    device = _device()
+    device.category = "fs"
+    device.status.update({"fan_switch": True, "fan_speed": 50, "fan_mode": "sleep"})
+    device.specifications.update(
+        {
+            "fan_switch": TuyaFunction("fan_switch", "Boolean"),
+            "fan_speed": TuyaFunction(
+                "fan_speed", "Integer", {"min": 1, "max": 100, "step": 1}
+            ),
+            "fan_mode": TuyaFunction(
+                "fan_mode", "Enum", {"range": ["normal", "sleep"]}
+            ),
+        }
+    )
+    added = []
+    await fan_setup(MagicMock(), _entry(device), lambda e: added.extend(e))
+    assert len(added) == 1
+    entity = added[0]
+    assert entity.unique_id == "dev1_fan_fan_switch"
+    assert entity.is_on is True
+    assert entity.percentage == 50
+    assert entity.preset_modes == ["normal", "sleep"]
+
+
+@pytest.mark.asyncio
+async def test_range_normalization_is_spec_only() -> None:
+    """Light and cover normalize from valid specs; missing specs keep old ranges."""
+    device = _device()
+    device.status["bright_value"] = 50
+    device.specifications["bright_value"] = TuyaFunction(
+        "bright_value", "Integer", {"min": 10, "max": 110, "step": 10}
+    )
+    device.status["percent_control"] = 60
+    device.specifications["percent_control"] = TuyaFunction(
+        "percent_control", "Integer", {"min": 0, "max": 200, "step": 10}
+    )
+    light_added = []
+    cover_added = []
+    await light_setup(MagicMock(), _entry(device), lambda e: light_added.extend(e))
+    await cover_setup(MagicMock(), _entry(device), lambda e: cover_added.extend(e))
+    assert light_added[0].brightness == round((50 - 10) / 100 * 255)
+    assert cover_added[0].current_cover_position == 30
+
+
+@pytest.mark.asyncio
+async def test_climate_modes_use_real_enum_specs_only() -> None:
+    """HVAC, fan and preset modes come exclusively from Enum specs."""
+    device = _device()
+    device.specifications["mode"] = TuyaFunction(
+        "mode", "Enum", {"range": ["cool", "heat"]}
+    )
+    device.status["fan_mode"] = "low"
+    device.specifications["fan_mode"] = TuyaFunction(
+        "fan_mode", "Enum", {"range": ["low", "high"]}
+    )
+    device.status["swing"] = "horizontal"
+    device.specifications["swing"] = TuyaFunction(
+        "swing", "Enum", {"range": ["horizontal", "vertical"]}
+    )
+    added = []
+    await climate_setup(MagicMock(), _entry(device), lambda e: added.extend(e))
+    entity = added[0]
+    assert entity._attr_hvac_modes == [
+        HVACMode.AUTO,
+        HVACMode.COOL,
+        HVACMode.HEAT,
+        HVACMode.DRY,
+        HVACMode.FAN_ONLY,
+        HVACMode.OFF,
+    ]
+    assert entity.fan_modes == ["low", "high"]
+    assert entity.preset_modes == ["horizontal", "vertical"]
 
 
 @pytest.mark.asyncio

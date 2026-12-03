@@ -167,12 +167,14 @@ Die Integration erzeugt Entitäten dynamisch aus den Datenpunkten der Geräte. D
 
 | Plattform | Erkennung |
 | --- | --- |
-| Switch | Functions mit `switch`, `onoff`, `power`, `enable`; Boolean- und bestehende Enum-/Integer-/String-Codes bleiben erhalten, Light-Codes sind ausgeschlossen |
+| Switch | Functions mit `switch`, `onoff`, `power`, `enable`; Boolean- und bestehende Enum-/Integer-/String-Codes bleiben erhalten, Light- und Fan-Codes sind ausgeschlossen |
+| Binärsensor | Nur lesbare Boolean-Status-Spezifikationen; bestehende Switches und Sensoren werden ausgeschlossen |
 | Sensor | Lesbare Statuscodes wie `battery`, `temperature`, `humidity`; vier verifizierte Messcodes (`cur_power`, `cur_voltage`, `cur_current`, `add_ele`) mit `scale` aus den Specifications und festen Einheiten |
 | Number | Integer-Functions mit `min`/`max`/`step`; zusätzlich der Ladestrom-Sollwert der Wallbox |
 | Select | Enum-Functions mit mindestens zwei Optionen (z. B. Aufnahmemodus, Verhalten nach Stromausfall); Optionen kommen immer vom Gerät |
-| Light | `switch_led` / `led_switch`, optional `bright_value` |
-| Climate | Kategorie `kt`/`ykq`/`hvac` oder `temp_set` |
+| Light | `switch_led` / `led_switch`, optional `bright_value`; gültige Integer-Ranges normalisieren Helligkeit und Schreibwerte |
+| Fan | Kategorie `fs`/`fsd`/`fskg`/`ks` oder eindeutige Codes `fan_switch`, `fan_speed`, `fan_mode`, `windspeed`; Ranges und Modi kommen aus Specifications |
+| Climate | Kategorie `kt`/`ykq`/`hvac` oder `temp_set`; HVAC-/Fan-/Preset-Modi nur aus echten Enum-Spezifikationen |
 | Cover | Kategorie `cl`/`curtain`/`jc` oder `control`/`position` |
 | Sensor (Shadow) | Vorhandene IoT-Core-`x_*`-Properties: Arbeitszustand, Spannungen, Ströme, Leistung, Energie, Ladestrom, Firmware, Phasenwerte, Temperaturen, letzte Ladung |
 | Kamera | Kategorien `sp`, `sp_wnq`, `jtmspro`, `videolock`, `jtmsbh` oder IPC-typische Statuscodes / Functions mit `stream` |
