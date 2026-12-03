@@ -485,13 +485,14 @@ def shadow_value(
         )
         if mapped is not None:
             return mapped
-    # An enum sensor must never report a state outside its declared options.
-    if (
-        description.device_class is SensorDeviceClass.ENUM
-        and description.options
-        and str(value) not in description.options
-    ):
-        return None
+    # An enum sensor reports its option as a string. Tuya sends numeric codes
+    # such as 300 as integers, and Home Assistant rejects any state that is not
+    # one of the declared option strings.
+    if description.device_class is SensorDeviceClass.ENUM:
+        state = str(value)
+        if description.options and state not in description.options:
+            return None
+        return state
     if description.device_class is SensorDeviceClass.TIMESTAMP and isinstance(
         value, str
     ):
