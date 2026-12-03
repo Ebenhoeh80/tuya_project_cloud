@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -314,3 +315,22 @@ async def test_trickle_candidate_gets_sdp_prefix(manager_factory) -> None:
     )
     payload = manager._async_publish.await_args.args[1]
     assert payload["data"]["msg"]["candidate"].startswith("a=candidate:")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "source_topic",
+    [["ipc/cam1/moto-1/down"], "ipc/cam1/moto-1/down"],
+)
+async def test_non_dict_source_topic_gives_no_identity(
+    manager_factory, caplog, source_topic
+) -> None:
+    """A list or string source_topic neither raises nor yields a source identity."""
+    caplog.set_level(logging.DEBUG, logger=webrtc_module.__name__)
+    manager = manager_factory()
+    manager.client.async_get_mqtt_config = AsyncMock(
+        return_value={**MQTT_CONFIG, "source_topic": source_topic}
+    )
+    await manager._async_ensure_mqtt()
+    assert manager._connected.is_set()
+    assert "source_len=0" in caplog.text
