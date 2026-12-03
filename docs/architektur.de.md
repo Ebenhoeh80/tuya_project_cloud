@@ -1,6 +1,6 @@
 # Architektur `tuya_project_cloud` (Entwicklungsstand 2026-11-27)
 
-> Historische Entwicklungsdokumentation. Aktueller Stand: [README](../README.md) und [CHANGELOG](../CHANGELOG.md).
+> Historische Entwicklungsdokumentation (Basisstand 2026-11-27). Die aktuelle Referenzspezifikation steht in [referenz.de.md](referenz.de.md). Aktueller Stand: [README](../README.md) und [CHANGELOG](../CHANGELOG.md).
 
 [English](architektur.md) · [Deutsch](architektur.de.md)
 

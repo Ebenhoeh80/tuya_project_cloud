@@ -1,6 +1,6 @@
 # Architecture `tuya_project_cloud` (development status 2026-11-27)
 
-> Historical development documentation. Current status: [README](../README.md) and [CHANGELOG](../CHANGELOG.md).
+> Historical development documentation (baseline 2026-11-27). For the current reference specification, see [referenz.md](referenz.md). Current status: [README](../README.md) and [CHANGELOG](../CHANGELOG.md).
 
 [English](architektur.md) · [Deutsch](architektur.de.md)
 
