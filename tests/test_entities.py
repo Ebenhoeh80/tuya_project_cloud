@@ -556,6 +556,28 @@ def test_shadow_value_edge_cases() -> None:
     assert shadow_value({}, description) is None
 
 
+def test_shadow_enum_returns_option_string_for_numeric_code() -> None:
+    """Tuya sends enum codes as integers; the sensor must report the option string."""
+    from homeassistant.components.sensor import SensorDeviceClass
+
+    from custom_components.tuya_project_cloud.shadow import (
+        ShadowSensorDescription,
+        shadow_value,
+    )
+
+    description = ShadowSensorDescription(
+        key="work_state",
+        translation_key="work_state",
+        code="x_work_state",
+        device_class=SensorDeviceClass.ENUM,
+        options=("100", "200", "300"),
+    )
+    shadow = {"x_work_state": TuyaShadowProperty("x_work_state", 300, 1, 1)}
+    assert shadow_value(shadow, description) == "300"
+    unknown = {"x_work_state": TuyaShadowProperty("x_work_state", 999, 1, 1)}
+    assert shadow_value(unknown, description) is None
+
+
 @pytest.mark.asyncio
 async def test_dps_entities_use_readable_translation_keys() -> None:
     """Known and unknown DPS codes get localized names without changing IDs."""
