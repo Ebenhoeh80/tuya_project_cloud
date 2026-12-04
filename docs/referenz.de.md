@@ -594,10 +594,19 @@ TuyaApiError
 TuyaFunction(code, type, values, is_status_spec=False)
 TuyaShadowProperty(code, value, dp_id, time)
 TuyaDevice(
-    id, name, category, product_id,
-    product_name="", online=False, last_update_success=True,
-    uid="", owner_id="",
-    status={}, functions={}, specifications={}, shadow={},
+    id,
+    name,
+    category,
+    product_id,
+    product_name="",
+    online=False,
+    last_update_success=True,
+    uid="",
+    owner_id="",
+    status={},
+    functions={},
+    specifications={},
+    shadow={},
     shadow_last_update_success=True,
 )
 ```
