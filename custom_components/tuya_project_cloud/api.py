@@ -75,19 +75,9 @@ class TuyaAuthenticationError(TuyaApiError):
 class TuyaAuthorizationError(TuyaApiError):
     """The project is not authorized for the requested API or command."""
 
-    def __init__(self, message: str, *, code: int | None = None) -> None:
-        """Initialize the error with an optional Tuya errno."""
-        super().__init__(message)
-        self.code = code
-
 
 class TuyaUnsupportedError(TuyaApiError):
     """The device does not expose this legacy endpoint (IoT Core-only device)."""
-
-    def __init__(self, message: str, *, code: int | None = None) -> None:
-        """Initialize the error with the Tuya errno."""
-        super().__init__(message)
-        self.code = code
 
 
 class TuyaConnectionError(TuyaApiError):
