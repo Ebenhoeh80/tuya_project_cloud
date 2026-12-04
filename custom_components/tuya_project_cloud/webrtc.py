@@ -360,11 +360,13 @@ class TuyaWebRTCManager:
             username = str(raw.get("username", ""))
             password = str(raw.get("password", ""))
             source_identity = ""
-            for topic in (raw.get("source_topic") or {}).values():
-                parts = str(topic).split("/")
-                if len(parts) > 3:
-                    source_identity = parts[3]
-                    break
+            source_topics = raw.get("source_topic")
+            if isinstance(source_topics, dict):
+                for topic in source_topics.values():
+                    parts = str(topic).split("/")
+                    if len(parts) > 3:
+                        source_identity = parts[3]
+                        break
             username_identity = (
                 username.split("cloud_", 1)[1] if "cloud_" in username else username
             )
