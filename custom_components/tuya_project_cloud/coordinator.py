@@ -6,7 +6,7 @@ import asyncio
 import logging
 import time
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeAlias
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -74,10 +74,10 @@ def _device_name(hass: HomeAssistant, raw_name: object, category: object = "") -
 
 type TuyaProjectCloudConfigEntry = ConfigEntry[TuyaProjectCloudCoordinator]
 
+_CoordinatorBase: TypeAlias = DataUpdateCoordinator[dict[str, TuyaDevice]]
 
-# CodeQL note (29.11.2026): DataUpdateCoordinator is used here as the generic
-# base class of this coordinator; the import is required (false positive).
-class TuyaProjectCloudCoordinator(DataUpdateCoordinator[dict[str, TuyaDevice]]):
+
+class TuyaProjectCloudCoordinator(_CoordinatorBase):
     """Poll devices and their DPS status from the Tuya OpenAPI."""
 
     config_entry: TuyaProjectCloudConfigEntry

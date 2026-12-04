@@ -5,6 +5,26 @@
 
 ---
 
+## [0.4.41] - 2026-12-04
+
+- **Ursache:** Nach 0.4.40 blieben zwei Randfälle: Enum-Sensoren lieferten für numerische Shadow-Codes `None`, weil der Wert vor der Umwandlung mit den deklarierten Options-Strings verglichen wurde, sodass die Entität keinen Zustand zeigte; und das WebRTC-MQTT-Setup iterierte `source_topic`, ohne den Typ zu prüfen, sodass eine Liste oder ein String einen `AttributeError` aus dem Setup warf.
+- **Lösung:** Ein Enum-Sensor liefert jetzt die Stringform des Werts und validiert sie gegen die deklarierten Optionen („300“ wird gemeldet, wenn „300“ eine Option ist). Das WebRTC-Setup liest `source_topic` nur noch, wenn es ein Dictionary ist, passend zu den übrigen Prüfungen im selben Pfad.
+- **Risiko:** Nur Enum-Shadow-Sensoren, deren deklarierte Optionen numerische Strings sind, wechseln von „kein Zustand“ auf ihren korrekten Options-String; Geräte ohne Enum-Spezifikation behalten das bisherige Verhalten. Die WebRTC-Änderung verhindert nur einen Absturz und ändert keine gültige Konfiguration.
+- **Korrektur (CodeQL):** Der Zyklus zwischen `coordinator` und `charge_controller` ist entfernt; der Controller hängt jetzt von einem kleinen Protokoll ab, statt den Coordinator zu importieren. Der ungenutzte `DataUpdateCoordinator`-Import ist als expliziter Basis-Alias geführt, und die beiden redundanten `code`-Attributüberschreibungen entfallen, weil die Basis-Exception den Wert bereits speichert. Das Verhalten ist unverändert.
+- **Ergebnis:** Zwei neue Regressionstests (numerische Enum-Option, nicht-Dictionary-`source_topic`); die vollständige Testsuite (444 bestanden), `ruff check`, `ruff format --check` und `git diff --check` sind grün. Entity-IDs, Unique-IDs, Device-Identifiers und Schreibpfade ändern sich nicht.
+
+<details>
+<summary>English</summary>
+
+- **Cause:** Two edge cases remained after 0.4.40: enum sensors returned `None` for numeric shadow codes because the value was compared with the declared option strings before it was converted, so the entity showed no state; and the WebRTC MQTT setup iterated `source_topic` without checking its type, so a list or string raised `AttributeError` out of the setup.
+- **Fix:** An enum sensor now returns the string form of the value and validates it against the declared options (“300” is reported when “300” is an option). The WebRTC setup reads `source_topic` only when it is a dictionary, matching the other guards in the same path.
+- **Risk:** Only enum shadow sensors whose declared options are numeric strings change from “no state” to their correct option string; devices without an enum specification keep the previous behaviour. The WebRTC change only prevents a crash and does not alter a valid configuration.
+- **Result:** Two new regression tests (numeric enum option, non-dict `source_topic`); the full suite, `ruff check`, `ruff format --check` and `git diff --check` are green. No entity IDs, unique IDs, device identifiers or write paths change.
+
+</details>
+
+---
+
 ## [0.4.40] - 2026-12-04
 
 - **Ursache:** Nach 0.4.39 blieben zwei Lücken im API-Client: Die Geräte-Discovery brach bei der 20-Seiten-Schutzgrenze stillschweigend ab, und eine Tuya-Antwort mit unerwarteter Form (z. B. `result: null` oder ein String, wo eine Liste erwartet wird) löste einen rohen `TypeError` statt eines klaren API-Fehlers aus, der den gesamten Poll scheitern lassen konnte.

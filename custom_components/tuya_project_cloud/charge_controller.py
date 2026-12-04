@@ -24,10 +24,11 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import Any, Protocol
 
 from homeassistant.exceptions import HomeAssistantError
 
+from .api import TuyaDevice
 from .charger_control import (
     allowed_levels,
     current_setpoint,
@@ -36,8 +37,22 @@ from .charger_control import (
 from .const import CHARGE_SHADOW_STALE_AFTER
 from .utils import coerce_float, redact_identifier
 
-if TYPE_CHECKING:
-    from .coordinator import TuyaProjectCloudCoordinator
+
+class _CoordinatorProtocol(Protocol):
+    """Subset of the coordinator that the charge controller uses."""
+
+    data: dict[str, TuyaDevice] | None
+
+    def shadow_age(self, device_id: str) -> float | None:
+        pass
+
+    @property
+    def charge_lock_busy(self) -> bool:
+        pass
+
+    async def async_set_charge_current(self, device_id: str, requested: float) -> int:
+        pass
+
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -175,7 +190,7 @@ class _DeviceState:
 class ChargeController:
     """Owns the averaged target and enabled flag of every charger."""
 
-    def __init__(self, coordinator: TuyaProjectCloudCoordinator) -> None:
+    def __init__(self, coordinator: _CoordinatorProtocol) -> None:
         """Initialize with no active device."""
         self.coordinator = coordinator
         self._states: dict[str, _DeviceState] = {}
