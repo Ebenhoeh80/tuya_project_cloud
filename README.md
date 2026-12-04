@@ -204,6 +204,7 @@ Details: [SECURITY.md](SECURITY.md).
 | Error `28841105` | API service not authorised | Check **Service API → Go to Authorize** or **Cloud → Cloud Services** |
 | `invalid_auth` | Wrong or rotated secret, or whitespace | Reauthenticate; copy values from the console and remove whitespace |
 | `cannot_connect` | Wrong region or no network connectivity | Correct the region and check OpenAPI reachability |
+| Log: `exceeds 20 pages` | Tuya reports more than about 2,000 devices; devices beyond that are not read | Narrow the project scope; the warning contains no IDs |
 | Wallbox shows `2003` / `2009` | Device does not offer the legacy `/status` and `/functions` endpoints | Expected for IoT Core devices; shadow sensors still work |
 | Camera shows only a spinner | Tuya source, MIME or playlist issue; historically inconsistent | Restart the stream; the proxy renews the source. No ONVIF/RTSP switch in the app |
 | Stream ends with `404` | Signed Tuya URL expired | The proxy allocates a fresh source; restart the stream if needed |
@@ -467,6 +468,7 @@ Details: [SECURITY.md](SECURITY.md).
 | Fehler `28841105` | API-Dienst nicht freigeschaltet | **Service API → Go to Authorize** bzw. **Cloud → Cloud Services** prüfen |
 | `invalid_auth` | Secret falsch, rotiert oder mit Leerzeichen | Neu authentifizieren; Werte aus der Konsole kopieren und Leerzeichen entfernen |
 | `cannot_connect` | Falsche Region oder keine Netzwerkverbindung | Region korrigieren und Erreichbarkeit der OpenAPI prüfen |
+| Log: `exceeds 20 pages` | Tuya meldet mehr als rund 2.000 Geräte; darüber hinausgehende Geräte werden nicht gelesen | Projektumfang eingrenzen; die Warnung enthält keine IDs |
 | Wallbox zeigt `2003` / `2009` | Gerät bot die klassischen `/status`- und `/functions`-Endpunkte nicht an | Erwartet bei IoT-Core-Geräten; die Shadow-Sensoren funktionieren trotzdem |
 | Kamera zeigt nur einen Spinner | Tuya-Quelle oder MIME-/Playlist-Problem; historisch uneinheitlich | Stream neu starten; der Proxy erneuert die Quelle. Kein ONVIF/RTSP-Schalter in der App |
 | Stream endet mit `404` | Signierte Tuya-URL abgelaufen | Der Proxy allokiert neu; bei Bedarf den Stream neu starten |

@@ -204,6 +204,7 @@ Details: [SECURITY.md](SECURITY.md).
 | Fehler `28841105` | API-Dienst nicht freigeschaltet | **Service API → Go to Authorize** bzw. **Cloud → Cloud Services** prüfen |
 | `invalid_auth` | Secret falsch, rotiert oder mit Leerzeichen | Neu authentifizieren; Werte aus der Konsole kopieren und Leerzeichen entfernen |
 | `cannot_connect` | Falsche Region oder keine Netzwerkverbindung | Region korrigieren und Erreichbarkeit der OpenAPI prüfen |
+| Log: `exceeds 20 pages` | Tuya meldet mehr als rund 2.000 Geräte; darüber hinausgehende Geräte werden nicht gelesen | Projektumfang eingrenzen; die Warnung enthält keine IDs |
 | Wallbox zeigt `2003` / `2009` | Gerät bot die klassischen `/status`- und `/functions`-Endpunkte nicht an | Erwartet bei IoT-Core-Geräten; die Shadow-Sensoren funktionieren trotzdem |
 | Kamera zeigt nur einen Spinner | Tuya-Quelle oder MIME-/Playlist-Problem; historisch uneinheitlich | Stream neu starten; der Proxy erneuert die Quelle. Kein ONVIF/RTSP-Schalter in der App |
 | Stream endet mit `404` | Signierte Tuya-URL abgelaufen | Der Proxy allokiert neu; bei Bedarf den Stream neu starten |

@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import logging
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -42,6 +43,8 @@ from .const import (
 )
 
 EMPTY_BODY_HASH = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _function_values(raw: Any) -> dict[str, Any]:
@@ -403,6 +406,10 @@ class TuyaOpenApi:
                 if not has_more or not next_key or str(next_key) == last_row_key:
                     break
                 last_row_key = str(next_key)
+            else:
+                _LOGGER.warning(
+                    "Associated-user device list exceeds 20 pages; further devices are not read"
+                )
         except (TuyaApiError, TuyaConnectionError) as err:
             associated_error = err
 
@@ -432,6 +439,10 @@ class TuyaOpenApi:
                     if isinstance(total, int) and page * 100 < total:
                         continue
                     break
+            else:
+                _LOGGER.warning(
+                    "Project device list exceeds 20 pages; further devices are not read"
+                )
         except (TuyaApiError, TuyaConnectionError) as err:
             project_error = err
 
@@ -455,6 +466,8 @@ class TuyaOpenApi:
         path = ENDPOINT_DEVICE_STATUS.format(device_id=device_id)
         data = await self._request("GET", path)
         result = data.get("result", [])
+        if not isinstance(result, list):
+            raise TuyaApiError("Tuya status response is malformed")
         return {
             item["code"]: item.get("value")
             for item in result
@@ -466,7 +479,11 @@ class TuyaOpenApi:
         path = ENDPOINT_DEVICE_FUNCTIONS.format(device_id=device_id)
         data = await self._request("GET", path)
         result = data.get("result", {})
-        functions = result.get("functions", [])
+        if not isinstance(result, dict):
+            raise TuyaApiError("Tuya functions response is malformed")
+        functions = result.get("functions") or []
+        if not isinstance(functions, list):
+            raise TuyaApiError("Tuya functions response is malformed")
         return {
             item["code"]: TuyaFunction(
                 code=item["code"],
@@ -482,9 +499,14 @@ class TuyaOpenApi:
         path = ENDPOINT_DEVICE_SPECIFICATIONS.format(device_id=device_id)
         data = await self._request("GET", path)
         result = data.get("result", {})
+        if not isinstance(result, dict):
+            raise TuyaApiError("Tuya specifications response is malformed")
         definitions = {}
         for key in ("functions", "status"):
-            for item in result.get(key, []):
+            items = result.get(key) or []
+            if not isinstance(items, list):
+                raise TuyaApiError("Tuya specifications response is malformed")
+            for item in items:
                 if isinstance(item, dict) and "code" in item:
                     definitions[item["code"]] = TuyaFunction(
                         code=item["code"],
@@ -508,7 +530,11 @@ class TuyaOpenApi:
         path = ENDPOINT_THING_SHADOW.format(device_id=device_id)
         data = await self._request("GET", path)
         result = data.get("result", {})
-        properties = result.get("properties", [])
+        if not isinstance(result, dict):
+            raise TuyaApiError("Tuya shadow response is malformed")
+        properties = result.get("properties") or []
+        if not isinstance(properties, list):
+            raise TuyaApiError("Tuya shadow response is malformed")
         return {
             item["code"]: TuyaShadowProperty(
                 code=item["code"],

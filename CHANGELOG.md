@@ -8,6 +8,27 @@
 </details>
 
 
+## [0.4.40] - 2026-12-04
+
+### English
+
+- **Cause:** Two API client gaps remained after 0.4.39: device discovery stopped silently when the 20-page safety cap was reached, and a Tuya response with an unexpected shape (for example `result: null` or a string where a list is expected) raised a raw `TypeError` instead of a clear API error, which could fail the whole poll.
+- **Fix:** Discovery logs a fixed warning when the page cap truncates the associated-user or direct-project list (no cursors or IDs are logged). Status, functions, specifications and shadow responses with the wrong shape raise `TuyaApiError` ("… response is malformed"), so only the affected device is marked stale. An explicit `null` list is treated as empty.
+- **Risk:** Only error handling changes. Valid responses are parsed exactly as before; malformed responses that previously crashed the poll now affect one device. No entities, entity IDs, unique IDs, device identifiers, write paths or the charger path change.
+- **Result:** 441 tests pass (10 new regression tests for both pagination caps, malformed payloads and null lists). `ruff check`, `ruff format --check` and `git diff --check` are clean.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Nach 0.4.39 blieben zwei Lücken im API-Client: Die Geräte-Discovery brach bei der 20-Seiten-Schutzgrenze stillschweigend ab, und eine Tuya-Antwort mit unerwarteter Form (z. B. `result: null` oder ein String, wo eine Liste erwartet wird) löste einen rohen `TypeError` statt eines klaren API-Fehlers aus, der den gesamten Poll scheitern lassen konnte.
+- **Lösung:** Die Discovery protokolliert bei Erreichen der Seitengrenze eine feste Warnung, wenn die Associated-User- oder Projektliste abgeschnitten wird (ohne Cursor oder IDs). Status-, Funktions-, Spezifikations- und Shadow-Antworten mit falscher Form lösen `TuyaApiError` („… response is malformed“) aus, sodass nur das betroffene Gerät als veraltet markiert wird. Eine explizite `null`-Liste gilt als leer.
+- **Risiko:** Nur die Fehlerbehandlung ändert sich. Gültige Antworten werden wie bisher ausgewertet; fehlerhafte Antworten, die den Poll zuvor abbrachen, betreffen jetzt ein Gerät. Entitäten, Entity-IDs, Unique-IDs, Device-Identifiers, Schreibpfade und der Ladepfad ändern sich nicht.
+- **Ergebnis:** 441 Tests grün (10 neue Regressionstests für beide Seitengrenzen, fehlerhafte Payloads und `null`-Listen). `ruff check`, `ruff format --check` und `git diff --check` sauber.
+
+</details>
+
+---
+
 ## [0.4.39] - 2026-12-03
 
 ### English

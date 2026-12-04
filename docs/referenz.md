@@ -1,8 +1,8 @@
 # `tuya_project_cloud` — Reference Specification
 
 **Document status:** current reference specification
-**Integration version:** 0.4.39 (manifest `version`)
-**Repository baseline:** `main` at commit `67cabcae0faa8cc3abd36e4a1fa8d49141bfec01`, tag `v0.4.39`, 2026-12-03
+**Integration version:** 0.4.40 (manifest `version`)
+**Repository baseline:** `main`, tag `v0.4.40`, 2026-12-04
 **Language policy:** English is the primary version; the German counterpart is [`referenz.de.md`](referenz.de.md).
 **Audience:** maintainers, reviewers, future developers and LLM coding agents.
 
@@ -23,7 +23,7 @@
 ### 0.2 Source-of-truth order
 
 1. Current source code under `custom_components/tuya_project_cloud/`.
-2. Automated tests under `tests/` (431 passing at the baseline).
+2. Automated tests under `tests/` (441 passing at the baseline).
 3. `CHANGELOG.md` / `CHANGELOG.de.md` for history, measured live results and disproved hypotheses.
 4. `README.md`, `docs/architektur.md`, `docs/machbarkeit.md`, `docs/api-testplan.md`, `docs/xtend-feature-matrix.md` for context and product intent.
 
@@ -31,7 +31,7 @@ Where this document and an older document disagree, the current code wins. Secti
 
 ### 0.3 Version boundary
 
-The baseline is **0.4.39**. Later changes are out of scope. Historical statements in `CHANGELOG.md` that describe behaviour before 0.4.39 are labelled as history and must not be read as current behaviour.
+The baseline is **0.4.40**. Later changes are out of scope. Historical statements in `CHANGELOG.md` that describe behaviour before 0.4.40 are labelled as history and must not be read as current behaviour.
 
 ---
 
@@ -39,7 +39,7 @@ The baseline is **0.4.39**. Later changes are out of scope. Historical statement
 
 `tuya_project_cloud` is a Home Assistant custom integration that talks **exclusively to the Tuya OpenAPI cloud** using a Tuya **cloud project** (`access_id` + `access_secret`) and the project token (`grant_type=1`). It does **not** require an app-account login, does **not** use the Tuya mobile-app SDK and does **not** perform local LAN control.
 
-Core capabilities, all present in 0.4.39:
+Core capabilities, all present in 0.4.40:
 
 - **Cloud device discovery and polling** through the associated-user device list, with a direct-project fallback (`/v1.0/devices`).
 - **Entity generation** for ten platforms: switch, binary sensor, sensor, number, select, light, fan, climate, cover, camera.
@@ -455,7 +455,7 @@ All endpoints use the region base URL from `const.REGIONS`. "Auth" means a proje
 
 - Request: `size=100`; optional `last_row_key` cursor, URL-encoded.
 - Response shape accepted: `result.devices[]` **or** `result.list[]`.
-- Pagination: up to 20 pages; stops when `has_more` is not truthy, when no cursor is returned, or when the cursor repeats.
+- Pagination: up to 20 pages; stops when `has_more` is not truthy, when no cursor is returned, or when the cursor repeats. If the cap is reached while more pages are still signalled, a fixed warning is logged; cursors and IDs are never logged (0.4.40, `test_associated_pagination_cap_is_logged`).
 - Errors from this endpoint are remembered but do not abort discovery if the fallback can produce devices.
 
 **High**, `api.py:377-410`, `test_device_pagination`, `test_device_pagination_accepts_list_and_devices`.
@@ -465,7 +465,7 @@ All endpoints use the region base URL from `const.REGIONS`. "Auth" means a proje
 - Used when D1 returned **no devices** (not merely when it raised).
 - Request: `page_no` from 1 to 20, `page_size=100`.
 - Response shape accepted: `result.list[]` **or** `result.devices[]`.
-- Stops on `has_more` false; if `total` is an integer and `page * 100 < total`, continues.
+- Stops on `has_more` false; if `total` is an integer and `page * 100 < total`, continues. The same 20-page cap applies and logs a fixed warning when reached (0.4.40, `test_project_pagination_cap_is_logged`).
 - Results are deduplicated by `id` (last occurrence wins).
 - If both paths fail, the project error is raised first, then the associated error.
 
@@ -475,6 +475,7 @@ All endpoints use the region base URL from `const.REGIONS`. "Auth" means a proje
 
 - Response: `result[]` of `{code, value}` → dict `code → value`.
 - Malformed entries without `code` are ignored.
+- A missing `result` is an empty list. A `null` or non-list `result` raises `TuyaApiError` ("… response is malformed"), so only that device becomes stale (0.4.40, `test_malformed_payload_is_an_api_error`).
 - Unsupported endpoint → `TuyaUnsupportedError` (errno 2003/2009), treated as "use shadow only".
 
 **High**, `api.py:453-462`, `test_status_mapping`, `test_unsupported_endpoint_error`.
@@ -485,6 +486,7 @@ All endpoints use the region base URL from `const.REGIONS`. "Auth" means a proje
 - `specifications`: merges `result.functions[]` and `result.status[]`; status entries are marked `is_status_spec=True`.
 - `values` may arrive as a dict **or** as a JSON-encoded string; both are normalized.
 - Only `.values.range` lists are treated as enum options.
+- A `null` list is empty; a non-list `functions` or `status` value raises `TuyaApiError` ("malformed", 0.4.40).
 
 **High**, `api.py:464-495`, `test_functions_mapping`, `test_functions_normalize_string_values`, `tests/test_select.py::test_enum_options_accept_lists_and_json_text`.
 
@@ -500,6 +502,7 @@ All endpoints use the region base URL from `const.REGIONS`. "Auth" means a proje
 #### 5.4.6 Thing shadow — H1/H2
 
 - H1 response: `result.properties[]` of `{code, value, dp_id, time}` → `TuyaShadowProperty`.
+- A `null` `properties` list is empty; a non-list value raises `TuyaApiError` ("malformed", 0.4.40).
 - H2 body: `{"properties": "<compact JSON string of {code: value}>"}`. Tuya expects the inner value as a **string**, not an object.
 - A successful H2 call only means the cloud accepted the request; the device may still reject or delay it. This is why the charge path reads the shadow back.
 
@@ -580,7 +583,7 @@ TuyaApiError
 - Associated-user discovery is primary; the direct-project endpoint is an **additive fallback**, not a replacement.
 - An empty associated list is treated as "fall back", not as "no devices".
 - A partial device failure never discards the device: it is kept with `last_update_success = False` and becomes unavailable at entity level.
-- An empty device list is a valid result and does not trigger a repair by itself; the `region_mismatch` issue text exists but is not created by the current coordinator state machine. See §18.
+- An empty device list is a valid result. A successful poll with zero devices creates the `region_mismatch` issue (`repairs.async_update_issues`, `device_count == 0`); a poll with devices removes it. See §7.3 and §18.
 
 **High** for the first three points; **High** for the last (code shows only the four issue types created in `repairs.py`).
 
@@ -594,10 +597,19 @@ TuyaApiError
 TuyaFunction(code, type, values, is_status_spec=False)
 TuyaShadowProperty(code, value, dp_id, time)
 TuyaDevice(
-    id, name, category, product_id,
-    product_name="", online=False, last_update_success=True,
-    uid="", owner_id="",
-    status={}, functions={}, specifications={}, shadow={},
+    id,
+    name,
+    category,
+    product_id,
+    product_name="",
+    online=False,
+    last_update_success=True,
+    uid="",
+    owner_id="",
+    status={},
+    functions={},
+    specifications={},
+    shadow={},
     shadow_last_update_success=True,
 )
 ```
@@ -654,7 +666,7 @@ Four issue types exist (`const.py:120-124`, `repairs.py`):
 | `api_not_authorized` | status/function call returns errno 28841105 | next poll without that error |
 | `iot_core_not_authorized` | shadow call returns errno 28841105 | next poll without that error |
 | `command_not_authorized` | command returns errno 1106 | successful command |
-| `region_mismatch` | defined and removable; not currently created by the coordinator | entry removal |
+| `region_mismatch` | successful poll returns zero devices | next poll that returns at least one device |
 
 Issues are created/deleted only when the tuple `(api_denied, iot_denied, device_count)` changes, avoiding registry churn. **High**, `coordinator.py:280-289`, `tests/test_coordinator.py::test_issues_are_written_only_on_state_change`.
 
@@ -966,7 +978,7 @@ Assessment against the public HA Quality Scale (external framework; **Medium** c
 | Repairs | met | four issue types |
 | Entity/device registry | met | stable IDs, shared Tuya identifier |
 | Translations | partial | DE/EN only |
-| Tests | strong | 431 tests, but no coverage percentage gate |
+| Tests | strong | 441 tests, but no coverage percentage gate |
 | Quality scale file | missing | no declared tier |
 | Discovery | not applicable | cloud project credentials required |
 
@@ -1089,11 +1101,11 @@ At the default 30 s interval, a 9-device project performs roughly 9 status calls
 
 ### 15.1 Inventory
 
-431 tests across 21 test modules plus `conftest.py` at the baseline. The suite is run with `pytest-homeassistant-custom-component`. Counts are the pytest collection (`pytest --collect-only -q`), which includes parametrised cases.
+441 tests across 21 test modules plus `conftest.py` at the baseline. The suite is run with `pytest-homeassistant-custom-component`. Counts are the pytest collection (`pytest --collect-only -q`), which includes parametrised cases.
 
 | File | Tests | Focus |
 |---|---:|---|
-| `test_api.py` | 37 | signing, token, retry, discovery, streams |
+| `test_api.py` | 47 | signing, token, retry, discovery, streams, pagination caps, malformed payloads |
 | `test_camera.py` | 55 | transport selection, renewal, WebRTC delegation, still images |
 | `test_stream_proxy.py` | 50 | playlist rewriting, rebase, caching, security |
 | `test_coordinator.py` | 26 | polling, freshness, repairs, localization |
@@ -1116,7 +1128,7 @@ At the default 30 s interval, a 9-device project performs roughly 9 status calls
 | `test_room_sensor.py` | 4 | room sensor scaling |
 | `conftest.py` | — | fixtures |
 
-Sum of the table: 431, matching the run result (`431 passed in 58.01s`).
+Sum of the table: 441, matching the run result (`441 passed`).
 
 ### 15.2 Risk-to-test mapping
 
@@ -1176,7 +1188,7 @@ Scale: **A** excellent, **B** good with known gaps, **C** adequate, **D** weak, 
 | Functional scope | **A−** | Ten platforms, charger control, two camera transports, diagnostics/repairs/services. |
 | API correctness and resilience | **B+** | Careful signing, pagination, token rotation, bounded retries; still dependent on undocumented Tuya behaviour. |
 | Security | **B** | Strong redaction and proxy hardening; residual DNS-rebinding and local-endpoint considerations. |
-| Test depth | **A−** | 431 tests, strong regression coverage for real bugs; no live contract or coverage gate. |
+| Test depth | **A−** | 441 tests, strong regression coverage for real bugs; no live contract or coverage gate. |
 | HA integration quality | **B+** | Config/reauth/options, diagnostics, repairs, translations, registry hygiene; no Quality Scale file. |
 | Documentation | **B** | This reference is comprehensive; older docs are stale and partly contradictory. |
 | Maintainability | **B+** | Clear module boundaries, typed dataclasses, comments explain *why*; some very large modules (`stream_proxy.py`, `webrtc.py`). |
@@ -1191,7 +1203,7 @@ Scale: **A** excellent, **B** good with known gaps, **C** adequate, **D** weak, 
 |---|---|---|---|---|---|
 | G1 | No `quality_scale.yaml` | file absent | Cannot claim a tier; marketplace review friction | High | Add and validate against current HA rules |
 | G2 | `docs/architektur.md` is dated 2026-11-27 and lists 308 tests / older platform set | doc header, §8 | Misleads new developers | High | Mark historical or update; point to this reference |
-| G3 | `region_mismatch` repair is defined but never created | `repairs.py`, `coordinator.py` | Users with an empty project get no guidance | Medium | Create it when discovery returns zero devices after a successful token |
+| G3 | ~~`region_mismatch` repair is never created~~ (stale statement) | `repairs.py:61-72` creates it when `device_count == 0`; `coordinator.py:280-289` | None; the documentation was wrong | Closed | Corrected in 0.4.40; no code change needed |
 | G4 | DNS rebinding not re-checked after resolution | `stream_proxy.is_allowed_upstream` comment | Theoretical SSRF to internal hosts | Medium | Resolve and validate IPs before connect, or pin the resolved address |
 | G5 | Local proxy has no per-client rate limit | `stream_proxy.py` | A local abuser could amplify upstream requests | Low–Medium | Add a simple token-bucket per token/IP |
 | G6 | WebRTC experimental and mock-tested only | option default false; `tests/test_webrtc.py` | Unpredictable on other camera models | Medium | Keep opt-in; collect field reports; add live test notes |
@@ -1223,7 +1235,7 @@ None. No data-loss, secret-leak or destructive-write defect was found in 0.4.39.
 ### P1 — fix in the next maintenance window
 
 1. **G1 Quality Scale file.** Add `quality_scale.yaml`, run `hassfest`, and either claim Bronze or document why not.
-2. **G3 region mismatch repair.** Create the existing issue when discovery succeeds but returns zero devices, with the already-translated text.
+2. **G3 region mismatch repair.** Closed: the issue is already created for a successful zero-device poll (see §18).
 3. **G2 stale architecture doc.** Add a prominent "historical" banner and a link to this reference, or update the test count and platform list.
 
 ### P2 — plan and schedule
@@ -1289,7 +1301,7 @@ The integration is **well above the typical custom-integration baseline**. Its s
 ### 20.4 Verification commands used
 
 ```text
-python -m pytest -q                      # 431 passed
+python -m pytest -q                      # 441 passed
 ruff check .
 ruff format --check .
 git diff --check
@@ -1309,7 +1321,7 @@ CI workflows: `tests.yml` (pytest + Ruff), `validate.yml` (Hassfest + HACS), `co
 | Will Tuya keep the legacy `/v1.0/devices` and associated-user shapes? | Discovery fallback | Defensive parsing exists; no contract test | Medium |
 | Is the 240 s RTSP renewal safe for every region? | Stream continuity | Derived from observed ~5 min expiry | Medium |
 | Are there device categories that need dedicated platforms? | Entity coverage | Category list is broad; platforms are generic | Medium |
-| Should `region_mismatch` be raised automatically? | User guidance | Issue text exists, creation absent | High (gap) |
+| Should `region_mismatch` be raised automatically? | User guidance | Implemented: created on a successful zero-device poll | Closed |
 
 ---
 

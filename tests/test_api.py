@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import hmac
+import logging
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -629,3 +630,110 @@ async def test_device_pagination_accepts_list_and_devices() -> None:
     with patch.object(client, "_request", request):
         devices = await client.async_get_devices()
     assert [device["id"] for device in devices] == ["dev1", "dev2"]
+
+
+@pytest.mark.asyncio
+async def test_associated_pagination_cap_is_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Stopping at the page cap is logged without cursors or device IDs."""
+    client = _client(_session())
+    request = AsyncMock(
+        side_effect=[
+            {
+                "result": {
+                    "devices": [{"id": f"dev{page}"}],
+                    "has_more": True,
+                    "last_row_key": f"cursor{page}",
+                }
+            }
+            for page in range(20)
+        ]
+    )
+    with caplog.at_level(logging.WARNING), patch.object(client, "_request", request):
+        devices = await client.async_get_devices()
+    assert len(devices) == 20
+    assert request.await_count == 20
+    assert "Associated-user device list exceeds 20 pages" in caplog.text
+    assert "cursor" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_project_pagination_cap_is_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The direct-project fallback reports its own page cap."""
+    client = _client(_session())
+    request = AsyncMock(
+        side_effect=[{"result": {"devices": [], "has_more": False}}]
+        + [
+            {"result": {"list": [{"id": f"dev{page}"}], "has_more": True}}
+            for page in range(20)
+        ]
+    )
+    with caplog.at_level(logging.WARNING), patch.object(client, "_request", request):
+        devices = await client.async_get_devices()
+    assert len(devices) == 20
+    assert request.await_count == 21
+    assert "Project device list exceeds 20 pages" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_complete_pagination_is_not_logged_as_truncated(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A list that ends within the page cap produces no warning."""
+    client = _client(_session())
+    request = AsyncMock(
+        side_effect=[
+            {
+                "result": {
+                    "devices": [{"id": "dev1"}],
+                    "has_more": True,
+                    "last_row_key": "n",
+                }
+            },
+            {"result": {"devices": [{"id": "dev2"}], "has_more": False}},
+        ]
+    )
+    with caplog.at_level(logging.WARNING), patch.object(client, "_request", request):
+        await client.async_get_devices()
+    assert "exceeds 20 pages" not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("method", "payload"),
+    [
+        ("async_get_status", {"result": None}),
+        ("async_get_status", {"result": {"switch": True}}),
+        ("async_get_functions", {"result": None}),
+        ("async_get_functions", {"result": {"functions": "switch"}}),
+        ("async_get_specifications", {"result": {"functions": [], "status": "x"}}),
+        ("async_get_thing_shadow", {"result": {"properties": {"code": "x"}}}),
+    ],
+)
+async def test_malformed_payload_is_an_api_error(method: str, payload: dict) -> None:
+    """A payload of the wrong shape is reported as a clear API error."""
+    client = _client(_session())
+    with (
+        patch.object(client, "_request", AsyncMock(return_value=payload)),
+        pytest.raises(TuyaApiError, match="malformed"),
+    ):
+        await getattr(client, method)("dev1")
+
+
+@pytest.mark.asyncio
+async def test_null_lists_are_treated_as_empty() -> None:
+    """Explicit null lists mean no entries, not a crash."""
+    client = _client(_session())
+    with patch.object(
+        client,
+        "_request",
+        AsyncMock(return_value={"result": {"functions": None, "status": None}}),
+    ):
+        assert await client.async_get_specifications("dev1") == {}
+    with patch.object(
+        client, "_request", AsyncMock(return_value={"result": {"properties": None}})
+    ):
+        assert await client.async_get_thing_shadow("dev1") == {}
