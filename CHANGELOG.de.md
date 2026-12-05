@@ -5,6 +5,13 @@
 
 ---
 
+## [0.4.42-beta.4] - 2026-12-05
+
+- **Zu prüfende Ursache:** Bei Akku-Kameras aktiviert die Integration das Stream-Vorladen von Home Assistant. HA öffnet dann eine zusätzliche Upstream-Session zur selben Quelle, während das Akku-Gerät jeweils nur eine kurze Session bedient. Das ist eine Hypothese für den Videostillstand, noch nicht bestätigt.
+- **Änderung:** Bei Akku-Kameras (HLS) wird `preload_stream` ausgeschaltet; netzbetriebene Kameras behalten es.
+- **Risiko:** Der Streamstart bei Akku-Kameras kann etwas länger dauern. Das Vorladen wurde gegen einen Hänger im Stop-Pfad von Home Assistant eingeführt; kehrt dieser Hänger zurück, ist diese Änderung als Erstes zurückzunehmen.
+- **Ergebnis:** Zwei Tests decken die Einstellung für beide Kameratypen ab. Die vollständige Suite läuft bis auf den bestehenden zeitabhängigen Shadow-Test grün.
+
 ## [0.4.42-beta.3] - 2026-12-05
 
 - **Ursache:** Die lokale Playlist hat `#EXT-X-DISCONTINUITY-SEQUENCE` aus der Allokationsgeneration abgeleitet. Generationen zählen auch Erneuerungen ohne neues Segment mit, und ein Sessionwechsel trug nicht immer ein `#EXT-X-DISCONTINUITY`-Tag. Live gemessen: Am Sessionwechsel fehlte das Tag im Fenster, und die Sequenz blieb bei 0, obwohl das erste Segment der vorigen Session das Fenster bereits verlassen hatte. Ein Client kann die Zeitachse in diesem Zustand nicht zuverlässig abgleichen (RFC 8216).

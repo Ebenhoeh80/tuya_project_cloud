@@ -8,6 +8,25 @@
 </details>
 
 
+## [0.4.42-beta.4] - 2026-12-05
+
+### English
+
+- **Cause under test:** For battery cameras the integration enables Home Assistant's stream preload. HA then opens an additional upstream session to the same source, while the battery device serves one short session at a time. This is a hypothesis for the video stall, not yet confirmed.
+- **Change:** Battery (HLS) cameras set `preload_stream` to off; mains-powered cameras keep it on.
+- **Risk:** Stream start for battery cameras may take slightly longer. The preload was added against a hang in Home Assistant's stop path; if that hang returns, this change is the first thing to revert.
+- **Result:** Two tests cover the preference for both camera types. The full suite passes apart from the existing timing-sensitive shadow test.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Zu prüfende Ursache:** Bei Akku-Kameras aktiviert die Integration das Stream-Vorladen von Home Assistant. HA öffnet dann eine zusätzliche Upstream-Session zur selben Quelle, während das Akku-Gerät jeweils nur eine kurze Session bedient. Das ist eine Hypothese für den Videostillstand, noch nicht bestätigt.
+- **Änderung:** Bei Akku-Kameras (HLS) wird `preload_stream` ausgeschaltet; netzbetriebene Kameras behalten es.
+- **Risiko:** Der Streamstart bei Akku-Kameras kann etwas länger dauern. Das Vorladen wurde gegen einen Hänger im Stop-Pfad von Home Assistant eingeführt; kehrt dieser Hänger zurück, ist diese Änderung als Erstes zurückzunehmen.
+- **Ergebnis:** Zwei Tests decken die Einstellung für beide Kameratypen ab. Die vollständige Suite läuft bis auf den bestehenden zeitabhängigen Shadow-Test grün.
+
+</details>
+
 ## [0.4.42-beta.3] - 2026-12-05
 
 ### English

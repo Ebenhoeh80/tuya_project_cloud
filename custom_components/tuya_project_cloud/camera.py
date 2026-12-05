@@ -246,8 +246,13 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
         prefs = self.hass.data.get(DATA_CAMERA_PREFS)
         if prefs is None:
             return
+        device = self._tuya_device
+        # Preload makes HA's go2rtc open a second upstream session to the source.
+        # Battery cameras serve one short HLS session at a time, so they keep the
+        # preload off.
+        preload = device is None or not self._prefers_hls(device)
         try:
-            await prefs.async_update(self.entity_id, preload_stream=True)
+            await prefs.async_update(self.entity_id, preload_stream=preload)
         except (HomeAssistantError, KeyError, TypeError, ValueError) as err:
             _LOGGER.debug(
                 "Cannot enable stream preload for camera %s (%s)",

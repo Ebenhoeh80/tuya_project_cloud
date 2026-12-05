@@ -184,6 +184,28 @@ async def test_camera_enables_stream_preload_when_added() -> None:
 
 
 @pytest.mark.asyncio
+async def test_battery_camera_keeps_stream_preload_off() -> None:
+    """A battery camera's preload opens a second upstream session; keep it off."""
+    entry = _entry(dps_codes=("wireless_lowpower",))
+    coordinator = entry.runtime_data
+    prefs = MagicMock()
+    prefs.async_update = AsyncMock(return_value={"preload_stream": False})
+    hass = MagicMock()
+    hass.data = {DATA_CAMERA_PREFS: prefs}
+    hass.async_create_task = asyncio.ensure_future
+    device = coordinator.data["cam1"]
+    device.status["wireless_lowpower"] = True
+    camera = TuyaCamera(coordinator, device)
+    camera.hass = hass
+    camera.entity_id = "camera.cam1"
+
+    await camera.async_added_to_hass()
+    await asyncio.sleep(0)
+
+    prefs.async_update.assert_awaited_once_with("camera.cam1", preload_stream=False)
+
+
+@pytest.mark.asyncio
 async def test_stream_source_restores_a_retired_proxy_route() -> None:
     """A reload must not leave a live stream with a 404ing playlist URL."""
     entry = _entry(dps_codes=("wireless_lowpower",))
