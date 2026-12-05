@@ -934,6 +934,21 @@ async def test_frozen_playlist_forces_fresh_allocation() -> None:
 
 
 @pytest.mark.asyncio
+async def test_live_playlist_does_not_renew_on_every_poll() -> None:
+    """A growing live playlist polled after a few seconds must keep its session."""
+    proxy, token, allocate = _proxy()
+    session = _session(_growing_playlist(2), _growing_playlist(3))
+    with patch(
+        "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+        return_value=session,
+    ):
+        assert await proxy.playlist(token) is not None
+        proxy._playlist_state[token].last_new = time.monotonic() - 3.0
+        assert await proxy.playlist(token) is not None
+    assert allocate.await_count == 1
+
+
+@pytest.mark.asyncio
 async def test_playlist_keeps_key_rewrite_in_sliding_window() -> None:
     """The AES key stays local even after the window advances."""
     proxy, token, _ = _proxy()

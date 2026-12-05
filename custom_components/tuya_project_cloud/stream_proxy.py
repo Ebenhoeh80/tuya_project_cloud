@@ -146,7 +146,9 @@ FALLBACK_BASE_URL = "http://localhost:8123"
 PLAYLIST_WINDOW = 4
 # Tuya can leave a signed playlist reachable but frozen when its session
 # expires. Without a fetch error the worker would simply run out of segments.
-PLAYLIST_STALE_TIMEOUT = 2.0
+# Live sessions publish one 2 s segment every few seconds, so a shorter timeout
+# renews on almost every poll and each new session restarts the window.
+PLAYLIST_STALE_TIMEOUT = 8.0
 # A frozen session that keeps yielding no new segment must not trigger an
 # allocation on every playlist poll. This bounds the retry rate without
 # delaying the first renewal after real playback progress.

@@ -8,6 +8,25 @@
 </details>
 
 
+## [0.4.42-beta.2] - 2026-12-05
+
+### English
+
+- **Cause:** The HLS proxy treated a live playlist as frozen after 2 seconds without a new segment. Tuya publishes a new 2-second segment only every few seconds, so on almost every playlist poll the proxy requested a new Tuya session. Each new session restarted the window with its first two segments. Measured live against the door viewer: one new allocation per poll, while a single session delivers about 30 seconds of media.
+- **Fix:** The stale timeout is 8 seconds, so a session is renewed only after several segment durations without progress, or when its allocation expires.
+- **Risk:** A frozen session is renewed up to 6 seconds later than before. Playback progress, key handling and audio removal are unchanged.
+- **Result:** One regression test; it fails with the old 2-second timeout and passes now. The full suite passes, and `ruff check` and `ruff format --check` are clean.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Der HLS-Proxy hat eine Live-Playlist nach 2 Sekunden ohne neues Segment als eingefroren betrachtet. Tuya liefert nur alle paar Sekunden ein neues 2-Sekunden-Segment, daher hat der Proxy bei fast jeder Playlist-Abfrage eine neue Tuya-Session angefordert. Jede neue Session hat das Fenster mit ihren ersten zwei Segmenten neu begonnen. Live am Türspion gemessen: eine neue Allokation pro Abfrage, während eine einzelne Session etwa 30 Sekunden Medien liefert.
+- **Lösung:** Der Stale-Timeout beträgt 8 Sekunden. Eine Session wird erst nach mehreren Segmentdauern ohne Fortschritt oder bei Ablauf der Allokation erneuert.
+- **Risiko:** Eine eingefrorene Session wird bis zu 6 Sekunden später erneuert als bisher. Wiedergabefortschritt, Schlüsselbehandlung und Audio-Entfernung bleiben unverändert.
+- **Ergebnis:** Ein Regressionstest; er schlägt mit dem alten 2-Sekunden-Timeout fehl und besteht jetzt. Die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
+
+</details>
+
 ## [0.4.42-beta.1] - 2026-12-05
 
 ### English
