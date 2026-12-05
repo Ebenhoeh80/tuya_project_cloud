@@ -5,8 +5,8 @@ their MPEG-TS timestamps near zero while FFmpeg does not apply an HLS
 discontinuity offset. Home Assistant's stream validator therefore sees a jump
 of about 30 s. The proxy rebases each new session to the previous timeline.
 
-Only PCR, PTS, DTS fields and broken audio packets are touched; packet
-boundaries and continuity counters stay unchanged.
+Only PCR, PTS, DTS fields, continuity counters and broken audio packets are
+touched; packet boundaries stay unchanged.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ _PES_WITHOUT_TIMESTAMPS = frozenset({0xBC, 0xBE, 0xBF})
 # ADTS AAC frames that FFmpeg's `aac_adtstoasc` filter cannot parse, which
 # aborts Home Assistant's stream muxer. Video is the only payload we need.
 _AUDIO_STREAM_TYPES = frozenset({0x03, 0x04, 0x0F, 0x11, 0x1C})
+_NULL_PID = 0x1FFF
 _NULL_PACKET = b"\x47\x1f\xff\x10" + b"\xff" * (_PACKET_SIZE - 4)
 
 
@@ -164,6 +165,33 @@ def video_config(data: bytes) -> bytes | None:
 def is_later(value: int, previous: int) -> bool:
     """Compare 33-bit timestamps across the wraparound boundary."""
     return ((value - previous) % _PTS_MODULO) < (_PTS_MODULO // 2)
+
+
+def continue_counters(
+    data: bytes, previous: dict[int, int]
+) -> tuple[bytes, dict[int, int]]:
+    """Continue each PID's continuity counter from the preceding segment.
+
+    Tuya muxes every HLS segment on its own, so the counters restart at 0.
+    FFmpeg marks the PES packet before such a jump as corrupt, which costs a
+    frame at each segment boundary. PIDs without a known predecessor keep their
+    original counters. Packets without payload and null packets are untouched.
+    """
+    output = bytearray(data)
+    counters = dict(previous)
+    for start in range(0, len(output) - _PACKET_SIZE + 1, _PACKET_SIZE):
+        if output[start] != 0x47 or not output[start + 3] & 0x10:
+            continue
+        pid = ((output[start + 1] & 0x1F) << 8) | output[start + 2]
+        if pid == _NULL_PID:
+            continue
+        if pid in counters:
+            expected = (counters[pid] + 1) & 0x0F
+            output[start + 3] = (output[start + 3] & 0xF0) | expected
+        else:
+            expected = output[start + 3] & 0x0F
+        counters[pid] = expected
+    return bytes(output), counters
 
 
 def _scan_timestamps(

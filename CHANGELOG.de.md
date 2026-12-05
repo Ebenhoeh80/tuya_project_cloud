@@ -5,6 +5,27 @@
 
 ---
 
+## [0.4.42-beta.3] - 2026-12-05
+
+- **Ursache:** Die lokale Playlist hat `#EXT-X-DISCONTINUITY-SEQUENCE` aus der Allokationsgeneration abgeleitet. Generationen zählen auch Erneuerungen ohne neues Segment mit, und ein Sessionwechsel trug nicht immer ein `#EXT-X-DISCONTINUITY`-Tag. Live gemessen: Am Sessionwechsel fehlte das Tag im Fenster, und die Sequenz blieb bei 0, obwohl das erste Segment der vorigen Session das Fenster bereits verlassen hatte. Ein Client kann die Zeitachse in diesem Zustand nicht zuverlässig abgleichen (RFC 8216).
+- **Lösung:** Der Proxy zählt die DISCONTINUITY-Tags, die das Fenster verlassen, und veröffentlicht diesen Zähler. Jeder Sessionwechsel im Fenster bekommt sein eigenes Tag.
+- **Risiko:** Nur die Playlist-Tags ändern sich. Segmentbytes, Zeitstempel, Schlüssel und Audio-Entfernung bleiben unverändert. Ein bestehender Test hat die alte Konstante 0 erwartet; er erwartet jetzt den RFC-konformen Wert.
+- **Ergebnis:** Ein neuer Regressionstest und der angepasste Sliding-Window-Test. Die vollständige Suite läuft grün (451 Tests), `ruff check` und `ruff format --check` sind sauber. Eine Live-Prüfung der Playlist zeigt das Tag am Sessionwechsel und den Zähler auf 1, nachdem die alte Session das Fenster verlassen hat.
+
+## [0.4.42-beta.2] - 2026-12-05
+
+- **Ursache:** Der HLS-Proxy hat eine Live-Playlist nach 2 Sekunden ohne neues Segment als eingefroren betrachtet. Tuya liefert nur alle paar Sekunden ein neues 2-Sekunden-Segment, daher hat der Proxy bei fast jeder Playlist-Abfrage eine neue Tuya-Session angefordert. Jede neue Session hat das Fenster mit ihren ersten zwei Segmenten neu begonnen. Live am Türspion gemessen: eine neue Allokation pro Abfrage, während eine einzelne Session etwa 30 Sekunden Medien liefert.
+- **Lösung:** Der Stale-Timeout beträgt 8 Sekunden. Eine Session wird erst nach mehreren Segmentdauern ohne Fortschritt oder bei Ablauf der Allokation erneuert.
+- **Risiko:** Eine eingefrorene Session wird bis zu 6 Sekunden später erneuert als bisher. Wiedergabefortschritt, Schlüsselbehandlung und Audio-Entfernung bleiben unverändert.
+- **Ergebnis:** Ein Regressionstest; er schlägt mit dem alten 2-Sekunden-Timeout fehl und besteht jetzt. Die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
+
+## [0.4.42-beta.1] - 2026-12-05
+
+- **Ursache:** Tuya muxt jedes HLS-Segment eigenständig und setzt die MPEG-TS-Continuity-Counter bei 0 zurück. FFmpeg markiert das letzte PES-Paket vor jedem Sprung als korrupt, dadurch geht an jeder Segmentgrenze ein Frame verloren. Die Meldungen „Packet corrupt“ des Stream-Workers beim Türspion passen zu diesem Muster.
+- **Lösung:** Der Proxy setzt den Continuity-Counter jedes PIDs ab dem vorangehenden Segment desselben Fensters fort (`continue_counters` in `hls_ts.py`, je Segment als `cc_end` gespeichert). Pakete ohne Payload und Null-Pakete bleiben unverändert; ein PID ohne bekannten Vorgänger behält seine ursprünglichen Counter.
+- **Risiko:** Nur die Continuity-Counter-Bits von Payload-Paketen ändern sich. Zeitstempel, Verschlüsselung und Audio-Entfernung bleiben unverändert. Dieses Beta soll zeigen, ob die Counter-Korrektur allein für stabiles Video am Türspion reicht; die Ursache des verbleibenden Wiedergabe-Stillstands ist noch nicht bestätigt.
+- **Ergebnis:** Fünf neue Unit-Tests; die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
+
 ## [0.4.41] - 2026-12-04
 
 - **Ursache:** Nach 0.4.40 blieben zwei Randfälle: Enum-Sensoren lieferten für numerische Shadow-Codes `None`, weil der Wert vor der Umwandlung mit den deklarierten Options-Strings verglichen wurde, sodass die Entität keinen Zustand zeigte; und das WebRTC-MQTT-Setup iterierte `source_topic`, ohne den Typ zu prüfen, sodass eine Liste oder ein String einen `AttributeError` aus dem Setup warf.

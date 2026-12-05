@@ -8,6 +8,63 @@
 </details>
 
 
+## [0.4.42-beta.3] - 2026-12-05
+
+### English
+
+- **Cause:** The local playlist emitted `#EXT-X-DISCONTINUITY-SEQUENCE` from the allocation generation. Generations advance on renewals that add no segment, and a session boundary did not always carry a `#EXT-X-DISCONTINUITY` tag. Live measurement: at a session boundary the window showed no tag and the sequence stayed at 0 while the first segment of the previous session had already left the window. Clients cannot align the timeline reliably in that state (RFC 8216).
+- **Fix:** The proxy counts the discontinuity tags that leave the window and publishes that count. Every session boundary within the window gets its own tag.
+- **Risk:** Only the playlist tags change. Segment bytes, timestamps, keys and audio removal are unchanged. One existing test asserted the old constant 0; it now asserts the RFC-conform value.
+- **Result:** One new regression test and the adjusted sliding-window test. The full suite passes (451 tests), `ruff check` and `ruff format --check` are clean. A live playlist check shows the tag at the session boundary and the counter at 1 after the old session leaves the window.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Die lokale Playlist hat `#EXT-X-DISCONTINUITY-SEQUENCE` aus der Allokationsgeneration abgeleitet. Generationen zählen auch Erneuerungen ohne neues Segment mit, und ein Sessionwechsel trug nicht immer ein `#EXT-X-DISCONTINUITY`-Tag. Live gemessen: Am Sessionwechsel fehlte das Tag im Fenster, und die Sequenz blieb bei 0, obwohl das erste Segment der vorigen Session das Fenster bereits verlassen hatte. Ein Client kann die Zeitachse in diesem Zustand nicht zuverlässig abgleichen (RFC 8216).
+- **Lösung:** Der Proxy zählt die DISCONTINUITY-Tags, die das Fenster verlassen, und veröffentlicht diesen Zähler. Jeder Sessionwechsel im Fenster bekommt sein eigenes Tag.
+- **Risiko:** Nur die Playlist-Tags ändern sich. Segmentbytes, Zeitstempel, Schlüssel und Audio-Entfernung bleiben unverändert. Ein bestehender Test hat die alte Konstante 0 erwartet; er erwartet jetzt den RFC-konformen Wert.
+- **Ergebnis:** Ein neuer Regressionstest und der angepasste Sliding-Window-Test. Die vollständige Suite läuft grün (451 Tests), `ruff check` und `ruff format --check` sind sauber. Eine Live-Prüfung der Playlist zeigt das Tag am Sessionwechsel und den Zähler auf 1, nachdem die alte Session das Fenster verlassen hat.
+
+</details>
+
+## [0.4.42-beta.2] - 2026-12-05
+
+### English
+
+- **Cause:** The HLS proxy treated a live playlist as frozen after 2 seconds without a new segment. Tuya publishes a new 2-second segment only every few seconds, so on almost every playlist poll the proxy requested a new Tuya session. Each new session restarted the window with its first two segments. Measured live against the door viewer: one new allocation per poll, while a single session delivers about 30 seconds of media.
+- **Fix:** The stale timeout is 8 seconds, so a session is renewed only after several segment durations without progress, or when its allocation expires.
+- **Risk:** A frozen session is renewed up to 6 seconds later than before. Playback progress, key handling and audio removal are unchanged.
+- **Result:** One regression test; it fails with the old 2-second timeout and passes now. The full suite passes, and `ruff check` and `ruff format --check` are clean.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Der HLS-Proxy hat eine Live-Playlist nach 2 Sekunden ohne neues Segment als eingefroren betrachtet. Tuya liefert nur alle paar Sekunden ein neues 2-Sekunden-Segment, daher hat der Proxy bei fast jeder Playlist-Abfrage eine neue Tuya-Session angefordert. Jede neue Session hat das Fenster mit ihren ersten zwei Segmenten neu begonnen. Live am Türspion gemessen: eine neue Allokation pro Abfrage, während eine einzelne Session etwa 30 Sekunden Medien liefert.
+- **Lösung:** Der Stale-Timeout beträgt 8 Sekunden. Eine Session wird erst nach mehreren Segmentdauern ohne Fortschritt oder bei Ablauf der Allokation erneuert.
+- **Risiko:** Eine eingefrorene Session wird bis zu 6 Sekunden später erneuert als bisher. Wiedergabefortschritt, Schlüsselbehandlung und Audio-Entfernung bleiben unverändert.
+- **Ergebnis:** Ein Regressionstest; er schlägt mit dem alten 2-Sekunden-Timeout fehl und besteht jetzt. Die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
+
+</details>
+
+## [0.4.42-beta.1] - 2026-12-05
+
+### English
+
+- **Cause:** Tuya muxes every HLS segment on its own and restarts the MPEG-TS continuity counters at 0. FFmpeg marks the last PES packet before each jump as corrupt, so one frame is lost at every segment boundary. The live "Packet corrupt" messages of the door viewer's stream worker match this pattern.
+- **Fix:** The proxy now continues each PID's continuity counter from the preceding segment of the same window (`continue_counters` in `hls_ts.py`, stored per segment as `cc_end`). Packets without payload and null packets are unchanged; a PID without a known predecessor keeps its original counters.
+- **Risk:** Only the continuity counter bits of payload packets change. Timestamps, encryption and audio removal are unchanged. This beta is meant to show whether the counter fix alone is enough for stable video on the door viewer; the root cause of the remaining playback stall is not yet confirmed.
+- **Result:** Five new unit tests; the full suite passes, and `ruff check` and `ruff format --check` are clean.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Tuya muxt jedes HLS-Segment eigenständig und setzt die MPEG-TS-Continuity-Counter bei 0 zurück. FFmpeg markiert das letzte PES-Paket vor jedem Sprung als korrupt, dadurch geht an jeder Segmentgrenze ein Frame verloren. Die Meldungen „Packet corrupt“ des Stream-Workers beim Türspion passen zu diesem Muster.
+- **Lösung:** Der Proxy setzt den Continuity-Counter jedes PIDs ab dem vorangehenden Segment desselben Fensters fort (`continue_counters` in `hls_ts.py`, je Segment als `cc_end` gespeichert). Pakete ohne Payload und Null-Pakete bleiben unverändert; ein PID ohne bekannten Vorgänger behält seine ursprünglichen Counter.
+- **Risiko:** Nur die Continuity-Counter-Bits von Payload-Paketen ändern sich. Zeitstempel, Verschlüsselung und Audio-Entfernung bleiben unverändert. Dieses Beta soll zeigen, ob die Counter-Korrektur allein für stabiles Video am Türspion reicht; die Ursache des verbleibenden Wiedergabe-Stillstands ist noch nicht bestätigt.
+- **Ergebnis:** Fünf neue Unit-Tests; die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
+
+</details>
+
 ## [0.4.41] - 2026-12-04
 
 ### English
