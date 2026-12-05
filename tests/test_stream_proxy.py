@@ -29,6 +29,7 @@ from custom_components.tuya_project_cloud.hls_ts import (
 from custom_components.tuya_project_cloud.stream_proxy import (
     BODY_TTL,
     FORMAT_WAIT_TIMEOUT,
+    FRAME_TICKS,
     RESOURCE_TTL,
     TuyaKeyView,
     TuyaPlaylistView,
@@ -1186,6 +1187,7 @@ async def test_encrypted_segments_get_continuous_timestamps_across_allocations()
     assert first_last is not None and second_first is not None
     assert second_first > first_last
     assert second_first - first_last < 90000
+    assert second_first - first_last == FRAME_TICKS
 
 
 @pytest.mark.asyncio

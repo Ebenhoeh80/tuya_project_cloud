@@ -165,7 +165,7 @@ KNOWN_GENERATIONS = 1
 # provider with a permanently tiny window cannot stall the stream forever.
 FORMAT_WAIT_TIMEOUT = 10.0
 # One video frame at 25 fps, used to connect consecutive segments.
-FRAME_TICKS = 90000 // 25
+FRAME_TICKS = 3003  # one frame of Tuya's 29.97 fps main stream (90000 * 1001 / 30000)
 # A freshly allocated segment can be fetched before its first video PES
 # packet exists. Retry briefly instead of caching a PCR-only fragment.
 SEGMENT_RETRIES = 6
@@ -1031,7 +1031,14 @@ class TuyaStreamProxy:
             # measured anywhere in the window or from the global counter.
             highest = state.next_dts
             for item in state.segments:
-                for value in (item.first_dts, item.last_dts):
+                # A measured last DTS is one frame behind the next expected DTS.
+                candidates = (
+                    item.first_dts,
+                    None
+                    if item.last_dts is None
+                    else (item.last_dts + FRAME_TICKS) % (1 << 33),
+                )
+                for value in candidates:
                     if value is not None and (
                         highest is None or is_later(value, highest)
                     ):
@@ -1040,9 +1047,9 @@ class TuyaStreamProxy:
                 highest is None or is_later(reference, highest)
             ):
                 highest = reference
-            target = (
-                (highest + FRAME_TICKS) % (1 << 33) if highest is not None else None
-            )
+            # `highest` already is the next expected DTS; adding a frame here
+            # again made every segment boundary 2 frames long.
+            target = highest
             offset = (
                 (target - first) % (1 << 33)
                 if target is not None and not is_later(first, target)

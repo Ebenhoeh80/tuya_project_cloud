@@ -8,6 +8,25 @@
 </details>
 
 
+## [0.4.42-beta.6] - 2026-12-05
+
+### English
+
+- **Cause:** The timeline rebase added one frame twice at every segment boundary and used a 25 fps frame length (3600 ticks) for Tuya's 29.97 fps stream. Measured in Home Assistant's own HLS output: a 4197-tick (about 46 ms) gap in the fMP4 `tfdt` timeline at every 2 s segment boundary. The player receives this as a timeline discontinuity on every segment, and its decoder restarts about every two seconds.
+- **Fix:** The frame length is 3003 ticks (29.97 fps), and the next DTS is advanced by exactly one frame.
+- **Risk:** Only the DTS timeline of battery HLS cameras changes; segment bytes, keys and audio removal are unchanged. A camera with a different frame rate would need its own frame length.
+- **Result:** The existing continuity test now asserts the exact frame step; the full suite passes (453 tests), `ruff check` and `ruff format --check` are clean. Live validation on Home Assistant follows in this release.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Die Zeitachsen-Korrektur hat an jeder Segmentgrenze einen Frame doppelt addiert und für den 29,97-fps-Stream von Tuya eine Framelänge von 25 fps (3600 Ticks) verwendet. In der eigenen HLS-Ausgabe von Home Assistant gemessen: An jeder 2-Sekunden-Segmentgrenze eine Lücke von 4197 Ticks (rund 46 ms) in der fMP4-`tfdt`-Zeitachse. Der Player erhält das bei jedem Segment als Zeitachsen-Diskontinuität, der Decoder startet etwa alle zwei Sekunden neu.
+- **Lösung:** Die Framelänge ist 3003 Ticks (29,97 fps), und der nächste DTS-Wert rückt genau um einen Frame vor.
+- **Risiko:** Nur die DTS-Zeitachse der HLS-Akku-Kameras ändert sich; Segmentbytes, Schlüssel und Audio-Entfernung bleiben unverändert. Eine Kamera mit anderer Bildrate bräuchte eine eigene Framelänge.
+- **Ergebnis:** Der bestehende Kontinuitätstest prüft jetzt den exakten Frame-Schritt; die vollständige Suite läuft grün (453 Tests), `ruff check` und `ruff format --check` sind sauber. Die Live-Prüfung auf Home Assistant folgt in diesem Release.
+
+</details>
+
 ## [0.4.42-beta.5] - 2026-12-05
 
 ### English

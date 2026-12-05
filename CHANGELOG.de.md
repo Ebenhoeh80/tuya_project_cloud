@@ -5,6 +5,13 @@
 
 ---
 
+## [0.4.42-beta.6] - 2026-12-05
+
+- **Ursache:** Die Zeitachsen-Korrektur hat an jeder Segmentgrenze einen Frame doppelt addiert und für den 29,97-fps-Stream von Tuya eine Framelänge von 25 fps (3600 Ticks) verwendet. In der eigenen HLS-Ausgabe von Home Assistant gemessen: An jeder 2-Sekunden-Segmentgrenze eine Lücke von 4197 Ticks (rund 46 ms) in der fMP4-`tfdt`-Zeitachse. Der Player erhält das bei jedem Segment als Zeitachsen-Diskontinuität, der Decoder startet etwa alle zwei Sekunden neu.
+- **Lösung:** Die Framelänge ist 3003 Ticks (29,97 fps), und der nächste DTS-Wert rückt genau um einen Frame vor.
+- **Risiko:** Nur die DTS-Zeitachse der HLS-Akku-Kameras ändert sich; Segmentbytes, Schlüssel und Audio-Entfernung bleiben unverändert. Eine Kamera mit anderer Bildrate bräuchte eine eigene Framelänge.
+- **Ergebnis:** Der bestehende Kontinuitätstest prüft jetzt den exakten Frame-Schritt; die vollständige Suite läuft grün (453 Tests), `ruff check` und `ruff format --check` sind sauber. Die Live-Prüfung auf Home Assistant folgt in diesem Release.
+
 ## [0.4.42-beta.5] - 2026-12-05
 
 - **Ursache:** Akku-Kameras streamen nur per HLS. An ihnen hing trotzdem der WebRTC-Provider von go2rtc in Home Assistant, daher bot das Frontend zuerst WebRTC an. go2rtc kann für diese HLS-Quelle kein WebRTC beantworten: Ein Live-Test erhielt innerhalb von 0,2 s ein Fehler-Event, während die netzbetriebene Pan/Tilt-Kamera innerhalb von 0,3 s eine Answer erhält. Das Frontend fällt nicht zurück und bleibt bei der Ladeanimation.
