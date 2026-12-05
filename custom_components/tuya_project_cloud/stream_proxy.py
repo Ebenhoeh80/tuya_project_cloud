@@ -28,6 +28,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from .api import TuyaApiError
 from .const import DOMAIN
 from .hls_ts import (
+    continue_counters,
     decrypt,
     decrypt_segment,
     encrypt,
@@ -218,6 +219,8 @@ class _Segment:
     rebase_reference: int | None = None
     first_dts: int | None = None
     last_dts: int | None = None
+    # Continuity counter per PID after this segment, for the next segment.
+    cc_end: dict[int, int] | None = None
 
 
 @dataclass
@@ -1036,6 +1039,12 @@ class TuyaStreamProxy:
                 offset,
             )
             patched = shift(clear, offset)
+            previous_cc = (
+                state.segments[position - 1].cc_end
+                if position is not None and position > 0
+                else None
+            )
+            patched, cc_end = continue_counters(patched, previous_cc or {})
             state.rebased_generation = max(meta.generation, state.rebased_generation)
             patched_first, patched_last = timestamps(patched)
             if patched_last is not None:
@@ -1047,6 +1056,7 @@ class TuyaStreamProxy:
                     segment,
                     first_dts=patched_first,
                     last_dts=patched_last,
+                    cc_end=cc_end,
                 )
         rewritten = encrypt(patched, key, meta.iv)
         if rewritten is None:

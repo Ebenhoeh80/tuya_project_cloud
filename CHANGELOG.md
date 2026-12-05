@@ -8,6 +8,25 @@
 </details>
 
 
+## [0.4.42-beta.1] - 2026-12-05
+
+### English
+
+- **Cause:** Tuya muxes every HLS segment on its own and restarts the MPEG-TS continuity counters at 0. FFmpeg marks the last PES packet before each jump as corrupt, so one frame is lost at every segment boundary. The live "Packet corrupt" messages of the door viewer's stream worker match this pattern.
+- **Fix:** The proxy now continues each PID's continuity counter from the preceding segment of the same window (`continue_counters` in `hls_ts.py`, stored per segment as `cc_end`). Packets without payload and null packets are unchanged; a PID without a known predecessor keeps its original counters.
+- **Risk:** Only the continuity counter bits of payload packets change. Timestamps, encryption and audio removal are unchanged. This beta is meant to show whether the counter fix alone is enough for stable video on the door viewer; the root cause of the remaining playback stall is not yet confirmed.
+- **Result:** Five new unit tests; the full suite passes, and `ruff check` and `ruff format --check` are clean.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Tuya muxt jedes HLS-Segment eigenständig und setzt die MPEG-TS-Continuity-Counter bei 0 zurück. FFmpeg markiert das letzte PES-Paket vor jedem Sprung als korrupt, dadurch geht an jeder Segmentgrenze ein Frame verloren. Die Meldungen „Packet corrupt“ des Stream-Workers beim Türspion passen zu diesem Muster.
+- **Lösung:** Der Proxy setzt den Continuity-Counter jedes PIDs ab dem vorangehenden Segment desselben Fensters fort (`continue_counters` in `hls_ts.py`, je Segment als `cc_end` gespeichert). Pakete ohne Payload und Null-Pakete bleiben unverändert; ein PID ohne bekannten Vorgänger behält seine ursprünglichen Counter.
+- **Risiko:** Nur die Continuity-Counter-Bits von Payload-Paketen ändern sich. Zeitstempel, Verschlüsselung und Audio-Entfernung bleiben unverändert. Dieses Beta soll zeigen, ob die Counter-Korrektur allein für stabiles Video am Türspion reicht; die Ursache des verbleibenden Wiedergabe-Stillstands ist noch nicht bestätigt.
+- **Ergebnis:** Fünf neue Unit-Tests; die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
+
+</details>
+
 ## [0.4.41] - 2026-12-04
 
 ### English

@@ -5,6 +5,13 @@
 
 ---
 
+## [0.4.42-beta.1] - 2026-12-05
+
+- **Ursache:** Tuya muxt jedes HLS-Segment eigenständig und setzt die MPEG-TS-Continuity-Counter bei 0 zurück. FFmpeg markiert das letzte PES-Paket vor jedem Sprung als korrupt, dadurch geht an jeder Segmentgrenze ein Frame verloren. Die Meldungen „Packet corrupt“ des Stream-Workers beim Türspion passen zu diesem Muster.
+- **Lösung:** Der Proxy setzt den Continuity-Counter jedes PIDs ab dem vorangehenden Segment desselben Fensters fort (`continue_counters` in `hls_ts.py`, je Segment als `cc_end` gespeichert). Pakete ohne Payload und Null-Pakete bleiben unverändert; ein PID ohne bekannten Vorgänger behält seine ursprünglichen Counter.
+- **Risiko:** Nur die Continuity-Counter-Bits von Payload-Paketen ändern sich. Zeitstempel, Verschlüsselung und Audio-Entfernung bleiben unverändert. Dieses Beta soll zeigen, ob die Counter-Korrektur allein für stabiles Video am Türspion reicht; die Ursache des verbleibenden Wiedergabe-Stillstands ist noch nicht bestätigt.
+- **Ergebnis:** Fünf neue Unit-Tests; die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
+
 ## [0.4.41] - 2026-12-04
 
 - **Ursache:** Nach 0.4.40 blieben zwei Randfälle: Enum-Sensoren lieferten für numerische Shadow-Codes `None`, weil der Wert vor der Umwandlung mit den deklarierten Options-Strings verglichen wurde, sodass die Entität keinen Zustand zeigte; und das WebRTC-MQTT-Setup iterierte `source_topic`, ohne den Typ zu prüfen, sodass eine Liste oder ein String einen `AttributeError` aus dem Setup warf.
