@@ -5,6 +5,13 @@
 
 ---
 
+## [0.4.42-beta.5] - 2026-12-05
+
+- **Ursache:** Akku-Kameras streamen nur per HLS. An ihnen hing trotzdem der WebRTC-Provider von go2rtc in Home Assistant, daher bot das Frontend zuerst WebRTC an. go2rtc kann für diese HLS-Quelle kein WebRTC beantworten: Ein Live-Test erhielt innerhalb von 0,2 s ein Fehler-Event, während die netzbetriebene Pan/Tilt-Kamera innerhalb von 0,3 s eine Answer erhält. Das Frontend fällt nicht zurück und bleibt bei der Ladeanimation.
+- **Lösung:** Akku-Kameras mit HLS-Quelle behalten keinen go2rtc-WebRTC-Provider mehr. Das Frontend bietet deshalb nur HLS an und nutzt den HLS-Stream, dessen Abspielbarkeit verifiziert wurde.
+- **Risiko:** Akku-Kameras verlieren den (nicht funktionierenden) go2rtc-WebRTC-Pfad. Netzbetriebene Kameras und das optionale native WebRTC bleiben unverändert.
+- **Ergebnis:** Zwei Regressionstests; die vollständige Suite läuft bis auf den bestehenden zeitabhängigen Shadow-Test grün. Die Live-Prüfung auf Home Assistant folgt in diesem Release.
+
 ## [0.4.42-beta.4] - 2026-12-05
 
 - **Zu prüfende Ursache:** Bei Akku-Kameras aktiviert die Integration das Stream-Vorladen von Home Assistant. HA öffnet dann eine zusätzliche Upstream-Session zur selben Quelle, während das Akku-Gerät jeweils nur eine kurze Session bedient. Das ist eine Hypothese für den Videostillstand, noch nicht bestätigt.

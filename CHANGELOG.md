@@ -8,6 +8,25 @@
 </details>
 
 
+## [0.4.42-beta.5] - 2026-12-05
+
+### English
+
+- **Cause:** Battery cameras stream HLS only. Home Assistant's go2rtc WebRTC provider was still attached to them, so the frontend was offered WebRTC first. go2rtc cannot answer WebRTC for this HLS source: a live probe received an error event within 0.2 s, while the mains pan/tilt camera receives an answer within 0.3 s. The frontend does not fall back and keeps the loading animation.
+- **Fix:** Battery cameras with HLS as their source no longer keep a go2rtc WebRTC provider. The frontend therefore advertises HLS only and uses the HLS stream that was verified to be playable.
+- **Risk:** Battery cameras lose the (non-working) go2rtc WebRTC path. Mains cameras and the optional native WebRTC are unchanged.
+- **Result:** Two regression tests; the full suite passes apart from the existing timing-sensitive shadow test. Live validation on Home Assistant follows in this release.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Akku-Kameras streamen nur per HLS. An ihnen hing trotzdem der WebRTC-Provider von go2rtc in Home Assistant, daher bot das Frontend zuerst WebRTC an. go2rtc kann für diese HLS-Quelle kein WebRTC beantworten: Ein Live-Test erhielt innerhalb von 0,2 s ein Fehler-Event, während die netzbetriebene Pan/Tilt-Kamera innerhalb von 0,3 s eine Answer erhält. Das Frontend fällt nicht zurück und bleibt bei der Ladeanimation.
+- **Lösung:** Akku-Kameras mit HLS-Quelle behalten keinen go2rtc-WebRTC-Provider mehr. Das Frontend bietet deshalb nur HLS an und nutzt den HLS-Stream, dessen Abspielbarkeit verifiziert wurde.
+- **Risiko:** Akku-Kameras verlieren den (nicht funktionierenden) go2rtc-WebRTC-Pfad. Netzbetriebene Kameras und das optionale native WebRTC bleiben unverändert.
+- **Ergebnis:** Zwei Regressionstests; die vollständige Suite läuft bis auf den bestehenden zeitabhängigen Shadow-Test grün. Die Live-Prüfung auf Home Assistant folgt in diesem Release.
+
+</details>
+
 ## [0.4.42-beta.4] - 2026-12-05
 
 ### English

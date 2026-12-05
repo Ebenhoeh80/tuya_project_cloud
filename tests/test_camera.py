@@ -206,6 +206,28 @@ async def test_battery_camera_keeps_stream_preload_off() -> None:
 
 
 @pytest.mark.asyncio
+async def test_battery_camera_never_keeps_a_webrtc_provider() -> None:
+    """A registered go2rtc provider makes the frontend wait for WebRTC that never answers."""
+    entry = _entry(dps_codes=("wireless_lowpower",))
+    coordinator = entry.runtime_data
+    device = coordinator.data["cam1"]
+    device.status["wireless_lowpower"] = True
+    camera = TuyaCamera(coordinator, device)
+    camera.hass = MagicMock()
+    camera.entity_id = "camera.cam1"
+    camera.async_write_ha_state = MagicMock()
+    provider = MagicMock()
+    provider.async_unregister_camera = AsyncMock()
+    camera._webrtc_provider = provider
+
+    await camera.async_refresh_providers(write_state=True)
+
+    provider.async_unregister_camera.assert_awaited_once_with(camera)
+    assert camera._webrtc_provider is None
+    camera.async_write_ha_state.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_stream_source_restores_a_retired_proxy_route() -> None:
     """A reload must not leave a live stream with a 404ing playlist URL."""
     entry = _entry(dps_codes=("wireless_lowpower",))

@@ -229,6 +229,29 @@ class TuyaCamera(CoordinatorEntity["TuyaProjectCloudCoordinator"], Camera):
         await self._async_renew_stream_source(force=True)
         self._async_schedule_proactive_renewal()
 
+    async def async_refresh_providers(self, *, write_state: bool = True) -> None:
+        """Keep HA's go2rtc WebRTC provider away from battery HLS cameras.
+
+        go2rtc cannot answer WebRTC for these HLS sources. HA advertises WebRTC
+        as soon as a provider is set, the frontend prefers it and waits for an
+        answer that never arrives. Battery cameras therefore advertise HLS only.
+        """
+        device = self._tuya_device
+        if self._webrtc is not None or device is None or not self._prefers_hls(device):
+            await super().async_refresh_providers(write_state=write_state)
+            return
+        if self._webrtc_provider is not None:
+            try:
+                await self._webrtc_provider.async_unregister_camera(self)
+            except Exception:  # noqa: BLE001 - go2rtc client errors are not HA exceptions
+                _LOGGER.debug(
+                    "Cannot unregister WebRTC provider for camera %s",
+                    redact_identifier(self._device_id),
+                )
+            self._webrtc_provider = None
+            if write_state:
+                self.async_write_ha_state()
+
     async def _async_prepare_webrtc(self) -> None:
         """Advertise WebRTC only after the IPC signalling path is ready."""
         if self._webrtc is None:
