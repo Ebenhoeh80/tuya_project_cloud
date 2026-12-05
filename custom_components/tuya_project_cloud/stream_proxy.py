@@ -231,6 +231,10 @@ class _PlaylistState:
 
     segments: list[_Segment] = field(default_factory=list)
     sequence: int = 0
+    # Number of DISCONTINUITY tags that have left the window. RFC 8216 requires
+    # this exact count; the allocation generation also advances on renewals
+    # that add no segment and therefore cannot stand in for it.
+    discontinuity_sequence: int = 0
     last_new: float = 0.0
     last_renewal: float = 0.0
     generation: int = 0
@@ -748,7 +752,7 @@ class TuyaStreamProxy:
                         "#EXT-X-VERSION:6\n"
                         f"#EXT-X-TARGETDURATION:{target_duration}\n"
                         f"#EXT-X-MEDIA-SEQUENCE:{state.sequence}\n"
-                        f"#EXT-X-DISCONTINUITY-SEQUENCE:{allocation.generation}\n"
+                        f"#EXT-X-DISCONTINUITY-SEQUENCE:{state.discontinuity_sequence}\n"
                     )
                     self._prune()
                     return state.text
@@ -766,6 +770,8 @@ class TuyaStreamProxy:
                     and cached[1] != state.video_config
                 ):
                     state.sequence += 1
+                    if item.discontinuity:
+                        state.discontinuity_sequence += 1
                     continue
                 kept.append(item)
             state.segments = kept
@@ -808,6 +814,19 @@ class TuyaStreamProxy:
             fresh[0] = (identity, replace(segment, discontinuity=True))
             state.pending_discontinuity = False
 
+        # Every allocation boundary needs its own tag, even when the first
+        # playlist of the new session was still empty or the pending flag was
+        # consumed earlier. Without it, FFmpeg keeps demuxing the old session.
+        previous_generation = state.segments[-1].generation if state.segments else None
+        if (
+            fresh
+            and previous_generation is not None
+            and previous_generation != allocation.generation
+        ):
+            identity, segment = fresh[0]
+            if not segment.discontinuity:
+                fresh[0] = (identity, replace(segment, discontinuity=True))
+
         # A renewed session may publish several segments in one playlist poll.
         # Advertise all of them instead of throttling the window to a single new
         # segment per allocation. The sliding window still bounds the playlist
@@ -815,6 +834,9 @@ class TuyaStreamProxy:
         combined = state.segments + [segment for _, segment in fresh]
         dropped = max(0, len(combined) - PLAYLIST_WINDOW)
         state.sequence += dropped
+        state.discontinuity_sequence += sum(
+            1 for item in combined[:dropped] if item.discontinuity
+        )
         state.segments = combined[dropped:]
         state.known.update((identity, allocation.generation) for identity, _ in fresh)
         if generation_changed:
@@ -850,15 +872,12 @@ class TuyaStreamProxy:
         if any(segment.resource_id in advertised for _, segment in fresh):
             state.last_new = time.monotonic()
 
-        first_generation = (
-            state.segments[0].generation if state.segments else state.generation
-        )
         lines = [
             "#EXTM3U",
             "#EXT-X-VERSION:6",
             f"#EXT-X-TARGETDURATION:{state.target_duration}",
             f"#EXT-X-MEDIA-SEQUENCE:{state.sequence}",
-            f"#EXT-X-DISCONTINUITY-SEQUENCE:{first_generation}",
+            f"#EXT-X-DISCONTINUITY-SEQUENCE:{state.discontinuity_sequence}",
         ]
         current_key = ""
         for segment in state.segments:

@@ -5,6 +5,13 @@
 
 ---
 
+## [0.4.42-beta.3] - 2026-12-05
+
+- **Ursache:** Die lokale Playlist hat `#EXT-X-DISCONTINUITY-SEQUENCE` aus der Allokationsgeneration abgeleitet. Generationen zählen auch Erneuerungen ohne neues Segment mit, und ein Sessionwechsel trug nicht immer ein `#EXT-X-DISCONTINUITY`-Tag. Live gemessen: Am Sessionwechsel fehlte das Tag im Fenster, und die Sequenz blieb bei 0, obwohl das erste Segment der vorigen Session das Fenster bereits verlassen hatte. Ein Client kann die Zeitachse in diesem Zustand nicht zuverlässig abgleichen (RFC 8216).
+- **Lösung:** Der Proxy zählt die DISCONTINUITY-Tags, die das Fenster verlassen, und veröffentlicht diesen Zähler. Jeder Sessionwechsel im Fenster bekommt sein eigenes Tag.
+- **Risiko:** Nur die Playlist-Tags ändern sich. Segmentbytes, Zeitstempel, Schlüssel und Audio-Entfernung bleiben unverändert. Ein bestehender Test hat die alte Konstante 0 erwartet; er erwartet jetzt den RFC-konformen Wert.
+- **Ergebnis:** Ein neuer Regressionstest und der angepasste Sliding-Window-Test. Die vollständige Suite läuft grün (451 Tests), `ruff check` und `ruff format --check` sind sauber. Eine Live-Prüfung der Playlist zeigt das Tag am Sessionwechsel und den Zähler auf 1, nachdem die alte Session das Fenster verlassen hat.
+
 ## [0.4.42-beta.2] - 2026-12-05
 
 - **Ursache:** Der HLS-Proxy hat eine Live-Playlist nach 2 Sekunden ohne neues Segment als eingefroren betrachtet. Tuya liefert nur alle paar Sekunden ein neues 2-Sekunden-Segment, daher hat der Proxy bei fast jeder Playlist-Abfrage eine neue Tuya-Session angefordert. Jede neue Session hat das Fenster mit ihren ersten zwei Segmenten neu begonnen. Live am Türspion gemessen: eine neue Allokation pro Abfrage, während eine einzelne Session etwa 30 Sekunden Medien liefert.

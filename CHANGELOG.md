@@ -8,6 +8,25 @@
 </details>
 
 
+## [0.4.42-beta.3] - 2026-12-05
+
+### English
+
+- **Cause:** The local playlist emitted `#EXT-X-DISCONTINUITY-SEQUENCE` from the allocation generation. Generations advance on renewals that add no segment, and a session boundary did not always carry a `#EXT-X-DISCONTINUITY` tag. Live measurement: at a session boundary the window showed no tag and the sequence stayed at 0 while the first segment of the previous session had already left the window. Clients cannot align the timeline reliably in that state (RFC 8216).
+- **Fix:** The proxy counts the discontinuity tags that leave the window and publishes that count. Every session boundary within the window gets its own tag.
+- **Risk:** Only the playlist tags change. Segment bytes, timestamps, keys and audio removal are unchanged. One existing test asserted the old constant 0; it now asserts the RFC-conform value.
+- **Result:** One new regression test and the adjusted sliding-window test. The full suite passes (451 tests), `ruff check` and `ruff format --check` are clean. A live playlist check shows the tag at the session boundary and the counter at 1 after the old session leaves the window.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Die lokale Playlist hat `#EXT-X-DISCONTINUITY-SEQUENCE` aus der Allokationsgeneration abgeleitet. Generationen zählen auch Erneuerungen ohne neues Segment mit, und ein Sessionwechsel trug nicht immer ein `#EXT-X-DISCONTINUITY`-Tag. Live gemessen: Am Sessionwechsel fehlte das Tag im Fenster, und die Sequenz blieb bei 0, obwohl das erste Segment der vorigen Session das Fenster bereits verlassen hatte. Ein Client kann die Zeitachse in diesem Zustand nicht zuverlässig abgleichen (RFC 8216).
+- **Lösung:** Der Proxy zählt die DISCONTINUITY-Tags, die das Fenster verlassen, und veröffentlicht diesen Zähler. Jeder Sessionwechsel im Fenster bekommt sein eigenes Tag.
+- **Risiko:** Nur die Playlist-Tags ändern sich. Segmentbytes, Zeitstempel, Schlüssel und Audio-Entfernung bleiben unverändert. Ein bestehender Test hat die alte Konstante 0 erwartet; er erwartet jetzt den RFC-konformen Wert.
+- **Ergebnis:** Ein neuer Regressionstest und der angepasste Sliding-Window-Test. Die vollständige Suite läuft grün (451 Tests), `ruff check` und `ruff format --check` sind sauber. Eine Live-Prüfung der Playlist zeigt das Tag am Sessionwechsel und den Zähler auf 1, nachdem die alte Session das Fenster verlassen hat.
+
+</details>
+
 ## [0.4.42-beta.2] - 2026-12-05
 
 ### English

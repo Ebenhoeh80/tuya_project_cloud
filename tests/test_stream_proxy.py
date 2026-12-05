@@ -521,7 +521,9 @@ async def test_playlist_uses_sliding_window_with_advancing_sequence() -> None:
         ]
 
     assert "#EXT-X-VERSION:6" in first
-    assert "#EXT-X-DISCONTINUITY-SEQUENCE:0" in third
+    # The first segment carried the session's DISCONTINUITY tag and has left the
+    # window by now, so the discontinuity sequence must have advanced (RFC 8216).
+    assert "#EXT-X-DISCONTINUITY-SEQUENCE:1" in third
     assert "#EXT-X-MEDIA-SEQUENCE:0" in first
     assert "#EXT-X-MEDIA-SEQUENCE:1" in second
     assert "#EXT-X-MEDIA-SEQUENCE:3" in third
@@ -946,6 +948,24 @@ async def test_live_playlist_does_not_renew_on_every_poll() -> None:
         proxy._playlist_state[token].last_new = time.monotonic() - 3.0
         assert await proxy.playlist(token) is not None
     assert allocate.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_discontinuity_tag_and_sequence_follow_generations() -> None:
+    """Each new allocation gets one DISCONTINUITY tag, and the sequence counts removed tags."""
+    proxy, token, _ = _proxy()
+    session = _session(_growing_playlist(2, "a"), _growing_playlist(3, "b"))
+    with patch(
+        "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+        return_value=session,
+    ):
+        await proxy.playlist(token)
+        proxy._allocations.pop(token)
+        text = await proxy.playlist(token)
+
+    assert text is not None
+    assert "#EXT-X-DISCONTINUITY-SEQUENCE:1" in text
+    assert text.count("#EXT-X-DISCONTINUITY\n") == 1
 
 
 @pytest.mark.asyncio
