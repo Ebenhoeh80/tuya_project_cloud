@@ -1191,6 +1191,76 @@ async def test_encrypted_segments_get_continuous_timestamps_across_allocations()
 
 
 @pytest.mark.asyncio
+async def test_rebase_handles_segments_that_are_not_block_aligned() -> None:
+    """Tuya segments with a non-16-byte length must still be rebased, not passed through."""
+    proxy, token, _ = _proxy()
+    rebase_playlist = PLAYLIST.replace(
+        "IV=0x1234", "IV=0x101112131415161718191a1b1c1d1e1f"
+    )
+    first_playlist = rebase_playlist.replace("segment1.ts", "old.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    second_playlist = rebase_playlist.replace("segment1.ts", "new.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    first_segment = _encrypted_segment(31.5)
+    base = int(1.5 * 90000)
+    clear = b"".join(
+        _ts_packet(base + index * 3600, base if index == 0 else None)
+        for index in range(3)
+    )
+    second_segment = encrypt_segment(clear, bytes(range(16)), bytes(range(16, 32)))
+    assert second_segment is not None and len(second_segment) % 16 != 0
+    polls = 0
+
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
+        nonlocal polls
+        if url == UPSTREAM:
+            polls += 1
+            return (first_playlist if polls == 1 else second_playlist).encode(), {}
+        if "key.bin" in url:
+            return bytes(range(16)), {}
+        if "old.ts" in url:
+            return first_segment, {}
+        if "new.ts" in url:
+            return second_segment, {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first_playlist_text = await proxy.playlist(token)
+        proxy.invalidate(token)
+        second_playlist_text = await proxy.playlist(token)
+        assert first_playlist_text is not None and second_playlist_text is not None
+        first_resource = _segment_paths(first_playlist_text)[0].rsplit("/", 1)[-1]
+        second_resource = _segment_paths(second_playlist_text)[-1].rsplit("/", 1)[-1]
+        first_body = await proxy.resource(
+            token, "segment", first_resource.removesuffix(".ts")
+        )
+        second_body = await proxy.resource(
+            token, "segment", second_resource.removesuffix(".ts")
+        )
+
+    assert first_body is not None and second_body is not None
+    first_clear = decrypt_segment(first_body[0], bytes(range(16)), bytes(range(16, 32)))
+    second_clear = decrypt_segment(
+        second_body[0], bytes(range(16)), bytes(range(16, 32))
+    )
+    assert first_clear is not None and second_clear is not None
+    _, first_last = timestamps(first_clear)
+    second_first, _ = timestamps(second_clear)
+    assert first_last is not None and second_first is not None
+    assert second_first - first_last == FRAME_TICKS
+
+
+@pytest.mark.asyncio
 async def test_rebase_uses_visible_playlist_when_client_skips_segments() -> None:
     """A skipped segment must not make the next generation rebase too low."""
     proxy, token, _ = _proxy()

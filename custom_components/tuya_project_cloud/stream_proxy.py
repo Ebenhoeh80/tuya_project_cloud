@@ -29,9 +29,7 @@ from .api import TuyaApiError
 from .const import DOMAIN
 from .hls_ts import (
     continue_counters,
-    decrypt,
     decrypt_segment,
-    encrypt,
     encrypt_segment,
     is_later,
     pes_timestamps,
@@ -982,7 +980,7 @@ class TuyaStreamProxy:
             _LOGGER.debug("Cannot fetch HLS key for timestamp rebasing")
             return encrypted, False, True
         key = key_resource[0]
-        clear = decrypt(encrypted, key, meta.iv)
+        clear = decrypt_segment(encrypted, key, meta.iv)
         if clear is None:
             _LOGGER.debug("Cannot decrypt HLS segment for timestamp rebasing")
             return encrypted, False, True
@@ -1086,7 +1084,7 @@ class TuyaStreamProxy:
                     last_dts=patched_last,
                     cc_end=cc_end,
                 )
-        rewritten = encrypt(patched, key, meta.iv)
+        rewritten = encrypt_segment(patched, key, meta.iv)
         if rewritten is None:
             return encrypted, False, True
         return rewritten, True, True

@@ -8,6 +8,19 @@
 </details>
 
 
+## [Unreleased]
+
+### English
+
+- **Fix:** Timestamp rebasing used a strict AES decrypt and encrypt. Tuya segments whose length is not a multiple of 16 bytes were passed through without rebasing, which left a timeline jump at that boundary. The rebase path now uses the tail-tolerant helpers that the rest of the proxy already uses. A regression test covers a three-packet segment.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Fix:** Die Zeitstempel-Korrektur nutzte eine strikte AES-Entschlüsselung und -Verschlüsselung. Tuya-Segmente, deren Länge kein Vielfaches von 16 Byte ist, wurden unverändert durchgereicht, ohne umgeschrieben zu werden. Dadurch blieb an dieser Grenze ein Zeitsprung. Der Rebase-Pfad nutzt jetzt die Helfer mit Rest-Toleranz, die der übrige Proxy bereits nutzt. Ein Regressionstest deckt ein Segment mit drei Paketen ab.
+
+</details>
+
 ## [0.4.42-beta.6] - 2026-12-05
 
 ### English
