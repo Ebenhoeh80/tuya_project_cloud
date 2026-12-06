@@ -46,6 +46,7 @@ from .const import (
     ERR_API_NOT_AUTHORIZED,
     ERR_NO_PERMISSION,
     SHADOW_REFRESH_INTERVAL,
+    UNSUPPORTED_METADATA_RETRY_INTERVAL,
 )
 from .device_description import category_description
 from .repairs import async_update_command_issue, async_update_issues
@@ -108,6 +109,7 @@ class TuyaProjectCloudCoordinator(_CoordinatorBase):
         )
         self._last_issue_state: tuple[bool, bool, int] | None = None
         self._last_shadow_refresh: dict[str, float] = {}
+        self._unsupported_metadata_until: dict[str, float] = {}
         self.webrtc: TuyaWebRTCManager | None = None
         self._charge_lock = asyncio.Lock()
         self.charge_controller = ChargeController(self)
@@ -207,10 +209,17 @@ class TuyaProjectCloudCoordinator(_CoordinatorBase):
                 device.last_update_success = False
                 _LOGGER.debug("Cannot read device %s: %s", label, error_label(err))
 
-            if not device.functions:
+            functions_key = f"{device_id}:functions"
+            functions_retry_at = self._unsupported_metadata_until.get(
+                functions_key, 0.0
+            )
+            if not device.functions and now >= functions_retry_at:
                 try:
                     device.functions = await self.client.async_get_functions(device_id)
                 except TuyaUnsupportedError as err:
+                    self._unsupported_metadata_until[functions_key] = (
+                        now + UNSUPPORTED_METADATA_RETRY_INTERVAL
+                    )
                     _LOGGER.debug(
                         "Legacy functions not supported for device %s: %s",
                         label,
@@ -226,12 +235,19 @@ class TuyaProjectCloudCoordinator(_CoordinatorBase):
                     _LOGGER.debug(
                         "Cannot read functions for %s: %s", label, error_label(err)
                     )
-            if not device.specifications:
+            specifications_key = f"{device_id}:specifications"
+            specifications_retry_at = self._unsupported_metadata_until.get(
+                specifications_key, 0.0
+            )
+            if not device.specifications and now >= specifications_retry_at:
                 try:
                     device.specifications = await self.client.async_get_specifications(
                         device_id
                     )
                 except TuyaUnsupportedError as err:
+                    self._unsupported_metadata_until[specifications_key] = (
+                        now + UNSUPPORTED_METADATA_RETRY_INTERVAL
+                    )
                     _LOGGER.debug(
                         "Legacy specifications not supported for device %s: %s",
                         label,

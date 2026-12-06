@@ -271,6 +271,45 @@ async def test_unsupported_legacy_status_is_not_a_failure(
 
 
 @pytest.mark.asyncio
+async def test_unsupported_metadata_is_not_requested_every_cycle(
+    hass, mock_config_entry
+) -> None:
+    """Legacy functions and specifications the cloud rejects are retried later."""
+    coordinator = _make_coordinator(hass, mock_config_entry)
+    coordinator.client.async_get_devices = AsyncMock(
+        return_value=[
+            {
+                "id": "dev3",
+                "name": "Charger",
+                "category": "dj",
+                "product_id": "p3",
+                "online": True,
+            }
+        ]
+    )
+    coordinator.client.async_get_status = AsyncMock(
+        side_effect=TuyaUnsupportedError("function not support", code=2003)
+    )
+    coordinator.client.async_get_functions = AsyncMock(
+        side_effect=TuyaUnsupportedError("not support this device", code=2009)
+    )
+    coordinator.client.async_get_specifications = AsyncMock(
+        side_effect=TuyaUnsupportedError("function not support", code=2003)
+    )
+    coordinator.client.async_get_thing_shadow = AsyncMock(return_value={})
+
+    await coordinator._async_update_data()
+    await coordinator._async_update_data()
+    assert coordinator.client.async_get_functions.await_count == 1
+    assert coordinator.client.async_get_specifications.await_count == 1
+
+    coordinator._unsupported_metadata_until.clear()
+    await coordinator._async_update_data()
+    assert coordinator.client.async_get_functions.await_count == 2
+    assert coordinator.client.async_get_specifications.await_count == 2
+
+
+@pytest.mark.asyncio
 async def test_shadow_failure_keeps_device_available_but_marks_shadow_stale(
     hass, mock_config_entry
 ) -> None:

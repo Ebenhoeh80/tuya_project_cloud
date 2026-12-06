@@ -5,6 +5,12 @@
 
 ---
 
+## [Unreleased]
+
+- **Effizienz:** Legacy-Funktionen und -Spezifikationen, die die Cloud als nicht unterstützt meldet, werden nicht mehr bei jeder Statusaktualisierung angefragt, sondern nach einer Stunde erneut. Funktionierende Geräte behalten ihre Daten; nichts wird entfernt.
+
+---
+
 ## [0.4.42-beta.7] - 2026-12-06
 
 - **Hinweis:** Dieses Pre-Release fasst die Beta-Reihe 0.4.42 (beta.1 bis beta.6) in `main` zusammen. Die einzelnen Korrekturen stehen in ihren eigenen Einträgen weiter unten.
