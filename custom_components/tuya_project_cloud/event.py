@@ -19,9 +19,13 @@ PARALLEL_UPDATES = 0
 
 ALARM_MESSAGE_CODE = "alarm_message"
 
-# Event types by the ``cmd`` field of the alarm payload. Only ``ipc_human`` is
-# verified on a live camera; other commands are ignored instead of guessed.
-EVENT_TYPES_BY_CMD: dict[str, str] = {"ipc_human": "human_detected"}
+# Event types by the ``cmd`` field of the alarm payload. ``ipc_human`` (pan/tilt
+# camera) and ``ipc_doorbell`` (door viewer) are verified on live devices; other
+# commands are ignored instead of guessed.
+EVENT_TYPES_BY_CMD: dict[str, str] = {
+    "ipc_human": "human_detected",
+    "ipc_doorbell": "doorbell_pressed",
+}
 
 
 def _digest(raw: Any) -> str | None:
