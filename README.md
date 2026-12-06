@@ -209,6 +209,7 @@ Details: [SECURITY.md](SECURITY.md).
 | Camera shows only a spinner | Tuya source, MIME or playlist issue; historically inconsistent | Restart the stream; the proxy renews the source. No ONVIF/RTSP switch in the app |
 | Stream ends with `404` | Signed Tuya URL expired | The proxy allocates a fresh source; restart the stream if needed |
 | WebRTC error at HA startup | Experimental path without a device answer | Known and harmless; `enable_webrtc` is off by default. If enabled, turn it off again and use HLS |
+| Battery camera shows black video while the app shows a picture | The cloud HLS source of some battery models returns black frames; the vendor app uses a peer-to-peer channel outside the cloud API | Not fixable in the integration. Check for firmware updates and report it in [#20](https://github.com/Ebenhoeh80/tuya_project_cloud/issues/20) |
 
 ## ⚠️ Known limits
 
@@ -218,6 +219,7 @@ Details: [SECURITY.md](SECURITY.md).
 - Scaling of `x_*` shadow values comes from community references and is not confirmed by the manufacturer. Ambiguous times and raw counters are omitted.
 - WebRTC is experimental and off by default; the HLS proxy remains the effective main path.
 - A full PTZ test record and the effect of averaged charge control during an active charge are not verified.
+- Some battery-powered camera models return black frames from the Tuya cloud HLS source while the vendor app shows a picture through a peer-to-peer channel that the cloud API does not expose. HLS playback in Home Assistant stays black for those models; the vendor has been asked about firmware and licence requirements. Reports are collected in [#20](https://github.com/Ebenhoeh80/tuya_project_cloud/issues/20).
 
 ## 🧑‍💻 Development and contributing
 

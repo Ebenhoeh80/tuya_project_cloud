@@ -209,6 +209,7 @@ Detalles: [SECURITY.md](SECURITY.md).
 | La cámara solo muestra un spinner | Problema de fuente, MIME o playlist de Tuya; históricamente inconsistente | Reinicia el stream; el proxy renueva la fuente. No hay interruptor ONVIF/RTSP en la app |
 | El stream termina con `404` | URL firmada de Tuya caducada | El proxy asigna una fuente nueva; reinicia el stream si es necesario |
 | Error de WebRTC al iniciar HA | Ruta experimental sin respuesta del dispositivo | Conocido e inofensivo; `enable_webrtc` está desactivado por defecto. Si está activado, desactívalo y usa HLS |
+| Cámara con batería: imagen negra mientras la app muestra imagen | La fuente HLS en la nube de algunos modelos con batería devuelve fotogramas negros; la app del fabricante usa un canal peer-to-peer fuera de la API en la nube | No se puede corregir en la integración. Comprueba actualizaciones de firmware y repórtalo en [#20](https://github.com/Ebenhoeh80/tuya_project_cloud/issues/20) |
 
 ## ⚠️ Límites conocidos
 
@@ -218,6 +219,7 @@ Detalles: [SECURITY.md](SECURITY.md).
 - La escala de los valores shadow `x_*` procede de referencias de la comunidad y no está confirmada por el fabricante. Los tiempos ambiguos y los contadores brutos se omiten.
 - WebRTC es experimental y está desactivado por defecto; el proxy HLS sigue siendo la ruta principal efectiva.
 - Un protocolo de prueba PTZ completo y el efecto del control de carga promediado durante una carga activa no están verificados.
+- Algunos modelos de cámara con batería devuelven fotogramas negros desde la fuente HLS en la nube de Tuya, mientras que la app del fabricante muestra imagen a través de un canal peer-to-peer que la API en la nube no expone. La reproducción HLS en Home Assistant permanece negra en esos modelos; se ha preguntado al fabricante por el firmware y las condiciones de licencia. Los informes se recopilan en [#20](https://github.com/Ebenhoeh80/tuya_project_cloud/issues/20).
 
 ## 🧑‍💻 Desarrollo y contribución
 

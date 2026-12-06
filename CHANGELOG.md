@@ -8,18 +8,26 @@
 </details>
 
 
-## [Unreleased]
+## [0.4.42-beta.7] - 2026-12-06
 
 ### English
 
+- **Note:** This pre-release consolidates the 0.4.42 beta series (beta.1 to beta.6) in `main`. The individual fixes are described in their own entries below.
 - **Docs:** The README is now available in English (primary), German, French and Spanish (`README.de.md`, `README.fr.md`, `README.es.md`). The embedded German section was removed from `README.md`; `README.de.md` is the German version.
 - **Fix:** Timestamp rebasing used a strict AES decrypt and encrypt. Tuya segments whose length is not a multiple of 16 bytes were passed through without rebasing, which left a timeline jump at that boundary. The rebase path now uses the tail-tolerant helpers that the rest of the proxy already uses. A regression test covers a three-packet segment.
+- **Docs:** README, known limits and troubleshooting describe the open battery-camera case and how to report it.
+- **Known limitation:** For at least one battery camera model the Tuya cloud HLS source returns black frames (measured brightness about 0.4 of 255), while the vendor app shows a picture through a peer-to-peer channel that the cloud API does not expose. The vendor has been asked about firmware and licence requirements. On such a model the stream pipeline is stable, but the picture stays black.
+- **Verification:** 453 tests, `ruff check`, `ruff format --check`, HACS, Hassfest and CodeQL pass. Live check on Home Assistant: no timestamp jumps, playlist reloads or packet errors in the pipeline; the affected model shows a black picture.
 
 <details>
 <summary>Deutsch</summary>
 
+- **Hinweis:** Dieses Pre-Release fasst die Beta-Reihe 0.4.42 (beta.1 bis beta.6) in `main` zusammen. Die einzelnen Korrekturen stehen in ihren eigenen Einträgen weiter unten.
 - **Doku:** Die README ist jetzt auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch verfügbar (`README.de.md`, `README.fr.md`, `README.es.md`). Der eingebettete deutsche Abschnitt wurde aus `README.md` entfernt; `README.de.md` ist die deutsche Fassung.
 - **Fix:** Die Zeitstempel-Korrektur nutzte eine strikte AES-Entschlüsselung und -Verschlüsselung. Tuya-Segmente, deren Länge kein Vielfaches von 16 Byte ist, wurden unverändert durchgereicht, ohne umgeschrieben zu werden. Dadurch blieb an dieser Grenze ein Zeitsprung. Der Rebase-Pfad nutzt jetzt die Helfer mit Rest-Toleranz, die der übrige Proxy bereits nutzt. Ein Regressionstest deckt ein Segment mit drei Paketen ab.
+- **Doku:** README, bekannte Grenzen und Fehlersuche beschreiben den offenen Akku-Kamera-Fall und wie man ihn meldet.
+- **Bekannte Grenze:** Bei mindestens einem Akku-Kamera-Modell liefert die Tuya-Cloud-HLS-Quelle schwarze Frames (gemessene Helligkeit rund 0,4 von 255), während die Hersteller-App über einen Peer-to-Peer-Kanal ein Bild zeigt, den die Cloud-API nicht bereitstellt. Der Hersteller wurde zu Firmware und Lizenzbedingungen gefragt. Bei diesem Modell ist die Streampipeline stabil, das Bild bleibt aber schwarz.
+- **Prüfung:** 453 Tests, `ruff check`, `ruff format --check`, HACS, Hassfest und CodeQL laufen grün. Live-Prüfung auf Home Assistant: keine Zeitstempelsprünge, Playlist-Reloads oder Paketfehler in der Pipeline; das betroffene Modell zeigt ein schwarzes Bild.
 
 </details>
 

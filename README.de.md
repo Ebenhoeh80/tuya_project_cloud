@@ -209,6 +209,7 @@ Details: [SECURITY.md](SECURITY.md).
 | Kamera zeigt nur einen Spinner | Tuya-Quelle oder MIME-/Playlist-Problem; historisch uneinheitlich | Stream neu starten; der Proxy erneuert die Quelle. Kein ONVIF/RTSP-Schalter in der App |
 | Stream endet mit `404` | Signierte Tuya-URL abgelaufen | Der Proxy allokiert neu; bei Bedarf den Stream neu starten |
 | WebRTC-Fehler beim HA-Start | Experimenteller Pfad ohne Antwort des Geräts | Bekannt und harmlos; `enable_webrtc` ist standardmäßig aus. Falls aktiviert, Option deaktivieren und HLS nutzen |
+| Akku-Kamera zeigt schwarzes Bild, die App ein Bild | Die Cloud-HLS-Quelle mancher Akku-Modelle liefert schwarze Frames; die Hersteller-App nutzt einen Peer-to-Peer-Kanal außerhalb der Cloud-API | In der Integration nicht lösbar. Auf Firmware-Updates achten und den Fall in [#20](https://github.com/Ebenhoeh80/tuya_project_cloud/issues/20) melden |
 
 ## ⚠️ Bekannte Grenzen
 
@@ -218,6 +219,7 @@ Details: [SECURITY.md](SECURITY.md).
 - Die Skalierung der `x_*`-Shadow-Werte stammt aus Community-Referenzen und ist nicht vom Hersteller bestätigt. Unklare Zeiten und Zählerstände bleiben außen vor.
 - Die experimentelle WebRTC-Option ist standardmäßig aus; der HLS-Proxy bleibt der wirksame Hauptpfad.
 - Ein vollständiges PTZ-Testprotokoll und die Wirkung der gemittelten Ladestromregelung bei echter Ladung sind nicht verifiziert.
+- Manche akkubetriebenen Kameramodelle liefern schwarze Frames aus der Tuya-Cloud-HLS-Quelle, während die Hersteller-App über einen Peer-to-Peer-Kanal ein Bild zeigt, den die Cloud-API nicht bereitstellt. Die HLS-Wiedergabe in Home Assistant bleibt bei diesen Modellen schwarz; der Hersteller wurde zu Firmware und Lizenzbedingungen gefragt. Berichte werden in [#20](https://github.com/Ebenhoeh80/tuya_project_cloud/issues/20) gesammelt.
 
 ## 🧑‍💻 Entwicklung und Mitmachen
 
