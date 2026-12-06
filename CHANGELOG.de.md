@@ -5,6 +5,13 @@
 
 ---
 
+## [0.4.42-beta.9] - 2026-12-06
+
+- **Neu:** Die Alarm-Ereignis-Entität (zuvor `Personenerkennung`, jetzt `Alarm`) meldet auch die Klingelnachricht des Türspions (`cmd: ipc_doorbell`) als Ereignistyp `doorbell_message`. Zuvor erzeugte ein Klingelbild kein Ereignis.
+- **Geändert:** Der Ereignistyp für eine Klingelnachricht heißt nach der Nachricht, die sie trägt, nicht nach einem Tastendruck, denn die Nutzlast belegt keinen Tastendruck. Kein Release enthielt den früheren Namen.
+
+---
+
 ## [0.4.42-beta.8] - 2026-12-06
 
 - **Effizienz:** Legacy-Funktionen und -Spezifikationen, die die Cloud als nicht unterstützt meldet, werden nicht mehr bei jeder Statusaktualisierung angefragt, sondern nach einer Stunde erneut. Funktionierende Geräte behalten ihre Daten; nichts wird entfernt.
