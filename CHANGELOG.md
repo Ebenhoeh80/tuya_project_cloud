@@ -8,6 +8,19 @@
 </details>
 
 
+## [Unreleased]
+
+### English
+
+- **Efficiency:** Legacy functions and specifications that the cloud reports as unsupported are no longer requested on every status refresh. They are retried after one hour. Devices that work keep their data; nothing is removed.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Effizienz:** Legacy-Funktionen und -Spezifikationen, die die Cloud als nicht unterstützt meldet, werden nicht mehr bei jeder Statusaktualisierung angefragt, sondern nach einer Stunde erneut. Funktionierende Geräte behalten ihre Daten; nichts wird entfernt.
+
+</details>
+
 ## [0.4.42-beta.7] - 2026-12-06
 
 ### English

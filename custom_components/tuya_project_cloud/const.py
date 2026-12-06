@@ -37,6 +37,10 @@ DEFAULT_ENABLE_CHARGE_CONTROL = True
 
 # Thing shadow data changes while charging; refresh it slower than DPS status.
 SHADOW_REFRESH_INTERVAL = 60
+
+# Legacy functions and specifications that the cloud reports as unsupported are
+# requested again only after this interval, not on every status refresh.
+UNSUPPORTED_METADATA_RETRY_INTERVAL = 3600
 CHARGE_SHADOW_STALE_AFTER = 120.0
 
 # Charge-current control: the only shadow code the integration ever writes.
