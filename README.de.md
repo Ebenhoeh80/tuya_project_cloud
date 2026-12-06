@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-green.svg?style=for-the-badge" alt="Lizenz: MIT"></a>
 </p>
 
-<p align="center"><strong><a href="README.md">English</a> · <a href="README.de.md">Deutsch</a></strong></p>
+<p align="center"><strong><a href="README.md">English</a> · Deutsch · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a></strong></p>
 
 <p align="center"><strong>Tuya-Geräte über das eigene Cloud-Projekt steuern – ausschließlich mit Access ID und Access Secret.</strong></p>
 
@@ -38,19 +38,19 @@ Diese Integration ist bewusst schlank: Sie fragt die offizielle Tuya-OpenAPI ab,
 
 ## Inhalt
 
-- [Für wen geeignet](#für-wen-geeignet)
-- [Vergleich mit anderen Tuya-Integrationen](#vergleich-mit-anderen-tuya-integrationen)
-- [Voraussetzungen](#voraussetzungen)
-- [Tuya Developer Platform: Projekt und App-Konto einrichten](#tuya-developer-platform-projekt-und-app-konto-einrichten)
-- [Installation](#installation)
-- [Konfiguration in Home Assistant](#konfiguration-in-home-assistant)
-- [Entitäten und Dienste](#entitäten-und-dienste)
-- [Sicherheit und Datenschutz](#sicherheit-und-datenschutz)
-- [Fehlerbehebung](#fehlerbehebung)
-- [Bekannte Grenzen](#bekannte-grenzen)
-- [Entwicklung und Mitmachen](#entwicklung-und-mitmachen)
-- [Projektstatus und Aufnahme in den Katalog](#projektstatus-und-aufnahme-in-den-katalog)
-- [Lizenz](#lizenz)
+- [Für wen geeignet](#-für-wen-geeignet)
+- [Vergleich mit anderen Tuya-Integrationen](#-vergleich-mit-anderen-tuya-integrationen)
+- [Voraussetzungen](#-voraussetzungen)
+- [Tuya Developer Platform: Projekt und App-Konto einrichten](#️-tuya-developer-platform-projekt-und-app-konto-einrichten)
+- [Installation](#️-installation)
+- [Konfiguration in Home Assistant](#️-konfiguration-in-home-assistant)
+- [Entitäten und Dienste](#-entitäten-und-dienste)
+- [Sicherheit und Datenschutz](#-sicherheit-und-datenschutz)
+- [Fehlerbehebung](#-fehlerbehebung)
+- [Bekannte Grenzen](#️-bekannte-grenzen)
+- [Entwicklung und Mitmachen](#‍-entwicklung-und-mitmachen)
+- [Projektstatus und Aufnahme in den Katalog](#️-projektstatus-und-aufnahme-in-den-katalog)
+- [Lizenz](#-lizenz)
 
 ## ✨ Für wen geeignet
 

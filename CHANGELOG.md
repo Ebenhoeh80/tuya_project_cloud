@@ -8,6 +8,19 @@
 </details>
 
 
+## [Unreleased]
+
+### English
+
+- **Docs:** The README is now available in English (primary), German, French and Spanish (`README.de.md`, `README.fr.md`, `README.es.md`). The embedded German section was removed from `README.md`; `README.de.md` is the German version.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Doku:** Die README ist jetzt auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch verfügbar (`README.de.md`, `README.fr.md`, `README.es.md`). Der eingebettete deutsche Abschnitt wurde aus `README.md` entfernt; `README.de.md` ist die deutsche Fassung.
+
+</details>
+
 ## [0.4.41] - 2026-12-04
 
 ### English
