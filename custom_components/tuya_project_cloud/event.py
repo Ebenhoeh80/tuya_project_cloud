@@ -6,7 +6,6 @@ import base64
 import binascii
 import hashlib
 import json
-import logging
 from typing import Any
 
 from homeassistant.components.event import EventEntity, EventEntityDescription
@@ -16,7 +15,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .discovery import DynamicEntityAdder
 from .entity import TuyaProjectCloudEntity
 
-_LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 ALARM_MESSAGE_CODE = "alarm_message"
@@ -157,17 +155,6 @@ class TuyaAlarmEvent(TuyaProjectCloudEntity, EventEntity):
         previous = self._last_digest
         raw = self.dps_value
         self._last_digest, event_type = next_alarm_state(previous, raw)
-        if self._last_digest != previous:
-            device = self._tuya_device
-            prop = device.shadow.get(self._dps_code) if device else None
-            _LOGGER.warning(
-                "alarm trace obj=%s prev=%s now=%s shadow_time=%s event=%s",
-                id(self),
-                previous[:8] if previous else None,
-                self._last_digest[:8] if self._last_digest else None,
-                getattr(prop, "time", None),
-                event_type,
-            )
         if event_type:
             self._trigger_event(event_type)
         super()._handle_coordinator_update()

@@ -5,6 +5,14 @@
 
 ---
 
+## [0.4.42-beta.14] - 2026-12-06
+
+- **Fehlerbehebung:** Die Alarm-Ereignis-Entität löst nicht mehr bei jeder Abfrage aus. Sie liest den Shadow-Wert und erkennt einen Alarm über Befehl, Typ und Bildpfad. In einer Live-Prüfung mit 0.4.42-beta.13 änderte sich der Digest etwa 20 Minuten lang nicht, und das letzte Ereignis stimmte mit der Cloud-Zeit der Shadow-Eigenschaft überein.
+- **Nicht vollständig erklärt:** Warum 0.4.42-beta.11 weiter wiederholt ausgelöst hat, ist nicht geklärt. Die Diagnose-Traces von 0.4.42-beta.13 zeigten während der Prüfung keine Änderung. Wiederholte Ereignisse bitte mit der Versionsnummer melden.
+- **Entfernt:** Der vorübergehende Diagnose-Trace aus 0.4.42-beta.13.
+
+---
+
 ## [0.4.42-beta.13] - 2026-12-06
 
 - **Diagnose:** Die Alarm-Ereignis-Entität schreibt eine Warnung ins Log, wenn sich ihr Digest ändert, mit kurzen Digest-Präfixen und dem Cloud-Zeitstempel der Shadow-Eigenschaft. Keine Nutzlast wird protokolliert. Dieser Build ist vorübergehend und dient dazu, die Ursache der wiederholten Ereignisse zu finden, die 0.4.42-beta.11 und 0.4.42-beta.12 noch zeigen. Er ändert keinen gemeldeten Wert.
