@@ -50,9 +50,7 @@ def _identity(raw: str) -> str:
     if not isinstance(payload, dict):
         return raw
     files = payload.get("files")
-    paths = (
-        [_image_path(item) for item in files] if isinstance(files, list) else []
-    )
+    paths = [_image_path(item) for item in files] if isinstance(files, list) else []
     return json.dumps(
         {"cmd": payload.get("cmd"), "type": payload.get("type"), "files": paths},
         sort_keys=True,
