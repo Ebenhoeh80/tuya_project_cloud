@@ -8,6 +8,21 @@
 </details>
 
 
+## [0.4.42-beta.9] - 2026-12-06
+
+### English
+
+- **New:** The alarm event entity (renamed from `Person detection` to `Alarm`) also reports the door viewer's doorbell message (`cmd: ipc_doorbell`) as event type `doorbell_message`. Before, a doorbell picture produced no event.
+- **Changed:** The event type for a doorbell payload is named after the message it carries, not after a press, because the payload does not prove a press. No release contained the earlier name.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Neu:** Die Alarm-Ereignis-Entität (zuvor `Personenerkennung`, jetzt `Alarm`) meldet auch die Klingelnachricht des Türspions (`cmd: ipc_doorbell`) als Ereignistyp `doorbell_message`. Zuvor erzeugte ein Klingelbild kein Ereignis.
+- **Geändert:** Der Ereignistyp für eine Klingelnachricht heißt nach der Nachricht, die sie trägt, nicht nach einem Tastendruck, denn die Nutzlast belegt keinen Tastendruck. Kein Release enthielt den früheren Namen.
+
+</details>
+
 ## [0.4.42-beta.8] - 2026-12-06
 
 ### English
