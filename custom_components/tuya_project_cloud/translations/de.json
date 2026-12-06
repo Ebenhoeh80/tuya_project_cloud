@@ -481,7 +481,7 @@
           "event_type": {
             "state": {
               "human_detected": "Person erkannt",
-              "doorbell_pressed": "Klingel betätigt"
+              "doorbell_message": "Klingelnachricht"
             }
           }
         }

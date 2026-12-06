@@ -481,7 +481,7 @@
           "event_type": {
             "state": {
               "human_detected": "Person detected",
-              "doorbell_pressed": "Doorbell pressed"
+              "doorbell_message": "Doorbell message"
             }
           }
         }
