@@ -39,7 +39,7 @@ def test_new_doorbell_picture_fires_doorbell_event() -> None:
     first, _ = next_alarm_state(None, _payload("ipc_doorbell", "a"))
     digest, event = next_alarm_state(first, _payload("ipc_doorbell", "b"))
     assert digest != first
-    assert event == "doorbell_pressed"
+    assert event == "doorbell_message"
 
 
 @pytest.mark.parametrize(

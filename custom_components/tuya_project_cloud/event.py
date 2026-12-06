@@ -24,7 +24,7 @@ ALARM_MESSAGE_CODE = "alarm_message"
 # commands are ignored instead of guessed.
 EVENT_TYPES_BY_CMD: dict[str, str] = {
     "ipc_human": "human_detected",
-    "ipc_doorbell": "doorbell_pressed",
+    "ipc_doorbell": "doorbell_message",
 }
 
 
