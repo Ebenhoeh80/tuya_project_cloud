@@ -5,7 +5,7 @@
 
 ---
 
-## [Unreleased]
+## [0.4.42-beta.8] - 2026-12-06
 
 - **Effizienz:** Legacy-Funktionen und -Spezifikationen, die die Cloud als nicht unterstützt meldet, werden nicht mehr bei jeder Statusaktualisierung angefragt, sondern nach einer Stunde erneut. Funktionierende Geräte behalten ihre Daten; nichts wird entfernt.
 - **Sicherheit:** Der lokale HLS-Proxy lehnt Hostnamen ohne Punkt ab, etwa `http://nas/...`. Solche Namen werden nur über die lokale Suchdomäne aufgelöst. Öffentliche Tuya-Stream-Hosts sind unverändert. `SECURITY.md` beschreibt das genau.
