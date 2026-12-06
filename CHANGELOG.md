@@ -12,11 +12,13 @@
 
 ### English
 
+- **Docs:** The README is now available in English (primary), German, French and Spanish (`README.de.md`, `README.fr.md`, `README.es.md`). The embedded German section was removed from `README.md`; `README.de.md` is the German version.
 - **Fix:** Timestamp rebasing used a strict AES decrypt and encrypt. Tuya segments whose length is not a multiple of 16 bytes were passed through without rebasing, which left a timeline jump at that boundary. The rebase path now uses the tail-tolerant helpers that the rest of the proxy already uses. A regression test covers a three-packet segment.
 
 <details>
 <summary>Deutsch</summary>
 
+- **Doku:** Die README ist jetzt auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch verfügbar (`README.de.md`, `README.fr.md`, `README.es.md`). Der eingebettete deutsche Abschnitt wurde aus `README.md` entfernt; `README.de.md` ist die deutsche Fassung.
 - **Fix:** Die Zeitstempel-Korrektur nutzte eine strikte AES-Entschlüsselung und -Verschlüsselung. Tuya-Segmente, deren Länge kein Vielfaches von 16 Byte ist, wurden unverändert durchgereicht, ohne umgeschrieben zu werden. Dadurch blieb an dieser Grenze ein Zeitsprung. Der Rebase-Pfad nutzt jetzt die Helfer mit Rest-Toleranz, die der übrige Proxy bereits nutzt. Ein Regressionstest deckt ein Segment mit drei Paketen ab.
 
 </details>

@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- **Doku:** Die README ist jetzt auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch verfügbar (`README.de.md`, `README.fr.md`, `README.es.md`). Der eingebettete deutsche Abschnitt wurde aus `README.md` entfernt; `README.de.md` ist die deutsche Fassung.
 - **Fix:** Die Zeitstempel-Korrektur nutzte eine strikte AES-Entschlüsselung und -Verschlüsselung. Tuya-Segmente, deren Länge kein Vielfaches von 16 Byte ist, wurden unverändert durchgereicht, ohne umgeschrieben zu werden. Dadurch blieb an dieser Grenze ein Zeitsprung. Der Rebase-Pfad nutzt jetzt die Helfer mit Rest-Toleranz, die der übrige Proxy bereits nutzt. Ein Regressionstest deckt ein Segment mit drei Paketen ab.
 
 ---
