@@ -5,6 +5,12 @@
 
 ---
 
+## [0.4.42-beta.10] - 2026-12-06
+
+- **Fehlerbehebung:** Die Alarm-Ereignis-Entität hat ohne Erkennung wiederholt ausgelöst. Tuya stellt die Bild-URL bei jedem Lesen neu signiert aus, und die Entität hat jede neue Signatur als neue Erkennung gewertet. Ereignisse werden jetzt über den Bildpfad erkannt, eine neu signierte URL ist kein neues Ereignis. Betroffen waren auch 0.4.42-beta.8 und 0.4.42-beta.9; dort feuerte die Entität etwa alle 30 bis 40 Sekunden.
+
+---
+
 ## [0.4.42-beta.9] - 2026-12-06
 
 - **Neu:** Die Alarm-Ereignis-Entität (zuvor `Personenerkennung`, jetzt `Alarm`) meldet auch die Klingelnachricht des Türspions (`cmd: ipc_doorbell`) als Ereignistyp `doorbell_message`. Zuvor erzeugte ein Klingelbild kein Ereignis.

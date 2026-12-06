@@ -8,6 +8,19 @@
 </details>
 
 
+## [0.4.42-beta.10] - 2026-12-06
+
+### English
+
+- **Fix:** The alarm event entity fired repeatedly without a detection. Tuya signs the image URL anew on every read, and the entity treated each new signature as a new detection. Events are now identified by the image path, so a re-signed URL is not a new event. This also affects 0.4.42-beta.8 and 0.4.42-beta.9, which fired about every 30 to 40 seconds.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Fehlerbehebung:** Die Alarm-Ereignis-Entität hat ohne Erkennung wiederholt ausgelöst. Tuya stellt die Bild-URL bei jedem Lesen neu signiert aus, und die Entität hat jede neue Signatur als neue Erkennung gewertet. Ereignisse werden jetzt über den Bildpfad erkannt, eine neu signierte URL ist kein neues Ereignis. Betroffen waren auch 0.4.42-beta.8 und 0.4.42-beta.9; dort feuerte die Entität etwa alle 30 bis 40 Sekunden.
+
+</details>
+
 ## [0.4.42-beta.9] - 2026-12-06
 
 ### English
