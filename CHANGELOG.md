@@ -8,6 +8,19 @@
 </details>
 
 
+## [0.4.42-beta.12] - 2026-12-06
+
+### English
+
+- **Diagnostic:** The alarm event entity logs its state transitions at debug level, with short digest prefixes only and no payload. This build is for finding the cause of the repeated events that 0.4.42-beta.11 still shows. It contains no change to what is reported.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Diagnose:** Die Alarm-Ereignis-Entität protokolliert ihre Zustandswechsel auf Debug-Ebene, nur mit kurzen Digest-Präfixen und ohne Nutzlast. Dieser Build dient dazu, die Ursache der wiederholten Ereignisse zu finden, die 0.4.42-beta.11 noch zeigt. Er ändert nichts an den gemeldeten Werten.
+
+</details>
+
 ## [0.4.42-beta.11] - 2026-12-06
 
 ### English

@@ -5,6 +5,12 @@
 
 ---
 
+## [0.4.42-beta.12] - 2026-12-06
+
+- **Diagnose:** Die Alarm-Ereignis-Entität protokolliert ihre Zustandswechsel auf Debug-Ebene, nur mit kurzen Digest-Präfixen und ohne Nutzlast. Dieser Build dient dazu, die Ursache der wiederholten Ereignisse zu finden, die 0.4.42-beta.11 noch zeigt. Er ändert nichts an den gemeldeten Werten.
+
+---
+
 ## [0.4.42-beta.11] - 2026-12-06
 
 - **Fehlerbehebung:** Die Alarm-Ereignis-Entität hat nach 0.4.42-beta.10 weiter wiederholt ausgelöst, obwohl dieses Release den Fehler behoben haben sollte. Die Statusnutzlast speichert jedes Bild verschlüsselt mit einem bei jedem Lesen neuen IV; dasselbe Bild wirkte deshalb bei jeder Abfrage neu. Die Alarm-Entität liest jetzt den Shadow-Wert, dort sind die Bildpfade stabil, und erkennt einen Alarm über Befehl, Typ und Bildpfad. Einträge ohne stabilen Pfad tragen nichts zur Identität bei. Die Entität entsteht nur für Geräte, deren Shadow den Alarm meldet.
