@@ -474,6 +474,18 @@
         "name": "Tuya state (code: {code})"
       }
     },
+    "event": {
+      "alarm_message": {
+        "name": "Person detection",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "human_detected": "Person detected"
+            }
+          }
+        }
+      }
+    },
     "fan": {
       "dps_fan": {
         "name": "Fan"

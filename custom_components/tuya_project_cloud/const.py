@@ -108,6 +108,7 @@ PLATFORMS = (
     "climate",
     "cover",
     "camera",
+    "event",
 )
 
 # Error codes observed or documented.

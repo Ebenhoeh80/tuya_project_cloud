@@ -1,0 +1,66 @@
+"""Tests for the alarm event platform."""
+
+from __future__ import annotations
+
+import base64
+import json
+
+import pytest
+
+from custom_components.tuya_project_cloud.event import next_alarm_state
+
+
+def _payload(cmd: str, files: str = "a") -> str:
+    body = json.dumps({"v": "3.0", "files": [files], "cmd": cmd, "type": "image"})
+    return base64.b64encode(body.encode()).decode()
+
+
+def test_first_value_sets_baseline_without_event() -> None:
+    digest, event = next_alarm_state(None, _payload("ipc_human"))
+    assert digest is not None
+    assert event is None
+
+
+def test_identical_value_is_not_a_new_event() -> None:
+    first, _ = next_alarm_state(None, _payload("ipc_human"))
+    digest, event = next_alarm_state(first, _payload("ipc_human"))
+    assert digest == first
+    assert event is None
+
+
+def test_new_human_detection_fires_human_event() -> None:
+    first, _ = next_alarm_state(None, _payload("ipc_human", "a"))
+    digest, event = next_alarm_state(first, _payload("ipc_human", "b"))
+    assert digest != first
+    assert event == "human_detected"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        _payload("ipc_unknown", "b"),
+        "not base64!!",
+        base64.b64encode(b"not json").decode(),
+        base64.b64encode(b"[1, 2]").decode(),
+        base64.b64encode(json.dumps({"cmd": 7}).encode()).decode(),
+    ],
+)
+def test_unknown_or_broken_payload_fires_nothing(raw: str) -> None:
+    first, _ = next_alarm_state(None, _payload("ipc_human", "a"))
+    digest, event = next_alarm_state(first, raw)
+    assert event is None
+    assert digest is not None
+
+
+@pytest.mark.parametrize("raw", [None, "", 5])
+def test_missing_value_keeps_previous_digest(raw: object) -> None:
+    first, _ = next_alarm_state(None, _payload("ipc_human"))
+    assert next_alarm_state(first, raw) == (first, None)
+
+
+def test_digest_does_not_contain_the_payload() -> None:
+    raw = _payload("ipc_human", "secret-file-reference")
+    digest, _ = next_alarm_state(None, raw)
+    assert digest is not None
+    assert "secret-file-reference" not in digest
+    assert raw not in digest

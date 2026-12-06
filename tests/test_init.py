@@ -252,6 +252,7 @@ async def test_unload_entry_unloads_every_platform(hass, mock_config_entry) -> N
         "camera",
         "climate",
         "cover",
+        "event",
         "fan",
         "light",
         "number",
