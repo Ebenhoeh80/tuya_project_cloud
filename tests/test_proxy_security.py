@@ -43,6 +43,8 @@ def test_public_http_urls_are_allowed(url: str) -> None:
         "http://router.lan/x",
         "http://nas.home.arpa/x",
         "http://service.internal/x",
+        "http://nas/x",
+        "https://intranet/live/index.m3u8",
         "http://127.0.0.1:8123/api",
         "http://10.0.0.5/x",
         "http://172.16.1.1/x",
