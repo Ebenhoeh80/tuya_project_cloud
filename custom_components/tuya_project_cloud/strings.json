@@ -476,11 +476,12 @@
     },
     "event": {
       "alarm_message": {
-        "name": "Person detection",
+        "name": "Alarm",
         "state_attributes": {
           "event_type": {
             "state": {
-              "human_detected": "Person detected"
+              "human_detected": "Person detected",
+              "doorbell_pressed": "Doorbell pressed"
             }
           }
         }
