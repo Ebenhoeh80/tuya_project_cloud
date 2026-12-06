@@ -28,12 +28,21 @@ EVENT_TYPES_BY_CMD: dict[str, str] = {
 }
 
 
-def _identity(raw: str) -> str:
-    """Return what identifies one alarm: its command, type and image paths.
+def _image_path(item: Any) -> str | None:
+    """Return the stable path of one image entry in the shadow payload.
 
-    Tuya signs the image URLs anew on every read, so the query string changes
-    while the image stays the same. Only the path identifies an image.
+    The status payload stores each image as encrypted data with a fresh IV on
+    every read, so it cannot identify an image. Such entries return None.
     """
+    if isinstance(item, list | tuple) and item and isinstance(item[0], str):
+        return item[0].split("?", 1)[0]
+    if isinstance(item, str):
+        return item.split("?", 1)[0]
+    return None
+
+
+def _identity(raw: str) -> str:
+    """Return what identifies one alarm: its command, type and image paths."""
     try:
         payload = json.loads(base64.b64decode(raw, validate=True))
     except (binascii.Error, ValueError, TypeError):
@@ -41,11 +50,7 @@ def _identity(raw: str) -> str:
     if not isinstance(payload, dict):
         return raw
     files = payload.get("files")
-    paths = (
-        [str(item).split("?", 1)[0] for item in files]
-        if isinstance(files, list)
-        else []
-    )
+    paths = [_image_path(item) for item in files] if isinstance(files, list) else []
     return json.dumps(
         {"cmd": payload.get("cmd"), "type": payload.get("type"), "files": paths},
         sort_keys=True,
@@ -89,7 +94,11 @@ def next_alarm_state(
 
 
 def _collect_entities(entry: Any) -> list[TuyaAlarmEvent]:
-    """Create one alarm event entity for each device that reports the code."""
+    """Create one alarm event entity for each device whose shadow reports it.
+
+    Events need the shadow value, because only the shadow carries stable image
+    paths. Devices without that value get no entity.
+    """
     coordinator = entry.runtime_data
     return [
         TuyaAlarmEvent(
@@ -102,7 +111,7 @@ def _collect_entities(entry: Any) -> list[TuyaAlarmEvent]:
             ALARM_MESSAGE_CODE,
         )
         for device in (coordinator.data or {}).values()
-        if ALARM_MESSAGE_CODE in device.status
+        if ALARM_MESSAGE_CODE in device.shadow
     ]
 
 
@@ -132,6 +141,13 @@ class TuyaAlarmEvent(TuyaProjectCloudEntity, EventEntity):
         """Initialize the entity without a baseline digest."""
         super().__init__(coordinator, device, description, dps_code)
         self._last_digest: str | None = None
+
+    @property
+    def dps_value(self) -> Any:
+        """Return the shadow value of the alarm message."""
+        device = self._tuya_device
+        prop = device.shadow.get(self._dps_code) if device else None
+        return prop.value if prop is not None else None
 
     @callback
     def _handle_coordinator_update(self) -> None:
