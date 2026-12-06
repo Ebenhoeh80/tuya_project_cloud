@@ -29,6 +29,7 @@ from custom_components.tuya_project_cloud.hls_ts import (
 from custom_components.tuya_project_cloud.stream_proxy import (
     BODY_TTL,
     FORMAT_WAIT_TIMEOUT,
+    FRAME_TICKS,
     RESOURCE_TTL,
     TuyaKeyView,
     TuyaPlaylistView,
@@ -521,7 +522,9 @@ async def test_playlist_uses_sliding_window_with_advancing_sequence() -> None:
         ]
 
     assert "#EXT-X-VERSION:6" in first
-    assert "#EXT-X-DISCONTINUITY-SEQUENCE:0" in third
+    # The first segment carried the session's DISCONTINUITY tag and has left the
+    # window by now, so the discontinuity sequence must have advanced (RFC 8216).
+    assert "#EXT-X-DISCONTINUITY-SEQUENCE:1" in third
     assert "#EXT-X-MEDIA-SEQUENCE:0" in first
     assert "#EXT-X-MEDIA-SEQUENCE:1" in second
     assert "#EXT-X-MEDIA-SEQUENCE:3" in third
@@ -934,6 +937,39 @@ async def test_frozen_playlist_forces_fresh_allocation() -> None:
 
 
 @pytest.mark.asyncio
+async def test_live_playlist_does_not_renew_on_every_poll() -> None:
+    """A growing live playlist polled after a few seconds must keep its session."""
+    proxy, token, allocate = _proxy()
+    session = _session(_growing_playlist(2), _growing_playlist(3))
+    with patch(
+        "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+        return_value=session,
+    ):
+        assert await proxy.playlist(token) is not None
+        proxy._playlist_state[token].last_new = time.monotonic() - 3.0
+        assert await proxy.playlist(token) is not None
+    assert allocate.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_discontinuity_tag_and_sequence_follow_generations() -> None:
+    """Each new allocation gets one DISCONTINUITY tag, and the sequence counts removed tags."""
+    proxy, token, _ = _proxy()
+    session = _session(_growing_playlist(2, "a"), _growing_playlist(3, "b"))
+    with patch(
+        "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+        return_value=session,
+    ):
+        await proxy.playlist(token)
+        proxy._allocations.pop(token)
+        text = await proxy.playlist(token)
+
+    assert text is not None
+    assert "#EXT-X-DISCONTINUITY-SEQUENCE:1" in text
+    assert text.count("#EXT-X-DISCONTINUITY\n") == 1
+
+
+@pytest.mark.asyncio
 async def test_playlist_keeps_key_rewrite_in_sliding_window() -> None:
     """The AES key stays local even after the window advances."""
     proxy, token, _ = _proxy()
@@ -1151,6 +1187,77 @@ async def test_encrypted_segments_get_continuous_timestamps_across_allocations()
     assert first_last is not None and second_first is not None
     assert second_first > first_last
     assert second_first - first_last < 90000
+    assert second_first - first_last == FRAME_TICKS
+
+
+@pytest.mark.asyncio
+async def test_rebase_handles_segments_that_are_not_block_aligned() -> None:
+    """Tuya segments with a non-16-byte length must still be rebased, not passed through."""
+    proxy, token, _ = _proxy()
+    rebase_playlist = PLAYLIST.replace(
+        "IV=0x1234", "IV=0x101112131415161718191a1b1c1d1e1f"
+    )
+    first_playlist = rebase_playlist.replace("segment1.ts", "old.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    second_playlist = rebase_playlist.replace("segment1.ts", "new.ts").replace(
+        "segment2.ts?token=SEGTOKEN2", ""
+    )
+    first_segment = _encrypted_segment(31.5)
+    base = int(1.5 * 90000)
+    clear = b"".join(
+        _ts_packet(base + index * 3600, base if index == 0 else None)
+        for index in range(3)
+    )
+    second_segment = encrypt_segment(clear, bytes(range(16)), bytes(range(16, 32)))
+    assert second_segment is not None and len(second_segment) % 16 != 0
+    polls = 0
+
+    async def fake_fetch(
+        url: str, **_kwargs: object
+    ) -> tuple[bytes, dict[str, str]] | None:
+        nonlocal polls
+        if url == UPSTREAM:
+            polls += 1
+            return (first_playlist if polls == 1 else second_playlist).encode(), {}
+        if "key.bin" in url:
+            return bytes(range(16)), {}
+        if "old.ts" in url:
+            return first_segment, {}
+        if "new.ts" in url:
+            return second_segment, {}
+        return None
+
+    with (
+        patch.object(proxy, "_fetch", side_effect=fake_fetch),
+        patch(
+            "custom_components.tuya_project_cloud.stream_proxy.get_url",
+            return_value="http://ha.invalid:8123",
+        ),
+    ):
+        first_playlist_text = await proxy.playlist(token)
+        proxy.invalidate(token)
+        second_playlist_text = await proxy.playlist(token)
+        assert first_playlist_text is not None and second_playlist_text is not None
+        first_resource = _segment_paths(first_playlist_text)[0].rsplit("/", 1)[-1]
+        second_resource = _segment_paths(second_playlist_text)[-1].rsplit("/", 1)[-1]
+        first_body = await proxy.resource(
+            token, "segment", first_resource.removesuffix(".ts")
+        )
+        second_body = await proxy.resource(
+            token, "segment", second_resource.removesuffix(".ts")
+        )
+
+    assert first_body is not None and second_body is not None
+    first_clear = decrypt_segment(first_body[0], bytes(range(16)), bytes(range(16, 32)))
+    second_clear = decrypt_segment(
+        second_body[0], bytes(range(16)), bytes(range(16, 32))
+    )
+    assert first_clear is not None and second_clear is not None
+    _, first_last = timestamps(first_clear)
+    second_first, _ = timestamps(second_clear)
+    assert first_last is not None and second_first is not None
+    assert second_first - first_last == FRAME_TICKS
 
 
 @pytest.mark.asyncio

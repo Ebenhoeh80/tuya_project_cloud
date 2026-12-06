@@ -13,11 +13,127 @@
 ### English
 
 - **Docs:** The README is now available in English (primary), German, French and Spanish (`README.de.md`, `README.fr.md`, `README.es.md`). The embedded German section was removed from `README.md`; `README.de.md` is the German version.
+- **Fix:** Timestamp rebasing used a strict AES decrypt and encrypt. Tuya segments whose length is not a multiple of 16 bytes were passed through without rebasing, which left a timeline jump at that boundary. The rebase path now uses the tail-tolerant helpers that the rest of the proxy already uses. A regression test covers a three-packet segment.
 
 <details>
 <summary>Deutsch</summary>
 
 - **Doku:** Die README ist jetzt auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch verfügbar (`README.de.md`, `README.fr.md`, `README.es.md`). Der eingebettete deutsche Abschnitt wurde aus `README.md` entfernt; `README.de.md` ist die deutsche Fassung.
+- **Fix:** Die Zeitstempel-Korrektur nutzte eine strikte AES-Entschlüsselung und -Verschlüsselung. Tuya-Segmente, deren Länge kein Vielfaches von 16 Byte ist, wurden unverändert durchgereicht, ohne umgeschrieben zu werden. Dadurch blieb an dieser Grenze ein Zeitsprung. Der Rebase-Pfad nutzt jetzt die Helfer mit Rest-Toleranz, die der übrige Proxy bereits nutzt. Ein Regressionstest deckt ein Segment mit drei Paketen ab.
+
+</details>
+
+## [0.4.42-beta.6] - 2026-12-05
+
+### English
+
+- **Cause:** The timeline rebase added one frame twice at every segment boundary and used a 25 fps frame length (3600 ticks) for Tuya's 29.97 fps stream. Measured in Home Assistant's own HLS output: a 4197-tick (about 46 ms) gap in the fMP4 `tfdt` timeline at every 2 s segment boundary. The player receives this as a timeline discontinuity on every segment, and its decoder restarts about every two seconds.
+- **Fix:** The frame length is 3003 ticks (29.97 fps), and the next DTS is advanced by exactly one frame.
+- **Risk:** Only the DTS timeline of battery HLS cameras changes; segment bytes, keys and audio removal are unchanged. A camera with a different frame rate would need its own frame length.
+- **Result:** The existing continuity test now asserts the exact frame step; the full suite passes (453 tests), `ruff check` and `ruff format --check` are clean. Live validation on Home Assistant follows in this release.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Die Zeitachsen-Korrektur hat an jeder Segmentgrenze einen Frame doppelt addiert und für den 29,97-fps-Stream von Tuya eine Framelänge von 25 fps (3600 Ticks) verwendet. In der eigenen HLS-Ausgabe von Home Assistant gemessen: An jeder 2-Sekunden-Segmentgrenze eine Lücke von 4197 Ticks (rund 46 ms) in der fMP4-`tfdt`-Zeitachse. Der Player erhält das bei jedem Segment als Zeitachsen-Diskontinuität, der Decoder startet etwa alle zwei Sekunden neu.
+- **Lösung:** Die Framelänge ist 3003 Ticks (29,97 fps), und der nächste DTS-Wert rückt genau um einen Frame vor.
+- **Risiko:** Nur die DTS-Zeitachse der HLS-Akku-Kameras ändert sich; Segmentbytes, Schlüssel und Audio-Entfernung bleiben unverändert. Eine Kamera mit anderer Bildrate bräuchte eine eigene Framelänge.
+- **Ergebnis:** Der bestehende Kontinuitätstest prüft jetzt den exakten Frame-Schritt; die vollständige Suite läuft grün (453 Tests), `ruff check` und `ruff format --check` sind sauber. Die Live-Prüfung auf Home Assistant folgt in diesem Release.
+
+</details>
+
+## [0.4.42-beta.5] - 2026-12-05
+
+### English
+
+- **Cause:** Battery cameras stream HLS only. Home Assistant's go2rtc WebRTC provider was still attached to them, so the frontend was offered WebRTC first. go2rtc cannot answer WebRTC for this HLS source: a live probe received an error event within 0.2 s, while the mains pan/tilt camera receives an answer within 0.3 s. The frontend does not fall back and keeps the loading animation.
+- **Fix:** Battery cameras with HLS as their source no longer keep a go2rtc WebRTC provider. The frontend therefore advertises HLS only and uses the HLS stream that was verified to be playable.
+- **Risk:** Battery cameras lose the (non-working) go2rtc WebRTC path. Mains cameras and the optional native WebRTC are unchanged.
+- **Result:** Two regression tests; the full suite passes apart from the existing timing-sensitive shadow test. Live validation on Home Assistant follows in this release.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Akku-Kameras streamen nur per HLS. An ihnen hing trotzdem der WebRTC-Provider von go2rtc in Home Assistant, daher bot das Frontend zuerst WebRTC an. go2rtc kann für diese HLS-Quelle kein WebRTC beantworten: Ein Live-Test erhielt innerhalb von 0,2 s ein Fehler-Event, während die netzbetriebene Pan/Tilt-Kamera innerhalb von 0,3 s eine Answer erhält. Das Frontend fällt nicht zurück und bleibt bei der Ladeanimation.
+- **Lösung:** Akku-Kameras mit HLS-Quelle behalten keinen go2rtc-WebRTC-Provider mehr. Das Frontend bietet deshalb nur HLS an und nutzt den HLS-Stream, dessen Abspielbarkeit verifiziert wurde.
+- **Risiko:** Akku-Kameras verlieren den (nicht funktionierenden) go2rtc-WebRTC-Pfad. Netzbetriebene Kameras und das optionale native WebRTC bleiben unverändert.
+- **Ergebnis:** Zwei Regressionstests; die vollständige Suite läuft bis auf den bestehenden zeitabhängigen Shadow-Test grün. Die Live-Prüfung auf Home Assistant folgt in diesem Release.
+
+</details>
+
+## [0.4.42-beta.4] - 2026-12-05
+
+### English
+
+- **Cause under test:** For battery cameras the integration enables Home Assistant's stream preload. HA then opens an additional upstream session to the same source, while the battery device serves one short session at a time. This is a hypothesis for the video stall, not yet confirmed.
+- **Change:** Battery (HLS) cameras set `preload_stream` to off; mains-powered cameras keep it on.
+- **Risk:** Stream start for battery cameras may take slightly longer. The preload was added against a hang in Home Assistant's stop path; if that hang returns, this change is the first thing to revert.
+- **Result:** Two tests cover the preference for both camera types. The full suite passes apart from the existing timing-sensitive shadow test.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Zu prüfende Ursache:** Bei Akku-Kameras aktiviert die Integration das Stream-Vorladen von Home Assistant. HA öffnet dann eine zusätzliche Upstream-Session zur selben Quelle, während das Akku-Gerät jeweils nur eine kurze Session bedient. Das ist eine Hypothese für den Videostillstand, noch nicht bestätigt.
+- **Änderung:** Bei Akku-Kameras (HLS) wird `preload_stream` ausgeschaltet; netzbetriebene Kameras behalten es.
+- **Risiko:** Der Streamstart bei Akku-Kameras kann etwas länger dauern. Das Vorladen wurde gegen einen Hänger im Stop-Pfad von Home Assistant eingeführt; kehrt dieser Hänger zurück, ist diese Änderung als Erstes zurückzunehmen.
+- **Ergebnis:** Zwei Tests decken die Einstellung für beide Kameratypen ab. Die vollständige Suite läuft bis auf den bestehenden zeitabhängigen Shadow-Test grün.
+
+</details>
+
+## [0.4.42-beta.3] - 2026-12-05
+
+### English
+
+- **Cause:** The local playlist emitted `#EXT-X-DISCONTINUITY-SEQUENCE` from the allocation generation. Generations advance on renewals that add no segment, and a session boundary did not always carry a `#EXT-X-DISCONTINUITY` tag. Live measurement: at a session boundary the window showed no tag and the sequence stayed at 0 while the first segment of the previous session had already left the window. Clients cannot align the timeline reliably in that state (RFC 8216).
+- **Fix:** The proxy counts the discontinuity tags that leave the window and publishes that count. Every session boundary within the window gets its own tag.
+- **Risk:** Only the playlist tags change. Segment bytes, timestamps, keys and audio removal are unchanged. One existing test asserted the old constant 0; it now asserts the RFC-conform value.
+- **Result:** One new regression test and the adjusted sliding-window test. The full suite passes (451 tests), `ruff check` and `ruff format --check` are clean. A live playlist check shows the tag at the session boundary and the counter at 1 after the old session leaves the window.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Die lokale Playlist hat `#EXT-X-DISCONTINUITY-SEQUENCE` aus der Allokationsgeneration abgeleitet. Generationen zählen auch Erneuerungen ohne neues Segment mit, und ein Sessionwechsel trug nicht immer ein `#EXT-X-DISCONTINUITY`-Tag. Live gemessen: Am Sessionwechsel fehlte das Tag im Fenster, und die Sequenz blieb bei 0, obwohl das erste Segment der vorigen Session das Fenster bereits verlassen hatte. Ein Client kann die Zeitachse in diesem Zustand nicht zuverlässig abgleichen (RFC 8216).
+- **Lösung:** Der Proxy zählt die DISCONTINUITY-Tags, die das Fenster verlassen, und veröffentlicht diesen Zähler. Jeder Sessionwechsel im Fenster bekommt sein eigenes Tag.
+- **Risiko:** Nur die Playlist-Tags ändern sich. Segmentbytes, Zeitstempel, Schlüssel und Audio-Entfernung bleiben unverändert. Ein bestehender Test hat die alte Konstante 0 erwartet; er erwartet jetzt den RFC-konformen Wert.
+- **Ergebnis:** Ein neuer Regressionstest und der angepasste Sliding-Window-Test. Die vollständige Suite läuft grün (451 Tests), `ruff check` und `ruff format --check` sind sauber. Eine Live-Prüfung der Playlist zeigt das Tag am Sessionwechsel und den Zähler auf 1, nachdem die alte Session das Fenster verlassen hat.
+
+</details>
+
+## [0.4.42-beta.2] - 2026-12-05
+
+### English
+
+- **Cause:** The HLS proxy treated a live playlist as frozen after 2 seconds without a new segment. Tuya publishes a new 2-second segment only every few seconds, so on almost every playlist poll the proxy requested a new Tuya session. Each new session restarted the window with its first two segments. Measured live against the door viewer: one new allocation per poll, while a single session delivers about 30 seconds of media.
+- **Fix:** The stale timeout is 8 seconds, so a session is renewed only after several segment durations without progress, or when its allocation expires.
+- **Risk:** A frozen session is renewed up to 6 seconds later than before. Playback progress, key handling and audio removal are unchanged.
+- **Result:** One regression test; it fails with the old 2-second timeout and passes now. The full suite passes, and `ruff check` and `ruff format --check` are clean.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Der HLS-Proxy hat eine Live-Playlist nach 2 Sekunden ohne neues Segment als eingefroren betrachtet. Tuya liefert nur alle paar Sekunden ein neues 2-Sekunden-Segment, daher hat der Proxy bei fast jeder Playlist-Abfrage eine neue Tuya-Session angefordert. Jede neue Session hat das Fenster mit ihren ersten zwei Segmenten neu begonnen. Live am Türspion gemessen: eine neue Allokation pro Abfrage, während eine einzelne Session etwa 30 Sekunden Medien liefert.
+- **Lösung:** Der Stale-Timeout beträgt 8 Sekunden. Eine Session wird erst nach mehreren Segmentdauern ohne Fortschritt oder bei Ablauf der Allokation erneuert.
+- **Risiko:** Eine eingefrorene Session wird bis zu 6 Sekunden später erneuert als bisher. Wiedergabefortschritt, Schlüsselbehandlung und Audio-Entfernung bleiben unverändert.
+- **Ergebnis:** Ein Regressionstest; er schlägt mit dem alten 2-Sekunden-Timeout fehl und besteht jetzt. Die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
+
+</details>
+
+## [0.4.42-beta.1] - 2026-12-05
+
+### English
+
+- **Cause:** Tuya muxes every HLS segment on its own and restarts the MPEG-TS continuity counters at 0. FFmpeg marks the last PES packet before each jump as corrupt, so one frame is lost at every segment boundary. The live "Packet corrupt" messages of the door viewer's stream worker match this pattern.
+- **Fix:** The proxy now continues each PID's continuity counter from the preceding segment of the same window (`continue_counters` in `hls_ts.py`, stored per segment as `cc_end`). Packets without payload and null packets are unchanged; a PID without a known predecessor keeps its original counters.
+- **Risk:** Only the continuity counter bits of payload packets change. Timestamps, encryption and audio removal are unchanged. This beta is meant to show whether the counter fix alone is enough for stable video on the door viewer; the root cause of the remaining playback stall is not yet confirmed.
+- **Result:** Five new unit tests; the full suite passes, and `ruff check` and `ruff format --check` are clean.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Ursache:** Tuya muxt jedes HLS-Segment eigenständig und setzt die MPEG-TS-Continuity-Counter bei 0 zurück. FFmpeg markiert das letzte PES-Paket vor jedem Sprung als korrupt, dadurch geht an jeder Segmentgrenze ein Frame verloren. Die Meldungen „Packet corrupt“ des Stream-Workers beim Türspion passen zu diesem Muster.
+- **Lösung:** Der Proxy setzt den Continuity-Counter jedes PIDs ab dem vorangehenden Segment desselben Fensters fort (`continue_counters` in `hls_ts.py`, je Segment als `cc_end` gespeichert). Pakete ohne Payload und Null-Pakete bleiben unverändert; ein PID ohne bekannten Vorgänger behält seine ursprünglichen Counter.
+- **Risiko:** Nur die Continuity-Counter-Bits von Payload-Paketen ändern sich. Zeitstempel, Verschlüsselung und Audio-Entfernung bleiben unverändert. Dieses Beta soll zeigen, ob die Counter-Korrektur allein für stabiles Video am Türspion reicht; die Ursache des verbleibenden Wiedergabe-Stillstands ist noch nicht bestätigt.
+- **Ergebnis:** Fünf neue Unit-Tests; die vollständige Suite läuft grün, `ruff check` und `ruff format --check` sind sauber.
 
 </details>
 

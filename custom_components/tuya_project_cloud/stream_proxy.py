@@ -28,9 +28,8 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from .api import TuyaApiError
 from .const import DOMAIN
 from .hls_ts import (
-    decrypt,
+    continue_counters,
     decrypt_segment,
-    encrypt,
     encrypt_segment,
     is_later,
     pes_timestamps,
@@ -145,7 +144,9 @@ FALLBACK_BASE_URL = "http://localhost:8123"
 PLAYLIST_WINDOW = 4
 # Tuya can leave a signed playlist reachable but frozen when its session
 # expires. Without a fetch error the worker would simply run out of segments.
-PLAYLIST_STALE_TIMEOUT = 2.0
+# Live sessions publish one 2 s segment every few seconds, so a shorter timeout
+# renews on almost every poll and each new session restarts the window.
+PLAYLIST_STALE_TIMEOUT = 8.0
 # A frozen session that keeps yielding no new segment must not trigger an
 # allocation on every playlist poll. This bounds the retry rate without
 # delaying the first renewal after real playback progress.
@@ -162,7 +163,7 @@ KNOWN_GENERATIONS = 1
 # provider with a permanently tiny window cannot stall the stream forever.
 FORMAT_WAIT_TIMEOUT = 10.0
 # One video frame at 25 fps, used to connect consecutive segments.
-FRAME_TICKS = 90000 // 25
+FRAME_TICKS = 3003  # one frame of Tuya's 29.97 fps main stream (90000 * 1001 / 30000)
 # A freshly allocated segment can be fetched before its first video PES
 # packet exists. Retry briefly instead of caching a PCR-only fragment.
 SEGMENT_RETRIES = 6
@@ -218,6 +219,8 @@ class _Segment:
     rebase_reference: int | None = None
     first_dts: int | None = None
     last_dts: int | None = None
+    # Continuity counter per PID after this segment, for the next segment.
+    cc_end: dict[int, int] | None = None
 
 
 @dataclass
@@ -226,6 +229,10 @@ class _PlaylistState:
 
     segments: list[_Segment] = field(default_factory=list)
     sequence: int = 0
+    # Number of DISCONTINUITY tags that have left the window. RFC 8216 requires
+    # this exact count; the allocation generation also advances on renewals
+    # that add no segment and therefore cannot stand in for it.
+    discontinuity_sequence: int = 0
     last_new: float = 0.0
     last_renewal: float = 0.0
     generation: int = 0
@@ -743,7 +750,7 @@ class TuyaStreamProxy:
                         "#EXT-X-VERSION:6\n"
                         f"#EXT-X-TARGETDURATION:{target_duration}\n"
                         f"#EXT-X-MEDIA-SEQUENCE:{state.sequence}\n"
-                        f"#EXT-X-DISCONTINUITY-SEQUENCE:{allocation.generation}\n"
+                        f"#EXT-X-DISCONTINUITY-SEQUENCE:{state.discontinuity_sequence}\n"
                     )
                     self._prune()
                     return state.text
@@ -761,6 +768,8 @@ class TuyaStreamProxy:
                     and cached[1] != state.video_config
                 ):
                     state.sequence += 1
+                    if item.discontinuity:
+                        state.discontinuity_sequence += 1
                     continue
                 kept.append(item)
             state.segments = kept
@@ -803,6 +812,19 @@ class TuyaStreamProxy:
             fresh[0] = (identity, replace(segment, discontinuity=True))
             state.pending_discontinuity = False
 
+        # Every allocation boundary needs its own tag, even when the first
+        # playlist of the new session was still empty or the pending flag was
+        # consumed earlier. Without it, FFmpeg keeps demuxing the old session.
+        previous_generation = state.segments[-1].generation if state.segments else None
+        if (
+            fresh
+            and previous_generation is not None
+            and previous_generation != allocation.generation
+        ):
+            identity, segment = fresh[0]
+            if not segment.discontinuity:
+                fresh[0] = (identity, replace(segment, discontinuity=True))
+
         # A renewed session may publish several segments in one playlist poll.
         # Advertise all of them instead of throttling the window to a single new
         # segment per allocation. The sliding window still bounds the playlist
@@ -810,6 +832,9 @@ class TuyaStreamProxy:
         combined = state.segments + [segment for _, segment in fresh]
         dropped = max(0, len(combined) - PLAYLIST_WINDOW)
         state.sequence += dropped
+        state.discontinuity_sequence += sum(
+            1 for item in combined[:dropped] if item.discontinuity
+        )
         state.segments = combined[dropped:]
         state.known.update((identity, allocation.generation) for identity, _ in fresh)
         if generation_changed:
@@ -845,15 +870,12 @@ class TuyaStreamProxy:
         if any(segment.resource_id in advertised for _, segment in fresh):
             state.last_new = time.monotonic()
 
-        first_generation = (
-            state.segments[0].generation if state.segments else state.generation
-        )
         lines = [
             "#EXTM3U",
             "#EXT-X-VERSION:6",
             f"#EXT-X-TARGETDURATION:{state.target_duration}",
             f"#EXT-X-MEDIA-SEQUENCE:{state.sequence}",
-            f"#EXT-X-DISCONTINUITY-SEQUENCE:{first_generation}",
+            f"#EXT-X-DISCONTINUITY-SEQUENCE:{state.discontinuity_sequence}",
         ]
         current_key = ""
         for segment in state.segments:
@@ -958,7 +980,7 @@ class TuyaStreamProxy:
             _LOGGER.debug("Cannot fetch HLS key for timestamp rebasing")
             return encrypted, False, True
         key = key_resource[0]
-        clear = decrypt(encrypted, key, meta.iv)
+        clear = decrypt_segment(encrypted, key, meta.iv)
         if clear is None:
             _LOGGER.debug("Cannot decrypt HLS segment for timestamp rebasing")
             return encrypted, False, True
@@ -1007,7 +1029,14 @@ class TuyaStreamProxy:
             # measured anywhere in the window or from the global counter.
             highest = state.next_dts
             for item in state.segments:
-                for value in (item.first_dts, item.last_dts):
+                # A measured last DTS is one frame behind the next expected DTS.
+                candidates = (
+                    item.first_dts,
+                    None
+                    if item.last_dts is None
+                    else (item.last_dts + FRAME_TICKS) % (1 << 33),
+                )
+                for value in candidates:
                     if value is not None and (
                         highest is None or is_later(value, highest)
                     ):
@@ -1016,9 +1045,9 @@ class TuyaStreamProxy:
                 highest is None or is_later(reference, highest)
             ):
                 highest = reference
-            target = (
-                (highest + FRAME_TICKS) % (1 << 33) if highest is not None else None
-            )
+            # `highest` already is the next expected DTS; adding a frame here
+            # again made every segment boundary 2 frames long.
+            target = highest
             offset = (
                 (target - first) % (1 << 33)
                 if target is not None and not is_later(first, target)
@@ -1036,6 +1065,12 @@ class TuyaStreamProxy:
                 offset,
             )
             patched = shift(clear, offset)
+            previous_cc = (
+                state.segments[position - 1].cc_end
+                if position is not None and position > 0
+                else None
+            )
+            patched, cc_end = continue_counters(patched, previous_cc or {})
             state.rebased_generation = max(meta.generation, state.rebased_generation)
             patched_first, patched_last = timestamps(patched)
             if patched_last is not None:
@@ -1047,8 +1082,9 @@ class TuyaStreamProxy:
                     segment,
                     first_dts=patched_first,
                     last_dts=patched_last,
+                    cc_end=cc_end,
                 )
-        rewritten = encrypt(patched, key, meta.iv)
+        rewritten = encrypt_segment(patched, key, meta.iv)
         if rewritten is None:
             return encrypted, False, True
         return rewritten, True, True
