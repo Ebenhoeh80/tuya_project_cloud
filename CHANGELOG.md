@@ -8,6 +8,19 @@
 </details>
 
 
+## [0.4.42-beta.11] - 2026-12-06
+
+### English
+
+- **Fix:** The alarm event entity still fired repeatedly after 0.4.42-beta.10, which had claimed to fix it. The status payload stores each image encrypted with a fresh IV on every read, so the same image looked new on every poll. The alarm entity now reads the shadow value, where the image paths are stable, and identifies an alarm by its command, type and image path. Entries without a stable path add nothing to the identity. The entity is created only for devices whose shadow reports the alarm.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Fehlerbehebung:** Die Alarm-Ereignis-Entität hat nach 0.4.42-beta.10 weiter wiederholt ausgelöst, obwohl dieses Release den Fehler behoben haben sollte. Die Statusnutzlast speichert jedes Bild verschlüsselt mit einem bei jedem Lesen neuen IV; dasselbe Bild wirkte deshalb bei jeder Abfrage neu. Die Alarm-Entität liest jetzt den Shadow-Wert, dort sind die Bildpfade stabil, und erkennt einen Alarm über Befehl, Typ und Bildpfad. Einträge ohne stabilen Pfad tragen nichts zur Identität bei. Die Entität entsteht nur für Geräte, deren Shadow den Alarm meldet.
+
+</details>
+
 ## [0.4.42-beta.10] - 2026-12-06
 
 ### English
