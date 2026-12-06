@@ -97,3 +97,33 @@ def test_digest_does_not_contain_the_payload() -> None:
     assert digest is not None
     assert "secret-file-reference" not in digest
     assert raw not in digest
+
+
+def _shadow_payload(path: str) -> str:
+    body = json.dumps(
+        {"v": "3.0", "files": [[path, "name-1"]], "cmd": "ipc_human", "type": "image"}
+    )
+    return base64.b64encode(body.encode()).decode()
+
+
+def _encrypted_payload(iv: str) -> str:
+    entry = {"data": "c2VjcmV0" + iv, "keyId": "k1", "iv": iv}
+    body = json.dumps(
+        {"v": "3.0", "files": [entry], "cmd": "ipc_human", "type": "image"}
+    )
+    return base64.b64encode(body.encode()).decode()
+
+
+def test_shadow_image_path_identifies_detection() -> None:
+    first, _ = next_alarm_state(None, _shadow_payload("/a/img-1.jpg"))
+    assert next_alarm_state(first, _shadow_payload("/a/img-1.jpg")) == (first, None)
+    digest, event = next_alarm_state(first, _shadow_payload("/a/img-2.jpg"))
+    assert digest != first
+    assert event == "human_detected"
+
+
+def test_encrypted_status_entries_never_fire_repeatedly() -> None:
+    """Each status read re-encrypts the image with a new IV; no event may follow."""
+    first, _ = next_alarm_state(None, _encrypted_payload("iv-1"))
+    for iv in ("iv-2", "iv-3", "iv-4"):
+        assert next_alarm_state(first, _encrypted_payload(iv)) == (first, None)
