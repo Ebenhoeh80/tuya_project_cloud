@@ -28,11 +28,35 @@ EVENT_TYPES_BY_CMD: dict[str, str] = {
 }
 
 
+def _identity(raw: str) -> str:
+    """Return what identifies one alarm: its command, type and image paths.
+
+    Tuya signs the image URLs anew on every read, so the query string changes
+    while the image stays the same. Only the path identifies an image.
+    """
+    try:
+        payload = json.loads(base64.b64decode(raw, validate=True))
+    except (binascii.Error, ValueError, TypeError):
+        return raw
+    if not isinstance(payload, dict):
+        return raw
+    files = payload.get("files")
+    paths = (
+        [str(item).split("?", 1)[0] for item in files]
+        if isinstance(files, list)
+        else []
+    )
+    return json.dumps(
+        {"cmd": payload.get("cmd"), "type": payload.get("type"), "files": paths},
+        sort_keys=True,
+    )
+
+
 def _digest(raw: Any) -> str | None:
-    """Return a digest of a non-empty alarm value, or None."""
+    """Return a digest of a non-empty alarm value's identity, or None."""
     if not isinstance(raw, str) or not raw:
         return None
-    return hashlib.sha256(raw.encode()).hexdigest()
+    return hashlib.sha256(_identity(raw).encode()).hexdigest()
 
 
 def _event_type(raw: str) -> str | None:

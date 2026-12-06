@@ -21,6 +21,32 @@ def test_first_value_sets_baseline_without_event() -> None:
     assert event is None
 
 
+def _signed_payload(path: str, signature: str) -> str:
+    body = json.dumps(
+        {
+            "v": "3.0",
+            "files": [f"https://cdn.example/{path}?sig={signature}"],
+            "cmd": "ipc_human",
+            "type": "image",
+        }
+    )
+    return base64.b64encode(body.encode()).decode()
+
+
+def test_resigned_same_image_is_not_a_new_event() -> None:
+    first, _ = next_alarm_state(None, _signed_payload("img-1.jpg", "aaa"))
+    digest, event = next_alarm_state(first, _signed_payload("img-1.jpg", "bbb"))
+    assert digest == first
+    assert event is None
+
+
+def test_new_image_path_is_a_new_event() -> None:
+    first, _ = next_alarm_state(None, _signed_payload("img-1.jpg", "aaa"))
+    digest, event = next_alarm_state(first, _signed_payload("img-2.jpg", "aaa"))
+    assert digest != first
+    assert event == "human_detected"
+
+
 def test_identical_value_is_not_a_new_event() -> None:
     first, _ = next_alarm_state(None, _payload("ipc_human"))
     digest, event = next_alarm_state(first, _payload("ipc_human"))
