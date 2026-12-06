@@ -13,11 +13,17 @@
 ### English
 
 - **Efficiency:** Legacy functions and specifications that the cloud reports as unsupported are no longer requested on every status refresh. They are retried after one hour. Devices that work keep their data; nothing is removed.
+- **Security:** The local HLS proxy refuses single-label host names such as `http://nas/...`. Those names resolve only through the local search domain. Public Tuya stream hosts are unchanged. `SECURITY.md` describes this precisely.
+- **New:** Event entity `Person detection` for devices that report `alarm_message`. It fires `human_detected` when the device reports a human detection (`cmd: ipc_human`). The first value after start only sets a baseline, so a restart does not replay the last detection. Existing entities are unchanged.
+- **Changed:** `add_ele` (energy) is a plain measurement in kWh instead of a `total_increasing` counter. The value is unchanged. Long-term statistics no longer read each change as a meter reading, so the history of this entity ends at the upgrade. The shadow energy sensors are unchanged.
 
 <details>
 <summary>Deutsch</summary>
 
 - **Effizienz:** Legacy-Funktionen und -Spezifikationen, die die Cloud als nicht unterstützt meldet, werden nicht mehr bei jeder Statusaktualisierung angefragt, sondern nach einer Stunde erneut. Funktionierende Geräte behalten ihre Daten; nichts wird entfernt.
+- **Sicherheit:** Der lokale HLS-Proxy lehnt Hostnamen ohne Punkt ab, etwa `http://nas/...`. Solche Namen werden nur über die lokale Suchdomäne aufgelöst. Öffentliche Tuya-Stream-Hosts sind unverändert. `SECURITY.md` beschreibt das genau.
+- **Neu:** Ereignis-Entität `Personenerkennung` für Geräte, die `alarm_message` melden. Sie löst `human_detected` aus, wenn das Gerät eine Personenerkennung meldet (`cmd: ipc_human`). Der erste Wert nach dem Start setzt nur die Basis, ein Neustart wiederholt also nicht die letzte Erkennung. Bestehende Entitäten bleiben unverändert.
+- **Geändert:** `add_ele` (Energie) ist jetzt eine einfache Messung in kWh statt eines `total_increasing`-Zählers. Der Wert bleibt gleich. Die Langzeitstatistik liest nicht mehr jede Änderung als Zählerstand, daher endet die Historie dieser Entität mit dem Update. Die Energiesensoren aus dem Shadow bleiben unverändert.
 
 </details>
 
