@@ -112,7 +112,11 @@ def is_allowed_upstream(url: str) -> bool:
         # Short, numeric or hex IPv4 forms such as 127.1, 2130706433 or 0x7f.1
         # are resolved to real addresses by the system resolver. Refuse every
         # host made only of such parts instead of trusting it as a name.
-        return _NUMERIC_HOST.fullmatch(host) is None
+        if _NUMERIC_HOST.fullmatch(host) is not None:
+            return False
+        # A single-label name such as "nas" only resolves through the local
+        # search domain. Public upstreams always carry a dotted name.
+        return "." in host
     # An IPv4-mapped IPv6 literal must be judged by the IPv4 address inside it.
     mapped = getattr(address, "ipv4_mapped", None)
     if mapped is not None:
