@@ -8,7 +8,7 @@
 </details>
 
 
-## [Unreleased]
+## [0.4.42-beta.8] - 2026-12-06
 
 ### English
 
