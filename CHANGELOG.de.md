@@ -5,6 +5,12 @@
 
 ---
 
+## [0.4.42-beta.11] - 2026-12-06
+
+- **Fehlerbehebung:** Die Alarm-Ereignis-Entität hat nach 0.4.42-beta.10 weiter wiederholt ausgelöst, obwohl dieses Release den Fehler behoben haben sollte. Die Statusnutzlast speichert jedes Bild verschlüsselt mit einem bei jedem Lesen neuen IV; dasselbe Bild wirkte deshalb bei jeder Abfrage neu. Die Alarm-Entität liest jetzt den Shadow-Wert, dort sind die Bildpfade stabil, und erkennt einen Alarm über Befehl, Typ und Bildpfad. Einträge ohne stabilen Pfad tragen nichts zur Identität bei. Die Entität entsteht nur für Geräte, deren Shadow den Alarm meldet.
+
+---
+
 ## [0.4.42-beta.10] - 2026-12-06
 
 - **Fehlerbehebung:** Die Alarm-Ereignis-Entität hat ohne Erkennung wiederholt ausgelöst. Tuya stellt die Bild-URL bei jedem Lesen neu signiert aus, und die Entität hat jede neue Signatur als neue Erkennung gewertet. Ereignisse werden jetzt über den Bildpfad erkannt, eine neu signierte URL ist kein neues Ereignis. Betroffen waren auch 0.4.42-beta.8 und 0.4.42-beta.9; dort feuerte die Entität etwa alle 30 bis 40 Sekunden.
