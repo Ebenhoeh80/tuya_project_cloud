@@ -8,6 +8,23 @@
 </details>
 
 
+## [0.4.42-beta.14] - 2026-12-06
+
+### English
+
+- **Fix:** The alarm event entity no longer fires on every poll. It reads the shadow value and identifies an alarm by its command, type and image path. In a live check on 0.4.42-beta.13 the digest did not change over about 20 minutes, and the last event matched the cloud time of the shadow property.
+- **Not fully explained:** Why 0.4.42-beta.11 still fired repeatedly is not established. The diagnostic traces of 0.4.42-beta.13 showed no change during the check. Please report repeated events with the version number.
+- **Removed:** The temporary diagnostic trace of 0.4.42-beta.13.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Fehlerbehebung:** Die Alarm-Ereignis-Entität löst nicht mehr bei jeder Abfrage aus. Sie liest den Shadow-Wert und erkennt einen Alarm über Befehl, Typ und Bildpfad. In einer Live-Prüfung mit 0.4.42-beta.13 änderte sich der Digest etwa 20 Minuten lang nicht, und das letzte Ereignis stimmte mit der Cloud-Zeit der Shadow-Eigenschaft überein.
+- **Nicht vollständig erklärt:** Warum 0.4.42-beta.11 weiter wiederholt ausgelöst hat, ist nicht geklärt. Die Diagnose-Traces von 0.4.42-beta.13 zeigten während der Prüfung keine Änderung. Wiederholte Ereignisse bitte mit der Versionsnummer melden.
+- **Entfernt:** Der vorübergehende Diagnose-Trace aus 0.4.42-beta.13.
+
+</details>
+
 ## [0.4.42-beta.13] - 2026-12-06
 
 ### English
