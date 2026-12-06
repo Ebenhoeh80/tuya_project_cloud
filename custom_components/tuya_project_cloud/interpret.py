@@ -57,12 +57,15 @@ INTERPRETATIONS: dict[str, DpsSensorInterpretation] = {
         state_class=SensorStateClass.MEASUREMENT,
         precision=1,
     ),
+    # add_ele reports a single energy value, not a verified running counter: a
+    # plug that ran nine wash cycles shows 0.001 kWh. It is therefore a plain
+    # measurement without a total state class, so statistics do not read each
+    # change as a meter reading.
     "add_ele": DpsSensorInterpretation(
         translation_key="dps_energy_value",
-        device_class=SensorDeviceClass.ENERGY,
         native_unit="kWh",
         suggested_unit="kWh",
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.MEASUREMENT,
         precision=3,
     ),
     # Room sensors such as a TH06 temperature/humidity sensor. Verified on

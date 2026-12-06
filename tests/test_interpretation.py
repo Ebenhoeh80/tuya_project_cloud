@@ -132,9 +132,9 @@ async def test_interpreted_sensors_match_native_tuya() -> None:
 
     energy = sensors["add_ele"]
     assert energy.native_value == 0.001
-    assert energy.device_class is SensorDeviceClass.ENERGY
+    assert energy.device_class is None
     assert energy.native_unit_of_measurement == "kWh"
-    assert energy.state_class is SensorStateClass.TOTAL_INCREASING
+    assert energy.state_class is SensorStateClass.MEASUREMENT
     assert energy.entity_description.translation_key == "dps_energy_value"
     assert energy.suggested_display_precision == 3
     assert energy.unique_id == "dev1_add_ele"

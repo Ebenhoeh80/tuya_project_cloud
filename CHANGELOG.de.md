@@ -8,6 +8,9 @@
 ## [Unreleased]
 
 - **Effizienz:** Legacy-Funktionen und -Spezifikationen, die die Cloud als nicht unterstützt meldet, werden nicht mehr bei jeder Statusaktualisierung angefragt, sondern nach einer Stunde erneut. Funktionierende Geräte behalten ihre Daten; nichts wird entfernt.
+- **Sicherheit:** Der lokale HLS-Proxy lehnt Hostnamen ohne Punkt ab, etwa `http://nas/...`. Solche Namen werden nur über die lokale Suchdomäne aufgelöst. Öffentliche Tuya-Stream-Hosts sind unverändert. `SECURITY.md` beschreibt das genau.
+- **Neu:** Ereignis-Entität `Personenerkennung` für Geräte, die `alarm_message` melden. Sie löst `human_detected` aus, wenn das Gerät eine Personenerkennung meldet (`cmd: ipc_human`). Der erste Wert nach dem Start setzt nur die Basis, ein Neustart wiederholt also nicht die letzte Erkennung. Bestehende Entitäten bleiben unverändert.
+- **Geändert:** `add_ele` (Energie) ist jetzt eine einfache Messung in kWh statt eines `total_increasing`-Zählers. Der Wert bleibt gleich. Die Langzeitstatistik liest nicht mehr jede Änderung als Zählerstand, daher endet die Historie dieser Entität mit dem Update. Die Energiesensoren aus dem Shadow bleiben unverändert.
 
 ---
 
