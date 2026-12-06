@@ -5,6 +5,12 @@
 
 ---
 
+## [0.4.42-beta.13] - 2026-12-06
+
+- **Diagnose:** Die Alarm-Ereignis-Entität schreibt eine Warnung ins Log, wenn sich ihr Digest ändert, mit kurzen Digest-Präfixen und dem Cloud-Zeitstempel der Shadow-Eigenschaft. Keine Nutzlast wird protokolliert. Dieser Build ist vorübergehend und dient dazu, die Ursache der wiederholten Ereignisse zu finden, die 0.4.42-beta.11 und 0.4.42-beta.12 noch zeigen. Er ändert keinen gemeldeten Wert.
+
+---
+
 ## [0.4.42-beta.12] - 2026-12-06
 
 - **Diagnose:** Die Alarm-Ereignis-Entität protokolliert ihre Zustandswechsel auf Debug-Ebene, nur mit kurzen Digest-Präfixen und ohne Nutzlast. Dieser Build dient dazu, die Ursache der wiederholten Ereignisse zu finden, die 0.4.42-beta.11 noch zeigt. Er ändert nichts an den gemeldeten Werten.

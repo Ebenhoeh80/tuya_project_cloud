@@ -8,6 +8,19 @@
 </details>
 
 
+## [0.4.42-beta.13] - 2026-12-06
+
+### English
+
+- **Diagnostic:** The alarm event entity writes a warning-level trace when its digest changes, with short digest prefixes and the cloud timestamp of the shadow property. No payload is logged. This build is temporary and is needed to find the cause of the repeated events that 0.4.42-beta.11 and 0.4.42-beta.12 still show. It changes no reported value.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Diagnose:** Die Alarm-Ereignis-Entität schreibt eine Warnung ins Log, wenn sich ihr Digest ändert, mit kurzen Digest-Präfixen und dem Cloud-Zeitstempel der Shadow-Eigenschaft. Keine Nutzlast wird protokolliert. Dieser Build ist vorübergehend und dient dazu, die Ursache der wiederholten Ereignisse zu finden, die 0.4.42-beta.11 und 0.4.42-beta.12 noch zeigen. Er ändert keinen gemeldeten Wert.
+
+</details>
+
 ## [0.4.42-beta.12] - 2026-12-06
 
 ### English
