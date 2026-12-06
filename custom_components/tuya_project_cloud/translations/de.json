@@ -474,6 +474,18 @@
         "name": "Tuya-Zustand (Code: {code})"
       }
     },
+    "event": {
+      "alarm_message": {
+        "name": "Personenerkennung",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "human_detected": "Person erkannt"
+            }
+          }
+        }
+      }
+    },
     "fan": {
       "dps_fan": {
         "name": "Ventilator"
