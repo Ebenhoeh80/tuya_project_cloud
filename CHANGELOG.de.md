@@ -5,10 +5,14 @@
 
 ---
 
-## [Unreleased]
+## [0.4.42-beta.7] - 2026-12-06
 
+- **Hinweis:** Dieses Pre-Release fasst die Beta-Reihe 0.4.42 (beta.1 bis beta.6) in `main` zusammen. Die einzelnen Korrekturen stehen in ihren eigenen Einträgen weiter unten.
 - **Doku:** Die README ist jetzt auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch verfügbar (`README.de.md`, `README.fr.md`, `README.es.md`). Der eingebettete deutsche Abschnitt wurde aus `README.md` entfernt; `README.de.md` ist die deutsche Fassung.
 - **Fix:** Die Zeitstempel-Korrektur nutzte eine strikte AES-Entschlüsselung und -Verschlüsselung. Tuya-Segmente, deren Länge kein Vielfaches von 16 Byte ist, wurden unverändert durchgereicht, ohne umgeschrieben zu werden. Dadurch blieb an dieser Grenze ein Zeitsprung. Der Rebase-Pfad nutzt jetzt die Helfer mit Rest-Toleranz, die der übrige Proxy bereits nutzt. Ein Regressionstest deckt ein Segment mit drei Paketen ab.
+- **Doku:** README, bekannte Grenzen und Fehlersuche beschreiben den offenen Akku-Kamera-Fall und wie man ihn meldet.
+- **Bekannte Grenze:** Bei mindestens einem Akku-Kamera-Modell liefert die Tuya-Cloud-HLS-Quelle schwarze Frames (gemessene Helligkeit rund 0,4 von 255), während die Hersteller-App über einen Peer-to-Peer-Kanal ein Bild zeigt, den die Cloud-API nicht bereitstellt. Der Hersteller wurde zu Firmware und Lizenzbedingungen gefragt. Bei diesem Modell ist die Streampipeline stabil, das Bild bleibt aber schwarz.
+- **Prüfung:** 453 Tests, `ruff check`, `ruff format --check`, HACS, Hassfest und CodeQL laufen grün. Live-Prüfung auf Home Assistant: keine Zeitstempelsprünge, Playlist-Reloads oder Paketfehler in der Pipeline; das betroffene Modell zeigt ein schwarzes Bild.
 
 ---
 
