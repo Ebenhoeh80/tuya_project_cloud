@@ -157,14 +157,17 @@ class TuyaAlarmEvent(TuyaProjectCloudEntity, EventEntity):
         previous = self._last_digest
         raw = self.dps_value
         self._last_digest, event_type = next_alarm_state(previous, raw)
-        _LOGGER.debug(
-            "alarm debug obj=%s prev=%s now=%s raw_len=%s event=%s",
-            id(self),
-            previous[:8] if previous else None,
-            self._last_digest[:8] if self._last_digest else None,
-            len(raw) if isinstance(raw, str) else type(raw).__name__,
-            event_type,
-        )
+        if self._last_digest != previous:
+            device = self._tuya_device
+            prop = device.shadow.get(self._dps_code) if device else None
+            _LOGGER.warning(
+                "alarm trace obj=%s prev=%s now=%s shadow_time=%s event=%s",
+                id(self),
+                previous[:8] if previous else None,
+                self._last_digest[:8] if self._last_digest else None,
+                getattr(prop, "time", None),
+                event_type,
+            )
         if event_type:
             self._trigger_event(event_type)
         super()._handle_coordinator_update()
