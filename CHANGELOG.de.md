@@ -5,6 +5,10 @@
 
 ---
 
+## [Unreleased]
+
+- **Doku:** Die README ist jetzt auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch verfügbar (`README.de.md`, `README.fr.md`, `README.es.md`). Der eingebettete deutsche Abschnitt wurde aus `README.md` entfernt; `README.de.md` ist die deutsche Fassung.
+
 ## [0.4.41] - 2026-12-04
 
 - **Ursache:** Nach 0.4.40 blieben zwei Randfälle: Enum-Sensoren lieferten für numerische Shadow-Codes `None`, weil der Wert vor der Umwandlung mit den deklarierten Options-Strings verglichen wurde, sodass die Entität keinen Zustand zeigte; und das WebRTC-MQTT-Setup iterierte `source_topic`, ohne den Typ zu prüfen, sodass eine Liste oder ein String einen `AttributeError` aus dem Setup warf.
