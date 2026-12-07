@@ -5,6 +5,15 @@
 
 ---
 
+## [0.4.42-beta.15] - 2026-12-07
+
+- **Neu:** Ereignis `Klingelbild` für Türspione, deren Shadow `doorbell_pic` meldet. Es löst aus, wenn ein neues Bild erscheint. Eine neu signierte Bild-URL löst nicht erneut aus. Noch nicht live geprüft: dafür braucht es ein echtes Klingelbild.
+- **Neu:** Ist ein Akku-Gerät im Schlafmodus, meldet das Log, dass der Befehl beim Aufwachen wirkt. Die Cloud nimmt den Befehl in diesem Fall an, der Schalter ändert sich aber erst, wenn das Gerät aufwacht.
+- **Korrektur:** Der offizielle Wasserzeichen-Schalter nutzt denselben Datenpunkt wie unser Schalter `basic_osd`, es fehlt also nichts. Issue #38 hat das als Lücke aufgeführt; das ist dort korrigiert.
+- **Unverändert:** Alle bestehenden Entitäten behalten Namen und IDs.
+
+---
+
 ## [0.4.42-beta.14] - 2026-12-06
 
 - **Fehlerbehebung:** Die Alarm-Ereignis-Entität löst nicht mehr bei jeder Abfrage aus. Sie liest den Shadow-Wert und erkennt einen Alarm über Befehl, Typ und Bildpfad. In einer Live-Prüfung mit 0.4.42-beta.13 änderte sich der Digest etwa 20 Minuten lang nicht, und das letzte Ereignis stimmte mit der Cloud-Zeit der Shadow-Eigenschaft überein.

@@ -8,6 +8,25 @@
 </details>
 
 
+## [0.4.42-beta.15] - 2026-12-07
+
+### English
+
+- **New:** Doorbell picture event `Doorbell picture` for door viewers whose shadow reports `doorbell_pic`. It fires when a new picture appears. A re-signed picture URL does not fire again. Not verified live yet: it needs a real doorbell picture.
+- **New:** When a battery device is asleep, the log says that the command takes effect on wake-up. The cloud accepts the command in that case, so the switch does not change until the device wakes.
+- **Correction:** The official watermark switch uses the same datapoint as our `basic_osd` switch, so it is not a gap. Issue #38 listed it as one; that is corrected there.
+- **Unchanged:** All existing entities keep their names and IDs.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Neu:** Ereignis `Klingelbild` für Türspione, deren Shadow `doorbell_pic` meldet. Es löst aus, wenn ein neues Bild erscheint. Eine neu signierte Bild-URL löst nicht erneut aus. Noch nicht live geprüft: dafür braucht es ein echtes Klingelbild.
+- **Neu:** Ist ein Akku-Gerät im Schlafmodus, meldet das Log, dass der Befehl beim Aufwachen wirkt. Die Cloud nimmt den Befehl in diesem Fall an, der Schalter ändert sich aber erst, wenn das Gerät aufwacht.
+- **Korrektur:** Der offizielle Wasserzeichen-Schalter nutzt denselben Datenpunkt wie unser Schalter `basic_osd`, es fehlt also nichts. Issue #38 hat das als Lücke aufgeführt; das ist dort korrigiert.
+- **Unverändert:** Alle bestehenden Entitäten behalten Namen und IDs.
+
+</details>
+
 ## [0.4.42-beta.14] - 2026-12-06
 
 ### English
