@@ -78,6 +78,17 @@ type TuyaProjectCloudConfigEntry = ConfigEntry[TuyaProjectCloudCoordinator]
 _CoordinatorBase: TypeAlias = DataUpdateCoordinator[dict[str, TuyaDevice]]
 
 
+def battery_asleep(shadow: dict) -> bool:
+    """Return True when a battery device reports that it is asleep.
+
+    Commands to a sleeping device are accepted by the cloud but only take
+    effect when the device wakes up.
+    """
+    prop = shadow.get("wireless_awake")
+    value = getattr(prop, "value", None)
+    return value is False or value in ("0", "false", "False")
+
+
 class TuyaProjectCloudCoordinator(_CoordinatorBase):
     """Poll devices and their DPS status from the Tuya OpenAPI."""
 
@@ -333,6 +344,12 @@ class TuyaProjectCloudCoordinator(_CoordinatorBase):
         if self.config_entry.entry_id:
             async_update_command_issue(
                 self.hass, self.config_entry.entry_id, not_authorized=False
+            )
+        device = (self.data or {}).get(device_id)
+        if device is not None and battery_asleep(device.shadow):
+            _LOGGER.info(
+                "Device %s is asleep; the command takes effect when it wakes up",
+                redact_identifier(device_id),
             )
         await self.async_request_refresh()
 

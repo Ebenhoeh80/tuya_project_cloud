@@ -1,4 +1,4 @@
-"""Event platform for alarm messages that announce a detection."""
+"""Event platform for alarm messages and doorbell pictures."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ from .entity import TuyaProjectCloudEntity
 PARALLEL_UPDATES = 0
 
 ALARM_MESSAGE_CODE = "alarm_message"
+DOORBELL_PIC_CODE = "doorbell_pic"
+DOORBELL_PICTURE_EVENT = "doorbell_picture"
 
 # Event types by the ``cmd`` field of the alarm payload. ``ipc_human`` (pan/tilt
 # camera) and ``ipc_doorbell`` (door viewer) are verified on live devices; other
@@ -93,26 +95,75 @@ def next_alarm_state(
     return digest, _event_type(raw)
 
 
-def _collect_entities(entry: Any) -> list[TuyaAlarmEvent]:
-    """Create one alarm event entity for each device whose shadow reports it.
+def _strip_query(value: Any) -> Any:
+    """Remove signed query strings from every string inside a value."""
+    if isinstance(value, str):
+        return value.split("?", 1)[0]
+    if isinstance(value, list | tuple):
+        return [_strip_query(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _strip_query(item) for key, item in value.items()}
+    return value
+
+
+def _picture_digest(raw: Any) -> str:
+    """Return a digest of a picture value without its signed query strings."""
+    body = json.dumps(_strip_query(raw), sort_keys=True, default=str)
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def next_picture_state(previous: str | None, raw: Any) -> tuple[str | None, str | None]:
+    """Return the new picture state and the event to fire.
+
+    ``previous`` is None before the first value (no baseline yet), an empty
+    string when the baseline has no picture, and a digest otherwise. A picture
+    that appears after an empty baseline is a new event; a value that is only
+    re-signed is not.
+    """
+    if raw is None or raw == "" or raw == {} or raw == []:
+        return ("" if previous is None else previous), None
+    digest = _picture_digest(raw)
+    if previous is None:
+        return digest, None
+    if digest == previous:
+        return previous, None
+    return digest, DOORBELL_PICTURE_EVENT
+
+
+def _collect_entities(entry: Any) -> list[EventEntity]:
+    """Create the event entities each device's shadow supports.
 
     Events need the shadow value, because only the shadow carries stable image
-    paths. Devices without that value get no entity.
+    paths. Devices without these values get no entity.
     """
     coordinator = entry.runtime_data
-    return [
-        TuyaAlarmEvent(
-            coordinator,
-            device,
-            EventEntityDescription(
-                key=ALARM_MESSAGE_CODE,
-                translation_key=ALARM_MESSAGE_CODE,
-            ),
-            ALARM_MESSAGE_CODE,
-        )
-        for device in (coordinator.data or {}).values()
-        if ALARM_MESSAGE_CODE in device.shadow
-    ]
+    entities: list[EventEntity] = []
+    for device in (coordinator.data or {}).values():
+        if ALARM_MESSAGE_CODE in device.shadow:
+            entities.append(
+                TuyaAlarmEvent(
+                    coordinator,
+                    device,
+                    EventEntityDescription(
+                        key=ALARM_MESSAGE_CODE,
+                        translation_key=ALARM_MESSAGE_CODE,
+                    ),
+                    ALARM_MESSAGE_CODE,
+                )
+            )
+        if DOORBELL_PIC_CODE in device.shadow:
+            entities.append(
+                TuyaDoorbellPicture(
+                    coordinator,
+                    device,
+                    EventEntityDescription(
+                        key=DOORBELL_PIC_CODE,
+                        translation_key=DOORBELL_PICTURE_EVENT,
+                    ),
+                    DOORBELL_PIC_CODE,
+                )
+            )
+    return entities
 
 
 async def async_setup_entry(
@@ -120,7 +171,7 @@ async def async_setup_entry(
     entry: Any,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up alarm event entities."""
+    """Set up alarm and doorbell picture event entities."""
     adder = DynamicEntityAdder(async_add_entities)
     adder.add(_collect_entities(entry))
     adder.register(entry, lambda: _collect_entities(entry))
@@ -152,9 +203,42 @@ class TuyaAlarmEvent(TuyaProjectCloudEntity, EventEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         """Fire an event for a new detection, then refresh the state."""
-        previous = self._last_digest
-        raw = self.dps_value
-        self._last_digest, event_type = next_alarm_state(previous, raw)
+        self._last_digest, event_type = next_alarm_state(
+            self._last_digest, self.dps_value
+        )
+        if event_type:
+            self._trigger_event(event_type)
+        super()._handle_coordinator_update()
+
+
+class TuyaDoorbellPicture(TuyaProjectCloudEntity, EventEntity):
+    """Fires when the door viewer reports a new doorbell picture."""
+
+    def __init__(
+        self,
+        coordinator: Any,
+        device: Any,
+        description: EventEntityDescription,
+        dps_code: str,
+    ) -> None:
+        """Initialize the entity without a baseline state."""
+        super().__init__(coordinator, device, description, dps_code)
+        self._attr_event_types = [DOORBELL_PICTURE_EVENT]
+        self._last_state: str | None = None
+
+    @property
+    def dps_value(self) -> Any:
+        """Return the shadow value of the doorbell picture."""
+        device = self._tuya_device
+        prop = device.shadow.get(self._dps_code) if device else None
+        return prop.value if prop is not None else None
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Fire an event for a new picture, then refresh the state."""
+        self._last_state, event_type = next_picture_state(
+            self._last_state, self.dps_value
+        )
         if event_type:
             self._trigger_event(event_type)
         super()._handle_coordinator_update()

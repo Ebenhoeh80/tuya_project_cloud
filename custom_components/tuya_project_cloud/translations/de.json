@@ -485,6 +485,16 @@
             }
           }
         }
+      },
+      "doorbell_picture": {
+        "name": "Klingelbild",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "doorbell_picture": "Klingelbild"
+            }
+          }
+        }
       }
     },
     "fan": {
