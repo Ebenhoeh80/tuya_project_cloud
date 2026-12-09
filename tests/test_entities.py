@@ -644,7 +644,8 @@ def test_device_info_contains_firmware_from_shadow() -> None:
         "x_charger_info", {"fv": "1.2.3"}
     )
     info = tuya_device_info(device)
-    assert info["sw_version"] == "1.2.3"
+    values = info.as_dict() if hasattr(info, "as_dict") else info
+    assert values["sw_version"] == "1.2.3"
     assert info["name"] == "Test"
     assert info["model"] == "p1"
 

@@ -26,7 +26,8 @@ def tuya_device_info(device: TuyaDevice) -> DeviceInfo:
     model_id = str(getattr(device, "product_id", "") or "").strip()
     # Product names sometimes arrive as CJK text; keep the registry readable.
     model = readable_label(getattr(device, "product_name", ""), model_id)
-    info = DeviceInfo(
+    firmware = shadow_firmware(device)
+    return DeviceInfo(
         identifiers={
             (DOMAIN, device.id),
             (TUYA_DEVICE_DOMAIN, device.id),
@@ -35,10 +36,8 @@ def tuya_device_info(device: TuyaDevice) -> DeviceInfo:
         manufacturer="Tuya",
         model=model or model_id,
         model_id=model_id,
+        **({"sw_version": firmware} if firmware else {}),
     )
-    if firmware := shadow_firmware(device):
-        info["sw_version"] = firmware
-    return info
 
 
 class TuyaProjectCloudEntity(CoordinatorEntity[TuyaProjectCloudCoordinator]):
