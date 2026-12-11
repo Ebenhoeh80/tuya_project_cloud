@@ -5,6 +5,13 @@
 
 ---
 
+## [0.4.42-beta.17] - 2026-12-11
+
+- **Neu:** Pro Gerät ein diagnostischer `Verbindung`-Binärsensor. Er zeigt, ob die Tuya-Cloud das Gerät gerade als online führt, und bleibt verfügbar, während das Gerät offline ist; so ist im Verlauf sichtbar, wann ein Gerät ausfiel. Die Ergänzung ist additiv: bestehende Entitäten, Entity-IDs, Unique-IDs und Namen bleiben gleich. Am nützlichsten ist er für Akku-Kameras und Türspione, die zwischen Ereignissen schlafen.
+- **Belegt:** Auf Home Assistant 2026.12 mit `0.4.42-beta.16` enthält das Systemlog die `DeviceInfo`-Warnung dieser Integration nicht mehr. Die beiden Änderungen aus beta.16 (Schlüsselwort-`sw_version`, Community-Vorlagen) wurden installiert und ein Neustart abgeschlossen.
+
+---
+
 ## [0.4.42-beta.16] - 2026-12-11
 
 - **Fehlerbehebung:** Die Firmware-Version (`sw_version`) wird der Home-Assistant-Geräteinfo jetzt als Schlüsselwort-Argument übergeben statt per Dictionary-Zuweisung. Home Assistant 2026.12 liefert `DeviceInfo` als Dataclass; die Dictionary-Schreibweise ist dort veraltet und entfällt in 2027.12. Geräte-Identifier, Name und Modell bleiben gleich, ebenso der Firmware-Wert. Alle Entitäten bleiben unverändert.

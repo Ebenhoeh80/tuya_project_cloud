@@ -470,6 +470,9 @@
       }
     },
     "binary_sensor": {
+      "connectivity": {
+        "name": "Connectivity"
+      },
       "dps_unknown_binary": {
         "name": "Tuya state (code: {code})"
       }

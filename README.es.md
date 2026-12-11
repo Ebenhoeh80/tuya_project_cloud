@@ -168,7 +168,7 @@ La integración crea entidades dinámicamente a partir de los puntos de datos de
 | Plataforma | Detección |
 | --- | --- |
 | Switch | Functions con `switch`, `onoff`, `power`, `enable`; se mantienen los códigos Boolean y Enum/Integer/String existentes, se excluyen los códigos light y fan |
-| Binary sensor | Solo especificaciones de estado Boolean de lectura; se excluyen los switches y sensores existentes |
+| Binary sensor | Solo especificaciones de estado Boolean de lectura; se excluyen los switches y sensores existentes. Además, un sensor de diagnóstico `Connectivity` por dispositivo que sigue el indicador en línea del cloud |
 | Sensor | Códigos de estado de solo lectura como `battery`, `temperature`, `humidity`; cuatro códigos de medición verificados (`cur_power`, `cur_voltage`, `cur_current`, `add_ele`) con `scale` de las especificaciones y unidades fijas |
 | Number | Functions Integer con `min`/`max`/`step`; además, el punto de consigna de corriente de carga de la wallbox |
 | Select | Functions Enum con al menos dos opciones (modo de grabación, comportamiento al encender); las opciones siempre proceden del dispositivo |
