@@ -87,6 +87,9 @@ ENDPOINT_MQTT_CONFIG = "/v1.0/iot-03/open-hub/access-config"
 # WebRTC signalling for Tuya IPC cameras runs over the project's MQTT hub.
 WEBRTC_MQTT_TOPICS = "ipc"
 WEBRTC_MQTT_KEEPALIVE = 60
+# An active WebRTC session without any MQTT traffic for this long means the
+# connection is stalled, although paho still reports it as connected.
+WEBRTC_MQTT_STALL_TIMEOUT = 120.0
 WEBRTC_CONFIG_TTL = 300
 WEBRTC_SESSION_TTL = 600
 WEBRTC_ANSWER_WAIT = 5.0
