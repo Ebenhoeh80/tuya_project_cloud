@@ -8,6 +8,27 @@
 </details>
 
 
+## [0.4.42-beta.18] - 2026-12-11
+
+### English
+
+- **Fix:** A WebRTC connection that starts while the entry unloads no longer leaves an MQTT client running. The closed state is checked again after each await and before the client is stored.
+- **Fix:** A rejected request signature (`sign invalid`, Tuya codes 1004/1005) on a read is retried once with a fresh token and timestamp. Writes are never retried, so a command cannot run twice. A second rejection still needs reauthentication.
+- **Fix:** An HTTP 200 answer to the HLS playlist request that is not a playlist (for example a plain error text such as "session not found") counts as a failed fetch and triggers one fresh stream allocation.
+- **Unchanged:** No entity, entity ID, unique ID, device identifier or write path changes.
+- **Not live-verified:** These fixes are covered by tests and CI. They are not yet confirmed on a live device. The black picture of battery cameras (issue #20) is unchanged.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Fehlerbehebung:** Eine WebRTC-Verbindung, die beim Entladen des Eintrags startet, lässt keinen MQTT-Client mehr laufen. Der Schließzustand wird nach jedem Warten und vor dem Speichern des Clients erneut geprüft.
+- **Fehlerbehebung:** Eine abgelehnte Anfrage-Signatur (`sign invalid`, Tuya-Codes 1004/1005) bei einem Lesezugriff wird einmal mit frischem Token und Zeitstempel wiederholt. Schreibzugriffe werden nie wiederholt, daher kann ein Befehl nicht zweimal laufen. Eine zweite Ablehnung verlangt weiterhin eine Neuanmeldung.
+- **Fehlerbehebung:** Eine HTTP-200-Antwort auf die HLS-Playlist-Anfrage, die keine Playlist ist (zum Beispiel ein einfacher Fehlertext wie „session not found“), zählt als fehlgeschlagener Abruf und löst eine frische Stream-Allokation aus.
+- **Unverändert:** Keine Entität, Entity-ID, Unique-ID, Geräte-Identifier oder Schreibpfad ändert sich.
+- **Nicht live geprüft:** Diese Korrekturen sind durch Tests und CI belegt. Auf einem echten Gerät sind sie noch nicht bestätigt. Das schwarze Bild der Akku-Kameras (Issue #20) bleibt unverändert.
+
+</details>
+
 ## [0.4.42-beta.17] - 2026-12-11
 
 ### English
