@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from homeassistant.components.camera.webrtc import WebRTCAnswer, WebRTCCandidate
+from homeassistant.exceptions import HomeAssistantError
 
 import custom_components.tuya_project_cloud.webrtc as webrtc_module
 from custom_components.tuya_project_cloud.webrtc import (
@@ -315,6 +316,24 @@ async def test_trickle_candidate_gets_sdp_prefix(manager_factory) -> None:
     )
     payload = manager._async_publish.await_args.args[1]
     assert payload["data"]["msg"]["candidate"].startswith("a=candidate:")
+
+
+@pytest.mark.asyncio
+async def test_unload_during_config_fetch_starts_no_mqtt_client(
+    manager_factory,
+) -> None:
+    """An unload while the MQTT config is fetched must not start a paho client."""
+    manager = manager_factory()
+
+    async def fetch_then_unload(_topics: str) -> dict:
+        manager._closed = True
+        return MQTT_CONFIG
+
+    manager.client.async_get_mqtt_config = AsyncMock(side_effect=fetch_then_unload)
+    with pytest.raises(HomeAssistantError):
+        await manager._async_ensure_mqtt()
+    assert webrtc_module.mqtt.Client.call_count == 0
+    assert manager._mqtt_client is None
 
 
 @pytest.mark.asyncio
