@@ -5,6 +5,59 @@
 
 ---
 
+## [0.4.42] - 2026-12-11
+
+Erste stabile Version der 0.4.42-Reihe. Sie fasst alles aus 0.4.42-beta.1 bis beta.18 zusammen; alles ist in `main` und in der CI getestet. Punkte mit **nicht live geprüft** sind auf einem echten Gerät noch nicht bestätigt; Ihre Rückmeldungen entscheiden darüber (siehe „So testen Sie“).
+
+**Hinweise zum Upgrade**
+
+- **Energie-Verlauf:** `add_ele` ist jetzt eine einfache Messung in kWh statt eines Summenzählers. Der Wert bleibt gleich, aber die Langzeitstatistik dieser Entität endet mit dem Upgrade.
+- Entity-IDs und Unique-IDs bleiben gleich. Die Ereignis-Entität `Personenerkennung` heißt jetzt im Anzeigenamen `Alarm`; ihre Entity-ID bleibt (zum Beispiel `event.<Gerät>_personenerkennung`).
+
+**Neu**
+
+- Alarm-Ereignis `Alarm`: `human_detected` bei Personenerkennung und `doorbell_message` bei Klingelnachrichten von Türspionen. Live-Prüfung mit beta.13: 20 Minuten ohne wiederholtes Ereignis.
+- Klingelbild-Ereignis `doorbell_picture` für Türspione, deren Shadow `doorbell_pic` meldet. Eine neu signierte Bild-URL löst nicht erneut aus. **Nicht live geprüft.**
+- Diagnostischer Binärsensor `Verbindung` pro Gerät: an, wenn die Cloud das Gerät als online führt; er bleibt verfügbar, während das Gerät offline ist. Live-Prüfung auf Home Assistant 2026.12: acht Geräte, sieben an, eines aus, passend zum Cloud-Status.
+- Die Diagnose listet `status_codes_without_specification` (nur Code-Namen, keine Werte), damit nicht zugeordnete Datenpunkte sichtbar sind.
+- Schlafende Akku-Geräte: Das Log sagt, dass ein Befehl beim Aufwachen wirkt. Die Cloud nimmt den Befehl an; der Schalter ändert sich erst, wenn das Gerät aufwacht.
+- Community: Issue-Formulare und eine Pull-Request-Vorlage unter `.github/`.
+
+**Fehlerbehebungen**
+
+- Das Alarm-Ereignis löst nicht mehr bei jeder Abfrage aus. Ereignisse werden über Befehl und Bildpfad erkannt, nicht über neu signierte URLs oder neu verschlüsselte Nutzlasten. Live-Prüfung mit beta.13: über rund 20 Minuten keine Änderung des Digests.
+- Akku-Kameras (HLS): Continuity-Counter über Segmente, Discontinuity-Tags, ein Timeout von 8 Sekunden für eingefrorene Playlists, der korrekte Zeitschritt von 29,97 fps und die Neuausrichtung von Segmenten, deren Länge kein Vielfaches von 16 Byte ist. Live-Prüfung: keine Zeitstempelsprünge, Playlist-Neuladen oder Paketfehler in der Pipeline. Der Türspion zeigt weiterhin ein schwarzes Bild (siehe bekannte Grenzen).
+- Akku-Kameras behalten keinen go2rtc-WebRTC-Provider mehr, der diese HLS-Quelle nicht beantworten kann, und nutzen nicht mehr das Vorladen des Streams in Home Assistant. **Nicht live geprüft** als eigene Änderungen.
+- Eine WebRTC-Verbindung, die beim Entladen des Eintrags startet, lässt keinen MQTT-Client mehr laufen. **Nicht live geprüft.**
+- Eine WebRTC-MQTT-Verbindung ohne Verkehr während einer aktiven Sitzung wird beim nächsten Offer neu aufgebaut. **Nicht live geprüft.**
+- Eine abgelehnte Lese-Signatur (`sign invalid`, Codes 1004/1005) wird einmal mit frischem Token wiederholt. Schreibzugriffe werden nie wiederholt. **Nicht live geprüft.**
+- Eine HTTP-200-Antwort auf die HLS-Playlist-Anfrage, die keine Playlist ist, zählt als fehlgeschlagene Allokation. **Nicht live geprüft.**
+- `sw_version` wird der Home-Assistant-Geräteinfo als Schlüsselwort-Argument übergeben. Home Assistant 2026.12 liefert sie als Dataclass; der alte Dictionary-Zugriff entfällt in 2027.12.
+- Funktionen und Spezifikationen, die die Cloud als nicht unterstützt meldet, werden erst nach einer Stunde erneut angefragt, nicht bei jeder Aktualisierung. Funktionierende Geräte behalten ihre Daten.
+- Sicherheit: Der lokale HLS-Proxy lehnt Hostnamen ohne Punkt ab, etwa `http://nas/...`.
+- Dokumentation: README auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch.
+
+**Bekannte Grenzen**
+
+- Der Türspion, den die Tuya-Cloud als schwarze Frames liefert, zeigt weiterhin ein schwarzes Bild. Der Tuya-Support hat bestätigt, dass die Cloud keine Medien vom Gerät erhält (Ticket T202612060031). Keine Änderung in dieser Integration kann das beheben. Verfolgt in Issue #20.
+- Der Peer-to-Peer-Kanal der Hersteller-App steht Dritten nicht zur Verfügung.
+
+**So testen Sie (bitte rückmelden)**
+
+1. Auf 0.4.42 in HACS aktualisieren und Home Assistant neu starten.
+2. Verbindung: Der Sensor `Verbindung` jedes Geräts sollte dem Status in der Tuya-App entsprechen. Schalten Sie ein Gerät aus oder ziehen Sie den Stecker; der Sensor wechselt innerhalb eines Abfrageintervalls auf aus.
+3. Alarm: Lösen Sie an einem Türspion oder einer Pan/Tilt-Kamera eine Personenerkennung aus. Erwartet: ein Ereignis `human_detected` pro Erkennung. Melden Sie wiederholte Ereignisse ohne Erkennung mit Versionsnummer.
+4. Klingel: Drücken Sie die Klingel am Türspion. Prüfen Sie, welcher Ereignistyp erscheint (`doorbell_message`) und ob ein Druck ein Ereignis erzeugt. Kommt ein neues Klingelbild, prüfen Sie `doorbell_picture`. **Dafür braucht es ein echtes Bild; das ist noch offen.**
+5. Live-Bild der Akku-Kamera: Öffnen Sie die Kamera und melden Sie, ob Sie ein Bild, ein schwarzes Bild oder den Ladekreis sehen und ob die Hersteller-App gleichzeitig Video zeigt.
+6. Schlafendes Akku-Gerät: Schalten Sie eine Statusleuchte an einem schlafenden Gerät. Das Log sollte den Hinweis zum Aufwachen zeigen; der Schalter ändert sich erst, wenn das Gerät aufwacht.
+7. Optional WebRTC (standardmäßig aus): Aktivieren Sie es, öffnen Sie eine Kamera, lassen Sie sie einige Minuten stehen und setzen Sie sie fort. Melden Sie, ob sich das Bild erholt.
+8. Energie-Dashboard: Der Verlauf von `add_ele` beginnt mit dem Upgrade. Das ist erwartet (siehe Upgrade-Hinweise); melden Sie alles andere.
+9. Diagnose: Laden Sie die Diagnose herunter und prüfen Sie `status_codes_without_specification`. Nennen Sie uns Codes, von denen Sie erwartet hätten, dass sie Entitäten werden.
+
+**Meldung:** Version (0.4.42), Gerätemodell wie in der App, Firmware falls bekannt, Schritte, erwartetes gegenüber beobachtetem Verhalten, Uhrzeit und die geschwärzte Diagnosedatei. Keine Seriennummern, Geräte- oder Haus-IDs, Stream-URLs, Tokens oder Adressen posten.
+
+---
+
 ## [0.4.42-beta.18] - 2026-12-11
 
 - **Fehlerbehebung:** Eine WebRTC-Verbindung, die beim Entladen des Eintrags startet, lässt keinen MQTT-Client mehr laufen. Der Schließzustand wird nach jedem Warten und vor dem Speichern des Clients erneut geprüft.

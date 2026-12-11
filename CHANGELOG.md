@@ -8,6 +8,113 @@
 </details>
 
 
+## [0.4.42] - 2026-12-11
+
+### English
+
+First stable release of the 0.4.42 line. It collects everything from 0.4.42-beta.1 to beta.18, all in `main` and all tested in CI. Items marked **not live-verified** are not yet confirmed on a real device; your reports decide that (see "How to test").
+
+**Upgrade notes**
+
+- **Energy history:** `add_ele` is now a plain measurement in kWh instead of a total counter. The value is unchanged, but the long-term statistics of this entity end at the upgrade.
+- Entity IDs and unique IDs are unchanged. The event entity `Person detection` is now displayed as `Alarm`; its entity ID stays (for example `event.<device>_personenerkennung`).
+
+**New**
+
+- Alarm event `Alarm`: `human_detected` for human detections and `doorbell_message` for doorbell messages of door viewers. Live check on beta.13: 20 minutes without a repeated event.
+- Doorbell picture event `doorbell_picture` for door viewers whose shadow reports `doorbell_pic`. A re-signed picture URL does not fire again. **Not live-verified.**
+- Diagnostic `Connectivity` binary sensor per device: on when the cloud lists the device as online, and it stays available while the device is offline. Live check on Home Assistant 2026.12: eight devices, seven on, one off, matching the cloud state.
+- Diagnostics list `status_codes_without_specification` (code names only, no values), so unmapped datapoints are visible.
+- Sleeping battery devices: the log says that a command takes effect on wake-up. The cloud accepts the command; the switch changes only after the device wakes.
+- Community: issue forms and a pull request template under `.github/`.
+
+**Fixes**
+
+- The alarm event no longer fires on every poll. Events are identified by command and image path, not by re-signed URLs or re-encrypted payloads. Live check on beta.13: no change in the digest over about 20 minutes.
+- Battery cameras (HLS): continuity counters across segments, discontinuity tags, an 8-second frozen-playlist timeout, the correct 29.97 fps timestamp step and rebasing of segments whose length is not a multiple of 16 bytes. Live check: no timestamp jumps, playlist reloads or packet errors in the pipeline. The door viewer still shows a black picture (see known limits).
+- Battery cameras no longer keep a go2rtc WebRTC provider, which cannot answer WebRTC for this HLS source, and no longer use Home Assistant's stream preload. **Not live-verified** as separate changes.
+- A WebRTC connection that starts while the entry unloads no longer leaves an MQTT client running. **Not live-verified.**
+- A WebRTC MQTT connection that receives no traffic during an active session is re-established on the next offer. **Not live-verified.**
+- A rejected read signature (`sign invalid`, codes 1004/1005) is retried once with a fresh token. Writes are never retried. **Not live-verified.**
+- An HTTP 200 reply to the HLS playlist request that is not a playlist counts as a failed allocation. **Not live-verified.**
+- `sw_version` is passed to Home Assistant's device info as a keyword argument. Home Assistant 2026.12 provides it as a dataclass; the old dict-style access stops working in 2027.12.
+- Functions and specifications that the cloud reports as unsupported are requested again only after one hour, not on every refresh. Working devices keep their data.
+- Security: the local HLS proxy refuses single-label host names such as `http://nas/...`.
+- Documentation: README in English (primary), German, French and Spanish.
+
+**Known limits**
+
+- The battery door viewer that the Tuya cloud serves as black frames still shows a black picture. Tuya support confirmed that the cloud receives no media from the device (ticket T202612060031). No change in this integration can fix that. Tracking: issue #20.
+- The vendor app's peer-to-peer channel is not available to third parties.
+
+**How to test (please report)**
+
+1. Update to 0.4.42 in HACS and restart Home Assistant.
+2. Connectivity: the `Connectivity` sensor of each device should match the state in the Tuya app. Switch a device off or unplug it; the sensor changes to off within one scan interval.
+3. Alarm: trigger a human detection on a door viewer or a pan/tilt camera. Expected: one `human_detected` event per detection. Report repeated events without a detection, with the version number.
+4. Doorbell: press the door viewer's doorbell. Check which event type appears (`doorbell_message`) and whether one press gives one event. When a doorbell picture arrives, check for `doorbell_picture`. **This needs a real picture and is still open.**
+5. Battery camera live view: open the camera and report whether you see a picture, a black frame or a spinner, and whether the vendor app shows video at the same time.
+6. Sleeping battery device: switch an indicator on a sleeping device. The log should say that it takes effect on wake-up, and the switch should change only after the device wakes.
+7. Optional WebRTC (off by default): enable it, open a camera, leave it for several minutes, then resume. Report whether the picture recovers.
+8. Energy dashboard: the `add_ele` history starts at the upgrade. This is expected (see upgrade notes); report anything else.
+9. Diagnostics: download the diagnostics and look at `status_codes_without_specification`. Tell us which codes you expected to become entities.
+
+**Reporting:** version (0.4.42), device model as shown in the app, firmware if known, steps, expected versus observed behaviour, time, and the redacted diagnostics file. Do not post serial numbers, device or home IDs, stream URLs, tokens or addresses.
+
+<details>
+<summary>Deutsch</summary>
+
+Erste stabile Version der 0.4.42-Reihe. Sie fasst alles aus 0.4.42-beta.1 bis beta.18 zusammen; alles ist in `main` und in der CI getestet. Punkte mit **nicht live geprüft** sind auf einem echten Gerät noch nicht bestätigt; Ihre Rückmeldungen entscheiden darüber (siehe „So testen Sie“).
+
+**Hinweise zum Upgrade**
+
+- **Energie-Verlauf:** `add_ele` ist jetzt eine einfache Messung in kWh statt eines Summenzählers. Der Wert bleibt gleich, aber die Langzeitstatistik dieser Entität endet mit dem Upgrade.
+- Entity-IDs und Unique-IDs bleiben gleich. Die Ereignis-Entität `Personenerkennung` heißt jetzt im Anzeigenamen `Alarm`; ihre Entity-ID bleibt (zum Beispiel `event.<Gerät>_personenerkennung`).
+
+**Neu**
+
+- Alarm-Ereignis `Alarm`: `human_detected` bei Personenerkennung und `doorbell_message` bei Klingelnachrichten von Türspionen. Live-Prüfung mit beta.13: 20 Minuten ohne wiederholtes Ereignis.
+- Klingelbild-Ereignis `doorbell_picture` für Türspione, deren Shadow `doorbell_pic` meldet. Eine neu signierte Bild-URL löst nicht erneut aus. **Nicht live geprüft.**
+- Diagnostischer Binärsensor `Verbindung` pro Gerät: an, wenn die Cloud das Gerät als online führt; er bleibt verfügbar, während das Gerät offline ist. Live-Prüfung auf Home Assistant 2026.12: acht Geräte, sieben an, eines aus, passend zum Cloud-Status.
+- Die Diagnose listet `status_codes_without_specification` (nur Code-Namen, keine Werte), damit nicht zugeordnete Datenpunkte sichtbar sind.
+- Schlafende Akku-Geräte: Das Log sagt, dass ein Befehl beim Aufwachen wirkt. Die Cloud nimmt den Befehl an; der Schalter ändert sich erst, wenn das Gerät aufwacht.
+- Community: Issue-Formulare und eine Pull-Request-Vorlage unter `.github/`.
+
+**Fehlerbehebungen**
+
+- Das Alarm-Ereignis löst nicht mehr bei jeder Abfrage aus. Ereignisse werden über Befehl und Bildpfad erkannt, nicht über neu signierte URLs oder neu verschlüsselte Nutzlasten. Live-Prüfung mit beta.13: über rund 20 Minuten keine Änderung des Digests.
+- Akku-Kameras (HLS): Continuity-Counter über Segmente, Discontinuity-Tags, ein Timeout von 8 Sekunden für eingefrorene Playlists, der korrekte Zeitschritt von 29,97 fps und die Neuausrichtung von Segmenten, deren Länge kein Vielfaches von 16 Byte ist. Live-Prüfung: keine Zeitstempelsprünge, Playlist-Neuladen oder Paketfehler in der Pipeline. Der Türspion zeigt weiterhin ein schwarzes Bild (siehe bekannte Grenzen).
+- Akku-Kameras behalten keinen go2rtc-WebRTC-Provider mehr, der diese HLS-Quelle nicht beantworten kann, und nutzen nicht mehr das Vorladen des Streams in Home Assistant. **Nicht live geprüft** als eigene Änderungen.
+- Eine WebRTC-Verbindung, die beim Entladen des Eintrags startet, lässt keinen MQTT-Client mehr laufen. **Nicht live geprüft.**
+- Eine WebRTC-MQTT-Verbindung ohne Verkehr während einer aktiven Sitzung wird beim nächsten Offer neu aufgebaut. **Nicht live geprüft.**
+- Eine abgelehnte Lese-Signatur (`sign invalid`, Codes 1004/1005) wird einmal mit frischem Token wiederholt. Schreibzugriffe werden nie wiederholt. **Nicht live geprüft.**
+- Eine HTTP-200-Antwort auf die HLS-Playlist-Anfrage, die keine Playlist ist, zählt als fehlgeschlagene Allokation. **Nicht live geprüft.**
+- `sw_version` wird der Home-Assistant-Geräteinfo als Schlüsselwort-Argument übergeben. Home Assistant 2026.12 liefert sie als Dataclass; der alte Dictionary-Zugriff entfällt in 2027.12.
+- Funktionen und Spezifikationen, die die Cloud als nicht unterstützt meldet, werden erst nach einer Stunde erneut angefragt, nicht bei jeder Aktualisierung. Funktionierende Geräte behalten ihre Daten.
+- Sicherheit: Der lokale HLS-Proxy lehnt Hostnamen ohne Punkt ab, etwa `http://nas/...`.
+- Dokumentation: README auf Englisch (Hauptfassung), Deutsch, Französisch und Spanisch.
+
+**Bekannte Grenzen**
+
+- Der Türspion, den die Tuya-Cloud als schwarze Frames liefert, zeigt weiterhin ein schwarzes Bild. Der Tuya-Support hat bestätigt, dass die Cloud keine Medien vom Gerät erhält (Ticket T202612060031). Keine Änderung in dieser Integration kann das beheben. Verfolgt in Issue #20.
+- Der Peer-to-Peer-Kanal der Hersteller-App steht Dritten nicht zur Verfügung.
+
+**So testen Sie (bitte rückmelden)**
+
+1. Auf 0.4.42 in HACS aktualisieren und Home Assistant neu starten.
+2. Verbindung: Der Sensor `Verbindung` jedes Geräts sollte dem Status in der Tuya-App entsprechen. Schalten Sie ein Gerät aus oder ziehen Sie den Stecker; der Sensor wechselt innerhalb eines Abfrageintervalls auf aus.
+3. Alarm: Lösen Sie an einem Türspion oder einer Pan/Tilt-Kamera eine Personenerkennung aus. Erwartet: ein Ereignis `human_detected` pro Erkennung. Melden Sie wiederholte Ereignisse ohne Erkennung mit Versionsnummer.
+4. Klingel: Drücken Sie die Klingel am Türspion. Prüfen Sie, welcher Ereignistyp erscheint (`doorbell_message`) und ob ein Druck ein Ereignis erzeugt. Kommt ein neues Klingelbild, prüfen Sie `doorbell_picture`. **Dafür braucht es ein echtes Bild; das ist noch offen.**
+5. Live-Bild der Akku-Kamera: Öffnen Sie die Kamera und melden Sie, ob Sie ein Bild, ein schwarzes Bild oder den Ladekreis sehen und ob die Hersteller-App gleichzeitig Video zeigt.
+6. Schlafendes Akku-Gerät: Schalten Sie eine Statusleuchte an einem schlafenden Gerät. Das Log sollte den Hinweis zum Aufwachen zeigen; der Schalter ändert sich erst, wenn das Gerät aufwacht.
+7. Optional WebRTC (standardmäßig aus): Aktivieren Sie es, öffnen Sie eine Kamera, lassen Sie sie einige Minuten stehen und setzen Sie sie fort. Melden Sie, ob sich das Bild erholt.
+8. Energie-Dashboard: Der Verlauf von `add_ele` beginnt mit dem Upgrade. Das ist erwartet (siehe Upgrade-Hinweise); melden Sie alles andere.
+9. Diagnose: Laden Sie die Diagnose herunter und prüfen Sie `status_codes_without_specification`. Nennen Sie uns Codes, von denen Sie erwartet hätten, dass sie Entitäten werden.
+
+**Meldung:** Version (0.4.42), Gerätemodell wie in der App, Firmware falls bekannt, Schritte, erwartetes gegenüber beobachtetem Verhalten, Uhrzeit und die geschwärzte Diagnosedatei. Keine Seriennummern, Geräte- oder Haus-IDs, Stream-URLs, Tokens oder Adressen posten.
+
+</details>
+
 ## [0.4.42-beta.18] - 2026-12-11
 
 ### English
