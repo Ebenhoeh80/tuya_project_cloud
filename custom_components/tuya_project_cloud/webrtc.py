@@ -207,6 +207,11 @@ class TuyaWebRTCManager:
             except (OSError, RuntimeError):
                 _LOGGER.debug("Could not cleanly stop the Tuya IPC MQTT client")
 
+    def _raise_if_closed(self) -> None:
+        """Abort a connection attempt that started before the entry unloaded."""
+        if self._closed:
+            raise HomeAssistantError("Tuya WebRTC is not available")
+
     @staticmethod
     def _stop_client(client: mqtt.Client) -> None:
         """Stop a paho client without blocking the event loop."""
@@ -334,11 +339,13 @@ class TuyaWebRTCManager:
         async with self._connect_lock:
             if self._connected.is_set() and self._mqtt_client is not None:
                 return
+            self._raise_if_closed()
             raw = self._mqtt_config
             if raw is None or time.monotonic() >= self._mqtt_valid_until:
                 raw = await self.client.async_get_mqtt_config(WEBRTC_MQTT_TOPICS)
                 self._mqtt_config = raw
                 self._mqtt_valid_until = time.monotonic() + _mqtt_config_ttl(raw)
+            self._raise_if_closed()
             _LOGGER.debug(
                 "Tuya IPC MQTT config: keys=%s, source_patterns=%s, sink_patterns=%s, scheme=%s, host=%s, port=%s, credentials=%s, client_id=%s",
                 sorted(raw),
@@ -385,6 +392,7 @@ class TuyaWebRTCManager:
                     await self.hass.async_add_executor_job(self._stop_client, previous)
                 except (OSError, RuntimeError):
                     _LOGGER.debug("Could not stop the previous Tuya IPC MQTT client")
+            self._raise_if_closed()
             client = mqtt.Client(
                 callback_api_version=CallbackAPIVersion.VERSION2,
                 client_id=str(raw.get("client_id", "")),
@@ -396,6 +404,9 @@ class TuyaWebRTCManager:
             client.on_subscribe = self._on_subscribe
             if url.scheme in ("ssl", "mqtts", "wss"):
                 await self.hass.async_add_executor_job(client.tls_set)
+            # No await between this check and the assignment: an unload either
+            # sees the client in async_close() or this attempt stops before it.
+            self._raise_if_closed()
             self._mqtt_client = client
             self._connected.clear()
             rc = await self.hass.async_add_executor_job(
