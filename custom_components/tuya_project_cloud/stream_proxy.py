@@ -86,6 +86,7 @@ REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 MAX_PLAYLIST_BYTES = 2 * 1024 * 1024
 MAX_KEY_BYTES = 4096
 MAX_SEGMENT_BYTES = 32 * 1024 * 1024
+_PLAYLIST_PREFIX = b"\xef\xbb\xbf \t\r\n"
 _NUMERIC_HOST = re.compile(r"(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+))*", re.IGNORECASE)
 _BLOCKED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa")
 
@@ -500,6 +501,21 @@ class TuyaStreamProxy:
             _LOGGER.debug("Cannot fetch an upstream HLS resource")
         return None
 
+    async def _fetch_playlist(self, url: str) -> tuple[bytes, dict[str, str]] | None:
+        """Fetch a media playlist and reject an HTTP 200 body that is not one.
+
+        Tuya can answer HTTP 200 with a plain-text error such as "session not
+        found". Parsing that body as a playlist would keep a dead allocation.
+        """
+        fetched = await self._fetch(url, limit=MAX_PLAYLIST_BYTES)
+        if fetched is None or not fetched[0].lstrip(_PLAYLIST_PREFIX).startswith(
+            b"#EXTM3U"
+        ):
+            if fetched is not None:
+                _LOGGER.debug("HLS upstream answer is not a playlist")
+            return None
+        return fetched
+
     def _store(self, token: str, kind: str, url: str, salt: str = "") -> str:
         """Store a signed URL under a stable, opaque identifier."""
         digest = hashlib.sha256(f"{token}:{salt}:{url}".encode()).hexdigest()[:20]
@@ -597,7 +613,7 @@ class TuyaStreamProxy:
                 token in self._failures,
             )
             return None
-        fetched = await self._fetch(allocation.url, limit=MAX_PLAYLIST_BYTES)
+        fetched = await self._fetch_playlist(allocation.url)
         forced = False
         if fetched is None:
             _LOGGER.debug("HLS playlist upstream fetch failed for route %s", label)
@@ -608,7 +624,7 @@ class TuyaStreamProxy:
                     "HLS playlist forced allocation failed for route %s", label
                 )
                 return None
-            fetched = await self._fetch(allocation.url, limit=MAX_PLAYLIST_BYTES)
+            fetched = await self._fetch_playlist(allocation.url)
         if fetched is None:
             _LOGGER.debug("HLS playlist forced fetch failed for route %s", label)
             return None
@@ -624,7 +640,7 @@ class TuyaStreamProxy:
             allocation = await self._allocation(token, force=True)
             if allocation is None:
                 return None
-            refreshed = await self._fetch(allocation.url, limit=MAX_PLAYLIST_BYTES)
+            refreshed = await self._fetch_playlist(allocation.url)
             if refreshed is None:
                 return None
             fetched = refreshed

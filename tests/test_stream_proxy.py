@@ -238,6 +238,21 @@ async def test_failed_playlist_forces_one_fresh_allocation() -> None:
 
 
 @pytest.mark.asyncio
+async def test_error_text_with_http_200_forces_fresh_allocation() -> None:
+    """HTTP 200 with a plain error text is not a playlist and triggers renewal."""
+    proxy, token, allocate = _proxy()
+    session = _session(b"session not found", PLAYLIST)
+    with patch(
+        "custom_components.tuya_project_cloud.stream_proxy.async_get_clientsession",
+        return_value=session,
+    ):
+        playlist = await proxy.playlist(token)
+    assert playlist is not None
+    assert playlist.startswith("#EXTM3U")
+    assert allocate.await_count == 2
+
+
+@pytest.mark.asyncio
 async def test_unknown_token_has_no_playlist_or_resource() -> None:
     """An unknown token cannot be used to reach any upstream URL."""
     proxy, _, _ = _proxy()
