@@ -49,6 +49,7 @@ async def test_entry_diagnostics(hass, mock_config_entry) -> None:
             product_id="p",
             online=True,
             shadow={"x_work_state": TuyaShadowProperty("x_work_state", "300")},
+            status={"mystery_code": 5},
         )
     }
     coordinator.last_update_success = True
@@ -63,6 +64,9 @@ async def test_entry_diagnostics(hass, mock_config_entry) -> None:
     assert result["devices"][0]["last_update_success"] is True
     assert result["devices"][0]["shadow_last_update_success"] is True
     assert result["devices"][0]["shadow_codes"] == ["x_work_state"]
+    assert result["devices"][0]["status_codes_without_specification"] == [
+        "mystery_code"
+    ]
     assert "300" not in text
     assert result["devices"][0]["id"] == redact_identifier("dev1")
     assert "dev1" not in text
