@@ -5,6 +5,16 @@
 
 ---
 
+## [0.4.42-beta.18] - 2026-12-11
+
+- **Fehlerbehebung:** Eine WebRTC-Verbindung, die beim Entladen des Eintrags startet, lässt keinen MQTT-Client mehr laufen. Der Schließzustand wird nach jedem Warten und vor dem Speichern des Clients erneut geprüft.
+- **Fehlerbehebung:** Eine abgelehnte Anfrage-Signatur (`sign invalid`, Tuya-Codes 1004/1005) bei einem Lesezugriff wird einmal mit frischem Token und Zeitstempel wiederholt. Schreibzugriffe werden nie wiederholt, daher kann ein Befehl nicht zweimal laufen. Eine zweite Ablehnung verlangt weiterhin eine Neuanmeldung.
+- **Fehlerbehebung:** Eine HTTP-200-Antwort auf die HLS-Playlist-Anfrage, die keine Playlist ist (zum Beispiel ein einfacher Fehlertext wie „session not found“), zählt als fehlgeschlagener Abruf und löst eine frische Stream-Allokation aus.
+- **Unverändert:** Keine Entität, Entity-ID, Unique-ID, Geräte-Identifier oder Schreibpfad ändert sich.
+- **Nicht live geprüft:** Diese Korrekturen sind durch Tests und CI belegt. Auf einem echten Gerät sind sie noch nicht bestätigt. Das schwarze Bild der Akku-Kameras (Issue #20) bleibt unverändert.
+
+---
+
 ## [0.4.42-beta.17] - 2026-12-11
 
 - **Neu:** Pro Gerät ein diagnostischer `Verbindung`-Binärsensor. Er zeigt, ob die Tuya-Cloud das Gerät gerade als online führt, und bleibt verfügbar, während das Gerät offline ist; so ist im Verlauf sichtbar, wann ein Gerät ausfiel. Die Ergänzung ist additiv: bestehende Entitäten, Entity-IDs, Unique-IDs und Namen bleiben gleich. Am nützlichsten ist er für Akku-Kameras und Türspione, die zwischen Ereignissen schlafen.
