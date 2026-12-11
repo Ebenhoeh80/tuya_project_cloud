@@ -299,7 +299,22 @@ class TuyaOpenApi:
                         _auth_retry=True,
                     )
                 raise TuyaAuthenticationError(message)
-            if ERR_SIGN_INVALID in message.lower() or code in (1004, 1005):
+            sign_rejected = ERR_SIGN_INVALID in message.lower() or code in (1004, 1005)
+            if sign_rejected and method == "GET" and not _auth_retry:
+                # A short outage can leave a stale token or clock. Reads are safe
+                # to repeat; writes are never retried, so a command runs at most once.
+                self._access_token = None
+                self._expires_at = 0.0
+                return await self._request(
+                    method,
+                    path,
+                    body=body,
+                    authenticated=authenticated,
+                    _auth_retry=True,
+                    _rate_retry=_rate_retry,
+                    _server_retry=_server_retry,
+                )
+            if sign_rejected:
                 raise TuyaAuthenticationError(message)
             if status in (401, 403):
                 raise TuyaAuthenticationError(message)

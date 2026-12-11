@@ -161,6 +161,58 @@ async def test_get_token_error() -> None:
         await client.async_get_token()
 
 
+def _signed_client(responses: list[MagicMock]) -> tuple[TuyaOpenApi, AsyncMock]:
+    """Return a client with a valid token and scripted responses."""
+    client = _client(MagicMock(request=MagicMock(side_effect=responses)))
+    client._access_token = "stale"
+    client._expires_at = time.time() + 3600
+
+    async def fresh_token() -> None:
+        client._access_token = "fresh"
+        client._expires_at = time.time() + 3600
+
+    token_fetch = AsyncMock(side_effect=fresh_token)
+    client.async_get_token = token_fetch
+    return client, token_fetch
+
+
+@pytest.mark.asyncio
+async def test_sign_rejected_read_is_retried_once_with_fresh_token() -> None:
+    """A rejected signature on a read gets one retry with a fresh token."""
+    sign_rejected = _response(
+        data={"success": False, "code": 1004, "msg": "sign invalid"}
+    )
+    client, token_fetch = _signed_client(
+        [sign_rejected, _response(data={"success": True, "result": {"ok": True}})]
+    )
+    result = await client._request("GET", "/v1.0/devices/dev1")
+    assert result == {"success": True, "result": {"ok": True}}
+    assert client._session.request.call_count == 2
+    token_fetch.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_sign_rejected_read_fails_after_one_retry() -> None:
+    """A second rejected signature becomes an authentication error."""
+    rejected = {"success": False, "code": 1004, "msg": "sign invalid"}
+    client, _ = _signed_client([_response(data=rejected), _response(data=rejected)])
+    with pytest.raises(TuyaAuthenticationError):
+        await client._request("GET", "/v1.0/devices/dev1")
+    assert client._session.request.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_sign_rejected_write_is_never_retried() -> None:
+    """A rejected command is raised at once so it can never run twice."""
+    rejected = {"success": False, "code": 1004, "msg": "sign invalid"}
+    client, _ = _signed_client([_response(data=rejected)])
+    with pytest.raises(TuyaAuthenticationError):
+        await client._request(
+            "POST", "/v1.0/devices/dev1/commands", body={"commands": []}
+        )
+    assert client._session.request.call_count == 1
+
+
 @pytest.mark.asyncio
 async def test_authorization_error() -> None:
     """Tuya errno 28841105 maps to TuyaAuthorizationError."""
