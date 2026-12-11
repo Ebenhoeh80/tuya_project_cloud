@@ -8,6 +8,23 @@
 </details>
 
 
+## [0.4.42-beta.16] - 2026-12-11
+
+### English
+
+- **Fix:** The firmware version (`sw_version`) is passed to the Home Assistant device info as a keyword argument instead of a dict-style assignment. Home Assistant 2026.12 provides `DeviceInfo` as a dataclass; dict-style access is deprecated there and stops working in 2027.12. Device identifiers, name and model stay the same, and so does the firmware value. All entities are unchanged.
+- **Community:** Issue forms and a pull request template under `.github/` ask for version, diagnostics and reproduction steps, and remind reporters not to post serial numbers, stream URLs or tokens.
+- **Unchanged:** No entity, entity ID, unique ID, device identifier or write path changes. Existing entities keep their names and IDs.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Fehlerbehebung:** Die Firmware-Version (`sw_version`) wird der Home-Assistant-Geräteinfo jetzt als Schlüsselwort-Argument übergeben statt per Dictionary-Zuweisung. Home Assistant 2026.12 liefert `DeviceInfo` als Dataclass; die Dictionary-Schreibweise ist dort veraltet und entfällt in 2027.12. Geräte-Identifier, Name und Modell bleiben gleich, ebenso der Firmware-Wert. Alle Entitäten bleiben unverändert.
+- **Community:** Issue-Formulare und eine Pull-Request-Vorlage unter `.github/` fragen Version, Diagnose und Reproduktionsschritte ab und erinnern daran, keine Seriennummern, Stream-URLs oder Tokens zu posten.
+- **Unverändert:** Keine Entität, Entity-ID, Unique-ID, Device-Identifier oder Schreibpfad ändert sich. Bestehende Entitäten behalten ihre Namen und IDs.
+
+</details>
+
 ## [0.4.42-beta.15] - 2026-12-07
 
 ### English

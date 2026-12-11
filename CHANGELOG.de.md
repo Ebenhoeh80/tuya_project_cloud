@@ -5,6 +5,14 @@
 
 ---
 
+## [0.4.42-beta.16] - 2026-12-11
+
+- **Fehlerbehebung:** Die Firmware-Version (`sw_version`) wird der Home-Assistant-Geräteinfo jetzt als Schlüsselwort-Argument übergeben statt per Dictionary-Zuweisung. Home Assistant 2026.12 liefert `DeviceInfo` als Dataclass; die Dictionary-Schreibweise ist dort veraltet und entfällt in 2027.12. Geräte-Identifier, Name und Modell bleiben gleich, ebenso der Firmware-Wert. Alle Entitäten bleiben unverändert.
+- **Community:** Issue-Formulare und eine Pull-Request-Vorlage unter `.github/` fragen Version, Diagnose und Reproduktionsschritte ab und erinnern daran, keine Seriennummern, Stream-URLs oder Tokens zu posten.
+- **Unverändert:** Keine Entität, Entity-ID, Unique-ID, Device-Identifier oder Schreibpfad ändert sich. Bestehende Entitäten behalten ihre Namen und IDs.
+
+---
+
 ## [0.4.42-beta.15] - 2026-12-07
 
 - **Neu:** Ereignis `Klingelbild` für Türspione, deren Shadow `doorbell_pic` meldet. Es löst aus, wenn ein neues Bild erscheint. Eine neu signierte Bild-URL löst nicht erneut aus. Noch nicht live geprüft: dafür braucht es ein echtes Klingelbild.
