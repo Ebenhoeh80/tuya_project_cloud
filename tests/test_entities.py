@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.climate import HVACMode
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.typing import UNDEFINED
@@ -166,8 +167,32 @@ async def test_binary_status_boolean_is_additive_and_read_only() -> None:
     device.functions["switch_writable"] = TuyaFunction("switch_writable", "Boolean")
     added = []
     await binary_sensor_setup(MagicMock(), _entry(device), lambda e: added.extend(e))
-    assert [entity.unique_id for entity in added] == ["dev1_presence"]
-    assert added[0].is_on is True
+    assert [entity.unique_id for entity in added] == [
+        "dev1_connectivity",
+        "dev1_presence",
+    ]
+    assert added[1].is_on is True
+
+
+@pytest.mark.asyncio
+async def test_connectivity_sensor_follows_online_flag() -> None:
+    """The connectivity sensor stays available and reflects the cloud flag."""
+    device = _device()
+    entry = _entry(device)
+    added = []
+    await binary_sensor_setup(MagicMock(), entry, lambda e: added.extend(e))
+    entity = added[0]
+    assert entity.unique_id == "dev1_connectivity"
+    assert (
+        entity.entity_description.device_class is BinarySensorDeviceClass.CONNECTIVITY
+    )
+    assert entity.is_on is True
+
+    offline = _device()
+    offline.online = False
+    entry.runtime_data.data = {offline.id: offline}
+    assert entity.available is True
+    assert entity.is_on is False
 
 
 @pytest.mark.asyncio

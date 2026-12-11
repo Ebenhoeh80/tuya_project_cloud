@@ -168,7 +168,7 @@ Die Integration erzeugt Entitäten dynamisch aus den Datenpunkten der Geräte. D
 | Plattform | Erkennung |
 | --- | --- |
 | Switch | Functions mit `switch`, `onoff`, `power`, `enable`; Boolean- und bestehende Enum-/Integer-/String-Codes bleiben erhalten, Light- und Fan-Codes sind ausgeschlossen |
-| Binärsensor | Nur lesbare Boolean-Status-Spezifikationen; bestehende Switches und Sensoren werden ausgeschlossen |
+| Binärsensor | Nur lesbare Boolean-Status-Spezifikationen; bestehende Switches und Sensoren werden ausgeschlossen. Dazu pro Gerät ein diagnostischer `Verbindung`-Sensor, der dem Online-Flag der Cloud folgt |
 | Sensor | Lesbare Statuscodes wie `battery`, `temperature`, `humidity`; vier verifizierte Messcodes (`cur_power`, `cur_voltage`, `cur_current`, `add_ele`) mit `scale` aus den Specifications und festen Einheiten |
 | Number | Integer-Functions mit `min`/`max`/`step`; zusätzlich der Ladestrom-Sollwert der Wallbox |
 | Select | Enum-Functions mit mindestens zwei Optionen (z. B. Aufnahmemodus, Verhalten nach Stromausfall); Optionen kommen immer vom Gerät |

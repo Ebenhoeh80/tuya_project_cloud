@@ -470,6 +470,9 @@
       }
     },
     "binary_sensor": {
+      "connectivity": {
+        "name": "Verbindung"
+      },
       "dps_unknown_binary": {
         "name": "Tuya-Zustand (Code: {code})"
       }

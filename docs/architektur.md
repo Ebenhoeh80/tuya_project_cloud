@@ -115,6 +115,7 @@ class TuyaDevice:
 |---|---|
 | switch | Functions with `switch`/`onoff`/`power`/`enable` in the code; Boolean and existing Enum/Integer/String codes are retained for compatibility, light codes are excluded |
 | sensor | Status codes without function (read-only), e.g. `battery`, `temperature`, `humidity`, `motion_record`; verified integer measurement codes with scaling and classes from the specifications |
+| binary_sensor | Read-only Boolean status codes; plus one `connectivity` diagnostic sensor per device that follows the cloud's online flag and stays available while the device is offline |
 | light | `switch_led`, `bright_value`, `colour_data`, `temp_value` |
 | climate | `temp_set`, `mode`, `fan_speed`, `windspeed`, category `kt` |
 | cover | `control`, `percent_control`, `position`, category `cl`/`curtain` |

@@ -8,6 +8,21 @@
 </details>
 
 
+## [0.4.42-beta.17] - 2026-12-11
+
+### English
+
+- **New:** A diagnostic `connectivity` binary sensor per device. It reports whether the Tuya cloud currently lists the device as online and stays available while the device is offline, so the history shows when a device dropped out. It is additive: existing entities, entity IDs, unique IDs and names are unchanged. It is most useful for battery cameras and door viewers that sleep between events.
+- **Verified:** On Home Assistant 2026.12 with `0.4.42-beta.16`, the system log no longer contains the `DeviceInfo` deprecation warning for this integration. The two changes from beta.16 (keyword `sw_version`, community templates) were installed and a restart completed.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Neu:** Pro Gerät ein diagnostischer `Verbindung`-Binärsensor. Er zeigt, ob die Tuya-Cloud das Gerät gerade als online führt, und bleibt verfügbar, während das Gerät offline ist; so ist im Verlauf sichtbar, wann ein Gerät ausfiel. Die Ergänzung ist additiv: bestehende Entitäten, Entity-IDs, Unique-IDs und Namen bleiben gleich. Am nützlichsten ist er für Akku-Kameras und Türspione, die zwischen Ereignissen schlafen.
+- **Belegt:** Auf Home Assistant 2026.12 mit `0.4.42-beta.16` enthält das Systemlog die `DeviceInfo`-Warnung dieser Integration nicht mehr. Die beiden Änderungen aus beta.16 (Schlüsselwort-`sw_version`, Community-Vorlagen) wurden installiert und ein Neustart abgeschlossen.
+
+</details>
+
 ## [0.4.42-beta.16] - 2026-12-11
 
 ### English

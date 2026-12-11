@@ -168,7 +168,7 @@ The integration creates entities dynamically from the devices' datapoints. The t
 | Platform | Detection |
 | --- | --- |
 | Switch | Functions with `switch`, `onoff`, `power`, `enable`; Boolean and existing Enum/Integer/String codes are retained, light and fan codes excluded |
-| Binary sensor | Read-only status specifications with Boolean type only; existing switches and sensors are excluded |
+| Binary sensor | Read-only status specifications with Boolean type only; existing switches and sensors are excluded. Plus one diagnostic `connectivity` sensor per device that follows the cloud's online flag |
 | Sensor | Read-only codes such as `battery`, `temperature`, `humidity`; four verified measurement codes (`cur_power`, `cur_voltage`, `cur_current`, `add_ele`) with `scale` from the specifications and fixed units |
 | Number | Integer functions with `min`/`max`/`step`; plus the wallbox charge-current setpoint |
 | Select | Enum functions with at least two options (record mode, power-on behavior); options always come from the device |
