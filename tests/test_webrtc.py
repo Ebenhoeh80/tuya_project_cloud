@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -14,9 +15,11 @@ from homeassistant.components.camera.webrtc import WebRTCAnswer, WebRTCCandidate
 from homeassistant.exceptions import HomeAssistantError
 
 import custom_components.tuya_project_cloud.webrtc as webrtc_module
+from custom_components.tuya_project_cloud.const import WEBRTC_MQTT_STALL_TIMEOUT
 from custom_components.tuya_project_cloud.webrtc import (
     TuyaWebRTCManager,
     _mqtt_config_ttl,
+    _Session,
 )
 
 CONFIG = {
@@ -316,6 +319,52 @@ async def test_trickle_candidate_gets_sdp_prefix(manager_factory) -> None:
     )
     payload = manager._async_publish.await_args.args[1]
     assert payload["data"]["msg"]["candidate"].startswith("a=candidate:")
+
+
+def _active_session(created_ago: float) -> _Session:
+    """Return a session that started ``created_ago`` seconds ago."""
+    session = _Session(
+        session_id="s1",
+        device_id="cam1",
+        config=MagicMock(),
+        send_message=MagicMock(),
+        offer_sdp="",
+    )
+    session.created = time.monotonic() - created_ago
+    return session
+
+
+@pytest.mark.asyncio
+async def test_silent_mqtt_with_active_session_reconnects(manager_factory) -> None:
+    """An active session without MQTT traffic for too long forces a reconnect."""
+    manager = manager_factory()
+    await manager._async_ensure_mqtt()
+    manager._last_message = time.monotonic() - WEBRTC_MQTT_STALL_TIMEOUT - 5
+    manager._sessions["s1"] = _active_session(created_ago=WEBRTC_MQTT_STALL_TIMEOUT + 5)
+    await manager._async_ensure_mqtt()
+    assert webrtc_module.mqtt.Client.call_count == 2
+    assert manager._connected.is_set()
+
+
+@pytest.mark.asyncio
+async def test_fresh_mqtt_traffic_does_not_reconnect(manager_factory) -> None:
+    """Recent traffic keeps the existing connection."""
+    manager = manager_factory()
+    await manager._async_ensure_mqtt()
+    manager._last_message = time.monotonic()
+    manager._sessions["s1"] = _active_session(created_ago=WEBRTC_MQTT_STALL_TIMEOUT + 5)
+    await manager._async_ensure_mqtt()
+    assert webrtc_module.mqtt.Client.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_silent_mqtt_without_session_does_not_reconnect(manager_factory) -> None:
+    """An idle, quiet connection is normal and is left alone."""
+    manager = manager_factory()
+    await manager._async_ensure_mqtt()
+    manager._last_message = time.monotonic() - WEBRTC_MQTT_STALL_TIMEOUT - 5
+    await manager._async_ensure_mqtt()
+    assert webrtc_module.mqtt.Client.call_count == 1
 
 
 @pytest.mark.asyncio

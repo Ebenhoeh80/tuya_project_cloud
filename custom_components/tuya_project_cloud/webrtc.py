@@ -46,6 +46,7 @@ from .const import (
     WEBRTC_MODE,
     WEBRTC_MQTT_CONNECT_TIMEOUT,
     WEBRTC_MQTT_KEEPALIVE,
+    WEBRTC_MQTT_STALL_TIMEOUT,
     WEBRTC_MQTT_TOPICS,
     WEBRTC_PROTOCOL,
     WEBRTC_PUBLISH_TIMEOUT,
@@ -191,6 +192,7 @@ class TuyaWebRTCManager:
         self._mqtt_client: mqtt.Client | None = None
         self._connected = asyncio.Event()
         self._last_connect_rc: Any = None
+        self._last_message = 0.0
         self._sessions: dict[str, _Session] = {}
         self._closed = False
 
@@ -332,14 +334,36 @@ class TuyaWebRTCManager:
             configuration=RTCConfiguration(ice_servers=servers)
         )
 
+    def _stalled(self) -> bool:
+        """Return whether an active session has waited too long for MQTT traffic."""
+        if not self._connected.is_set():
+            return False
+        session_starts = [s.created for s in self._sessions.values() if not s.expired]
+        if not session_starts:
+            return False
+        baseline = max(self._last_message, *session_starts)
+        return time.monotonic() - baseline > WEBRTC_MQTT_STALL_TIMEOUT
+
     async def _async_ensure_mqtt(self) -> None:
-        """Connect once to the project's IPC MQTT hub."""
-        if self._connected.is_set() and self._mqtt_client is not None:
+        """Connect once to the project's IPC MQTT hub, and again after a stall."""
+        if (
+            self._connected.is_set()
+            and self._mqtt_client is not None
+            and not self._stalled()
+        ):
             return
         async with self._connect_lock:
-            if self._connected.is_set() and self._mqtt_client is not None:
+            if (
+                self._connected.is_set()
+                and self._mqtt_client is not None
+                and not self._stalled()
+            ):
                 return
             self._raise_if_closed()
+            if self._stalled():
+                # The old connection may hold revoked credentials; fetch new ones.
+                _LOGGER.debug("Tuya IPC MQTT stalled during an active session")
+                self._mqtt_valid_until = 0.0
             raw = self._mqtt_config
             if raw is None or time.monotonic() >= self._mqtt_valid_until:
                 raw = await self.client.async_get_mqtt_config(WEBRTC_MQTT_TOPICS)
@@ -435,6 +459,7 @@ class TuyaWebRTCManager:
         if getattr(reason_code, "value", reason_code) != 0:
             _LOGGER.debug("Tuya IPC MQTT connect rejected: rc=%s", reason_code)
             return
+        self._last_message = time.monotonic()
         _LOGGER.debug(
             "Tuya IPC MQTT connected, topic count=%d",
             len(self._mqtt_config.get("source_topic", {}))
@@ -509,6 +534,8 @@ class TuyaWebRTCManager:
 
     def _on_message(self, _client: mqtt.Client, _userdata: Any, message: Any) -> None:
         """Parse IPC signalling messages without logging their contents."""
+        # Any traffic counts as proof of life, even when it is not WebRTC.
+        self._last_message = time.monotonic()
         raw_payload = getattr(message, "payload", b"")
         _LOGGER.debug(
             "Tuya IPC MQTT message received: bytes=%d, topic_kind=%s",
