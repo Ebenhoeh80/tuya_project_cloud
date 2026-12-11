@@ -93,6 +93,12 @@ async def async_get_config_entry_diagnostics(
                     "last_update_success": device.last_update_success,
                     "shadow_last_update_success": device.shadow_last_update_success,
                     "status_codes": sorted(device.status),
+                    # Names only: codes without a specification get no typed entity.
+                    "status_codes_without_specification": sorted(
+                        code
+                        for code in device.status
+                        if code not in device.specifications
+                    ),
                     "function_codes": sorted(device.functions),
                     "shadow_codes": sorted(device.shadow),
                 }
