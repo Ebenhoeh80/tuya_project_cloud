@@ -5,6 +5,13 @@
 
 ---
 
+## [0.4.44] - 2026-12-14
+
+- **Wartung:** Ruff wurde für Test- und Lint-Umgebung von 0.17.6 auf 0.17.7 aktualisiert.
+- **Dokumentation:** Ein wiederverwendbarer MAI-2-Flash-Maintainer-Prompt für Issue-, PR-, Release- und öffentliche Kommentarabläufe wurde ergänzt.
+- **Dokumentation:** Beschädigte Satzfragmente in beiden Architektur-Dokumenten wurden korrigiert.
+- **Bekannte externe Grenze:** Issue #20 zu Akku-Kameras bleibt offen. Tuya hat bestätigt, dass die Cloud bei mindestens einem stromsparenden Türspion keine Medien erhält; Repository-Änderungen können kein Bild erzeugen, solange das Gerät keine Medien sendet.
+
 ## [0.4.43] - 2026-12-14
 
 - **Wartung:** Beide CodeQL-Workflow-Schritte wurden auf `github/codeql-action` 4.39.6 aktualisiert. Ein gemeinsamer Commit für `init` und `analyze` verhindert gemischte CodeQL-Versionen und damit CI-Ablehnungen.
