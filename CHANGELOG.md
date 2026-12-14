@@ -8,6 +8,25 @@
 </details>
 
 
+## [0.4.44] - 2026-12-14
+
+### English
+
+- **Maintenance:** Updated Ruff from 0.17.6 to 0.17.7 for the test and lint environment.
+- **Documentation:** Added a reusable MAI 2 Flash maintainer prompt for issue, PR, release and public-comment workflows.
+- **Documentation:** Fixed malformed trailing text in both architecture documents.
+- **Known external limit:** Battery-camera issue #20 remains open. Tuya confirmed that the cloud receives no media for at least one low-power door viewer, so repository changes cannot create a picture while the device sends no media.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Wartung:** Ruff wurde für Test- und Lint-Umgebung von 0.17.6 auf 0.17.7 aktualisiert.
+- **Dokumentation:** Ein wiederverwendbarer MAI-2-Flash-Maintainer-Prompt für Issue-, PR-, Release- und öffentliche Kommentarabläufe wurde ergänzt.
+- **Dokumentation:** Beschädigte Satzfragmente in beiden Architektur-Dokumenten wurden korrigiert.
+- **Bekannte externe Grenze:** Issue #20 zu Akku-Kameras bleibt offen. Tuya hat bestätigt, dass die Cloud bei mindestens einem stromsparenden Türspion keine Medien erhält; Repository-Änderungen können kein Bild erzeugen, solange das Gerät keine Medien sendet.
+
+</details>
+
 ## [0.4.43] - 2026-12-14
 
 ### English
