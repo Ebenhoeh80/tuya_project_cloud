@@ -5,6 +5,12 @@
 
 ---
 
+## [0.4.43] - 2026-12-14
+
+- **Wartung:** Beide CodeQL-Workflow-Schritte wurden auf `github/codeql-action` 4.39.6 aktualisiert. Ein gemeinsamer Commit für `init` und `analyze` verhindert gemischte CodeQL-Versionen und damit CI-Ablehnungen.
+- **Wartung:** Dependabot bündelt künftige `github/codeql-action/*`-Updates in einer gemeinsamen Gruppe.
+- **Bekannte externe Grenze:** Issue #20 zu Akku-Kameras bleibt offen. Tuya hat bestätigt, dass die Cloud bei mindestens einem stromsparenden Türspion keine Medien erhält; dieses Repository kann kein Bild erzeugen, solange die Gerätesicht oder die Cloud keinen Stream sendet.
+
 ## [0.4.42] - 2026-12-11
 
 Erste stabile Version der 0.4.42-Reihe. Sie fasst alles aus 0.4.42-beta.1 bis beta.18 zusammen; alles ist in `main` und in der CI getestet. Punkte mit **nicht live geprüft** sind auf einem echten Gerät noch nicht bestätigt; Ihre Rückmeldungen entscheiden darüber (siehe „So testen Sie“).

@@ -8,6 +8,23 @@
 </details>
 
 
+## [0.4.43] - 2026-12-14
+
+### English
+
+- **Maintenance:** Updated both CodeQL workflow steps to `github/codeql-action` 4.39.6. Keeping `init` and `analyze` on the same commit prevents CI from rejecting a mixed-version CodeQL configuration.
+- **Maintenance:** Added a Dependabot group for `github/codeql-action/*` updates so future action updates are proposed and merged together.
+- **Known external limit:** Battery-camera issue #20 remains open. Tuya confirmed that its cloud receives no media for at least one low-power door viewer, so this repository cannot create a picture until the cloud/device side starts sending media.
+
+<details>
+<summary>Deutsch</summary>
+
+- **Wartung:** Beide CodeQL-Workflow-Schritte wurden auf `github/codeql-action` 4.39.6 aktualisiert. Ein gemeinsamer Commit für `init` und `analyze` verhindert gemischte CodeQL-Versionen und damit CI-Ablehnungen.
+- **Wartung:** Dependabot bündelt künftige `github/codeql-action/*`-Updates in einer gemeinsamen Gruppe.
+- **Bekannte externe Grenze:** Issue #20 zu Akku-Kameras bleibt offen. Tuya hat bestätigt, dass die Cloud bei mindestens einem stromsparenden Türspion keine Medien erhält; dieses Repository kann kein Bild erzeugen, solange die Gerätesicht oder die Cloud keinen Stream sendet.
+
+</details>
+
 ## [0.4.42] - 2026-12-11
 
 ### English
