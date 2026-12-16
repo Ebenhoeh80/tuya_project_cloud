@@ -207,7 +207,7 @@ async def test_setup_authorization_error_retries(hass, mock_config_entry) -> Non
 
 @pytest.mark.asyncio
 async def test_registry_cleanup_is_conservative(hass, mock_config_entry) -> None:
-    """Only stale devices of this integration are removed after a full refresh."""
+    """Only stale devices of this integration are detached after a full refresh."""
     mock_config_entry.add_to_hass(hass)
     registry = dr.async_get(hass)
     current = registry.async_get_or_create(
@@ -222,6 +222,11 @@ async def test_registry_cleanup_is_conservative(hass, mock_config_entry) -> None
         config_entry_id=mock_config_entry.entry_id,
         identifiers={("tuya", "dev3")},
     )
+    shared = registry.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={(DOMAIN, "dev4"), ("tuya", "dev4")},
+    )
+    shared = registry.async_update_device(shared.id, add_config_entry_id="other-entry")
     coordinator = MagicMock()
     coordinator.data = {"dev1": MagicMock()}
     coordinator.last_update_success = True
@@ -229,8 +234,15 @@ async def test_registry_cleanup_is_conservative(hass, mock_config_entry) -> None
     await async_cleanup_device_registry(hass, mock_config_entry, coordinator)
 
     assert registry.async_get(current.id) is not None
-    assert registry.async_get(stale.id) is None
-    assert registry.async_get(foreign.id) is not None
+    stale_entry = registry.async_get(stale.id)
+    assert stale_entry is None
+    foreign_entry = registry.async_get(foreign.id)
+    assert foreign_entry is not None
+    assert mock_config_entry.entry_id in foreign_entry.config_entries
+    shared_entry = registry.async_get(shared.id)
+    assert shared_entry is not None
+    assert mock_config_entry.entry_id not in shared_entry.config_entries
+    assert "other-entry" in shared_entry.config_entries
 
     coordinator.data = {}
     await async_cleanup_device_registry(hass, mock_config_entry, coordinator)

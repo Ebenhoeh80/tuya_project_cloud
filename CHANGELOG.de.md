@@ -5,6 +5,19 @@
 
 ---
 
+## [0.4.45] - 2026-12-16
+
+- Geräte-Registry-Ownership-Kollision aus dem HACS-Default-Review behoben (`hacs/default#15359`): Geräte-Identifier verwenden nur noch `(tuya_project_cloud, <Geräte-ID>)` und ergänzen keinen Core-Tuya-Identifier mehr. Stale-Device-Cleanup löst nur noch die Config-Entry-Zuordnung dieser Integration, statt einen gemeinsamen Geräte-Registry-Eintrag zu löschen.
+- Regressionstests und Doku auf den Own-Identifier-Only-Vertrag aktualisiert. Keine Live-Tuya-Geräteverifikation durchgeführt.
+
+<details>
+<summary>English</summary>
+
+- Fixed a device-registry ownership collision reported in HACS default review (`hacs/default#15359`): device identifiers now use only `(tuya_project_cloud, <device id>)` and no longer add the core Tuya identifier. Stale-device cleanup detaches only this integration's config entry instead of deleting a shared device registry entry.
+- Regression tests and docs updated to reflect the own-identifier-only contract. No live Tuya device verification performed.
+
+</details>
+
 ## [0.4.44] - 2026-12-14
 
 - **Wartung:** Ruff wurde für Test- und Lint-Umgebung von 0.17.6 auf 0.17.7 aktualisiert.
