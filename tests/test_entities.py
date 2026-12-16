@@ -35,7 +35,6 @@ from custom_components.tuya_project_cloud.climate import (
 from custom_components.tuya_project_cloud.const import (
     CONF_USE_ENTITY_CATEGORIES,
     DOMAIN,
-    TUYA_DEVICE_DOMAIN,
 )
 from custom_components.tuya_project_cloud.cover import async_setup_entry as cover_setup
 from custom_components.tuya_project_cloud.entity import (
@@ -655,11 +654,10 @@ async def test_dps_entities_use_readable_translation_keys() -> None:
     assert "dev1_volume" in {entity.unique_id for entity in numbers}
 
 
-def test_device_info_shares_identifier_with_tuya_integrations() -> None:
-    """The device registry links this device to tuya and Xtend Tuya."""
+def test_device_info_uses_only_own_identifier() -> None:
+    """Device registry must not attach to core Tuya device entries."""
     info = tuya_device_info(_device())
-    assert (DOMAIN, "dev1") in info["identifiers"]
-    assert (TUYA_DEVICE_DOMAIN, "dev1") in info["identifiers"]
+    assert info["identifiers"] == {(DOMAIN, "dev1")}
 
 
 def test_device_info_contains_firmware_from_shadow() -> None:

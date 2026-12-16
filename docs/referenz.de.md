@@ -196,7 +196,7 @@ sequenceDiagram
 Eigenschaften:
 
 - Setup-Fehler werden getrennt: Authentifizierung → `ConfigEntryAuthFailed`; API-/OS-Fehler → `ConfigEntryNotReady` (HA wiederholt). **Hoch**, `__init__.py:137-154`.
-- Die Registry-Bereinigung läuft **nur** nach einem erfolgreichen, nicht leeren Refresh und entfernt nur Geräte mit dem eigenen Identifier. **Hoch**, `__init__.py:99-125` + `tests/test_init.py::test_registry_cleanup_is_conservative`.
+- Die Registry-Bereinigung läuft **nur** nach einem erfolgreichen, nicht leeren Refresh und löst nur Geräte mit dem eigenen Identifier aus diesem Config Entry. **Hoch**, `__init__.py:99-125` + `tests/test_init.py::test_registry_cleanup_is_conservative`.
 - Der Ladetick wird per `async_track_time_interval` registriert und mit dem Entry entladen. **Hoch**, `__init__.py:161-167`.
 
 ### 3.4 Poll-Zyklus
@@ -380,7 +380,7 @@ Das Deaktivieren einer Plattform macht ihre Entitäten unavailable; es löscht s
 
 ### 4.4 Identität und Device-Registry
 
-- Device-Identifier enthalten die gemeinsame Tuya-Domain (`TUYA_DEVICE_DOMAIN = "tuya"`) plus die Integrationsdomain, sodass Geräte in HA unter „Verknüpfte Geräte“ zusammen mit der offiziellen Tuya- und Xtend-Tuya-Integration erscheinen. **Hoch**, `entity.py`, `tests/test_entities.py::test_device_info_shares_identifier_with_tuya_integrations`.
+- Device-Identifier verwenden nur die eigene Domain dieser Integration (`tuya_project_cloud`, Geräte-ID). Die Integration darf keine Device-Einträge der offiziellen Tuya- oder Xtend-Tuya-Integration übernehmen oder überschreiben. **Hoch**, `entity.py`, `tests/test_entities.py::test_device_info_uses_only_own_identifier`.
 - Registry-Felder folgen der offiziellen Integration: Produktname → `model`, Produkt-ID → `model_id`, Kategorie als lokalisierte Beschreibung. **Hoch**, `entity.py:18-60`, `device_description.py`.
 - Entitätsnamen nutzen `_attr_has_entity_name = True` und wiederholen den Gerätenamen nicht. **Hoch**, `tests/test_entities.py::test_main_entities_do_not_duplicate_device_name`.
 
@@ -674,13 +674,13 @@ Issues werden nur angelegt/gelöscht, wenn sich das Tupel `(api_denied, iot_deni
 
 ### 7.4 Device-Registry-Bereinigung
 
-`async_cleanup_device_registry` entfernt Registry-Geräte, die:
+`async_cleanup_device_registry` löst Registry-Geräte aus dem eigenen Config Entry, wenn sie:
 
 1. zu diesem Config Entry gehören,
 2. den eigenen Identifier der Integration tragen,
 3. in einem **erfolgreichen, nicht leeren** Coordinator-Ergebnis nicht mehr vorkommen.
 
-Geräte der offiziellen Tuya- oder Xtend-Tuya-Integration werden nie angefasst. **Hoch**, `__init__.py:99-125`, `tests/test_init.py::test_registry_cleanup_is_conservative`.
+Die Implementierung verwendet `async_update_device(..., remove_config_entry_id=entry.entry_id)`. Gemeinsame Geräte behalten daher andere Config-Entry-Zuordnungen; Geräte der offiziellen Tuya- oder Xtend-Tuya-Integration werden nie angefasst. **Hoch**, `__init__.py:99-125`, `tests/test_init.py::test_registry_cleanup_is_conservative`.
 
 ---
 
@@ -709,7 +709,7 @@ Geräte der offiziellen Tuya- oder Xtend-Tuya-Integration werden nie angefasst. 
 
 - Coordinator-Bindung und Verfügbarkeit,
 - `unique_id` aus Device-ID + Code,
-- `DeviceInfo` mit gemeinsamem Tuya-Identifier,
+- `DeviceInfo` nur mit dem eigenen Identifier der Integration,
 - DPS-Lese-/Schreibhelfer, die Schreibvorgänge über `coordinator.async_send_command` leiten.
 
 `TuyaShadowEntity` liefert Shadow-Wertextraktion und frischheitsabhängige Verfügbarkeit.
@@ -976,7 +976,7 @@ Bewertung gegen die öffentliche HA-Quality-Scale (externes Rahmenwerk; **Mittel
 | Reauthentifizierung | erfüllt | expliziter Reauth-Flow |
 | Diagnostics | erfüllt | redigierte Entry-/Geräte-Diagnostics |
 | Repairs | erfüllt | vier Issue-Typen |
-| Entity-/Device-Registry | erfüllt | stabile IDs, gemeinsamer Tuya-Identifier |
+| Entity-/Device-Registry | erfüllt | stabile IDs, nur eigene Integrations-Identifier |
 | Übersetzungen | teilweise | nur DE/EN |
 | Tests | stark | 441 Tests, aber kein Coverage-Prozent-Gate |
 | Quality-Scale-Datei | fehlt | keine erklärte Stufe |
@@ -1213,7 +1213,7 @@ Skala: **A** exzellent, **B** gut mit bekannten Lücken, **C** ausreichend, **D*
 | G10 | `docs/machbarkeit.md` und `docs/api-testplan.md` beschreiben Experimente vom 2026-11-27 | Doc-Header | Historisch, keine aktuelle Referenz | Niedrig | Als Historie behalten, klar kennzeichnen |
 | G11 | `stream_proxy.py` und `webrtc.py` sind groß | Zeilenzahlen | Review und Onboarding erschwert | Niedrig | Playlist/TS bzw. MQTT/Session beim nächsten Eingriff extrahieren |
 | G12 | Kein Config-Entry-Migrationspfad | `VERSION = 1`, kein `async_migrate_entry` | Zukünftige Schemaänderungen brauchen Sorgfalt | Niedrig | Migration mit der ersten Schemaänderung ergänzen |
-| G13 | Geräteentfernung hängt an erfolgreichem, nicht leerem Poll | `async_cleanup_device_registry` | Sicher, aber ein dauerhaft leeres Projekt wird nie bereinigt | Niedrig | Dokumentieren; explizite Nutzeraktion erwägen |
+| G13 | Geräte-Ablösung hängt an erfolgreichem, nicht leerem Poll | `async_cleanup_device_registry` | Sicher, aber ein dauerhaft leeres Projekt löst nie stale Einträge ab | Niedrig | Dokumentieren; explizite Nutzeraktion erwägen |
 
 ### 18.1 Hier aufgelöste dokumentierte Widersprüche
 

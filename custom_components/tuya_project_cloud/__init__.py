@@ -99,11 +99,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_cleanup_device_registry(
     hass: HomeAssistant, entry: ConfigEntry, coordinator: Any
 ) -> None:
-    """Remove registry devices that the cloud project no longer reports.
+    """Detach registry devices that the cloud project no longer reports.
 
     Only entries carrying this integration's own identifier are considered, so
-    devices belonging to the original Tuya or Xtend Tuya integration are never
-    touched. Entity IDs and unique IDs of existing devices stay unchanged.
+    devices belonging to other integrations are never touched. Detach only this
+    config entry; Home Assistant removes the device record itself once no config
+    entry references it. Entity IDs and unique IDs of existing devices stay
+    unchanged.
     """
     data = coordinator.data if isinstance(coordinator.data, dict) else {}
     if not data or not getattr(coordinator, "last_update_success", True):
@@ -119,10 +121,12 @@ async def async_cleanup_device_registry(
             if identifier[0] == DOMAIN
         }
         if own_ids and not own_ids.intersection(current_ids):
-            registry.async_remove_device(device_entry.id)
+            registry.async_update_device(
+                device_entry.id, remove_config_entry_id=entry.entry_id
+            )
             removed += 1
     if removed:
-        _LOGGER.debug("Removed %s stale Tuya device registry entries", removed)
+        _LOGGER.debug("Detached %s stale Tuya device registry entries", removed)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

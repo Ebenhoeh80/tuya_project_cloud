@@ -22,7 +22,7 @@ Stand: 01.12.2026. Diese Tabelle bildet alle relevanten Fähigkeiten von Xtend T
 | 14 | Kategorie-/Produktbeschreibung im Gerät | umgesetzt | `device_description.py` setzt `model` aus `product_name`, `model_id` aus `product_id`; Sensor „Gerätetyp“ mit DE/EN-Label. |
 | 15 | Cloud-DP-Autokorrektur (Skalen, UOM, Aliase) | zurückgestellt | Hoher Risikoaufwand; wir ergänzen nur verifizierte Interpretationen in `interpret.py` und erfinden keine Einheiten. |
 | 16 | Zusammenführung mehrerer Gerätequellen | zurückgestellt | Unsere Cloud-Struktur ist bewusst einfach; ein Merge würde Identify und Availability destabilisieren. |
-| 17 | Mehrere Konten / geteilte Geräte | zurückgestellt | Großes Risiko für bestehende Config Entries; Identifiers `(tuya_project_cloud, id)` und `(tuya, id)` bleiben stabil. |
+| 17 | Mehrere Konten / geteilte Geräte | zurückgestellt | Großes Risiko für bestehende Config Entries; Identifier `(tuya_project_cloud, id)` bleibt stabil; der Core-Tuya-Identifier darf nicht ergänzt werden (Registry-Kollisionsrisiko). |
 | 18 | Generische DPs / „alle DPCodes“ | teilweise | Bekannte Codes und Hints sind umgesetzt. Ein `enable_all_dpcodes`-Schalter mit deaktivierten Zusatzentitäten ist möglich, aber nicht Teil dieses Stabilitätsreleases. |
 | 19 | Typgerechte DPS-Auslegung | umgesetzt | `interpret.py` für die vier live verifizierten Codes; weitere Codes nur mit geprüfter Spec. |
 | 20 | Energie-Verlaufsimport in den Recorder | zurückgestellt | Wäre ein eigener Service mit zusätzlichem Endpoint; kein Gewinn für das Livebild. |

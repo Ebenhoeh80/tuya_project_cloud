@@ -78,13 +78,13 @@ If you mainly need broad device coverage with minimal setup, the [official Tuya 
 | Local control / `local_key` | No | Not in the default path | **No.** Cloud only, no LAN and no `local_key` |
 | German and English UI | Yes | Mostly English | Complete DE/EN including form help, icons, error texts and documentation |
 | License | Apache-2.0 (Home Assistant Core) | GPL-3.0 | MIT |
-| Can run alongside others | – | Can run alongside the official integration | Yes; shared `tuya` identifier links devices from HA 2026.8 on |
+| Can run alongside others | – | Can run alongside the official integration | Yes; own `tuya_project_cloud` device identifiers avoid Core Tuya / Xtend registry collisions |
 
 **Important:** The three integrations have different goals. This project targets users with their own Tuya cloud project who want interoperable, stable entities. If you mainly want "all datapoints", Xtend Tuya is the better fit; if you want the simplest standard setup, use the official integration. A detailed technical mapping of Xtend features is in the [Xtend feature matrix](docs/xtend-feature-matrix.md).
 
 ## 📋 Prerequisites
 
-- Home Assistant **2026.8.0** or newer. From this version on, devices with a shared `tuya` identifier are reliably shown as linked; `OptionsFlowWithReload` has been available since 2025.8. On older installations version 0.4.35 remains usable.
+- Home Assistant **2026.8.0** or newer. Device entries use only the integration's own `tuya_project_cloud` identifier, avoiding collisions with Core Tuya and Xtend Tuya; `OptionsFlowWithReload` has been available since 2025.8.
 - An account on the [Tuya Developer Platform](https://platform.tuya.com/) and a Smart Life or Tuya app account with at least one device.
 - A cloud project with an authorization key (Access ID and Access Secret) and authorised API services.
 - HACS or the Home Assistant Marketplace (both list the integration once it is in the catalog).

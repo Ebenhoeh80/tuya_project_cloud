@@ -78,13 +78,13 @@ Wenn du dagegen möglichst viele Geräteklassen mit möglichst wenig Einrichtung
 | Lokale Steuerung / `local_key` | Nein | Nein im Standardpfad | **Nein.** Cloud only, kein LAN und kein `local_key` |
 | Deutsche und englische UI | Ja | Überwiegend englisch | Vollständig DE/EN inklusive Formularhilfen, Icons, Fehlertexten und Doku |
 | Lizenz | Apache-2.0 (Home Assistant Core) | GPL-3.0 | MIT |
-| Gleichzeitiger Betrieb | – | Kann neben der offiziellen Integration laufen | Ja; gemeinsamer `tuya`-Identifier verknüpft Geräte ab HA 2026.8 |
+| Gleichzeitiger Betrieb | – | Kann neben der offiziellen Integration laufen | Ja; eigene `tuya_project_cloud`-Device-Identifier vermeiden Kollisionen mit Core-Tuya-/Xtend-Registry-Einträgen |
 
 **Wichtig:** Die drei Integrationen haben unterschiedliche Ziele. Dieses Projekt richtet sich an Nutzer mit eigenem Tuya-Cloud-Projekt und interoperablen, stabilen Entitäten. Wer nur „möglichst alle Datenpunkte“ will, ist bei Xtend Tuya besser aufgehoben; wer eine möglichst einfache Standardeinrichtung will, bei der offiziellen Integration. Eine detaillierte, technische Abbildung der Xtend-Funktionen findest du in [Xtend-Feature-Matrix](docs/xtend-feature-matrix.de.md).
 
 ## 📋 Voraussetzungen
 
-- Home Assistant **2026.8.0** oder neuer. Ab dieser Version werden Geräte mit gemeinsamem `tuya`-Identifier zuverlässig als verknüpft dargestellt; `OptionsFlowWithReload` ist bereits seit 2025.8 verfügbar. Auf älteren Installationen bleibt Version 0.4.35 nutzbar.
+- Home Assistant **2026.8.0** oder neuer. Geräte-Einträge verwenden nur den eigenen `tuya_project_cloud`-Identifier und vermeiden so Kollisionen mit Core-Tuya- und Xtend-Tuya-Einträgen; `OptionsFlowWithReload` ist bereits seit 2025.8 verfügbar.
 - Ein Konto auf der [Tuya Developer Platform](https://platform.tuya.com/) und ein Smart-Life- oder Tuya-App-Konto mit mindestens einem Gerät.
 - Ein Cloud-Projekt mit Authorization Key (Access ID und Access Secret) und freigeschalteten API-Diensten.
 - HACS oder der Home-Assistant-Marketplace (beide zeigen die Integration an, sobald sie im Katalog gelistet ist).

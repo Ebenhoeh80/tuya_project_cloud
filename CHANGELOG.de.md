@@ -5,6 +5,19 @@
 
 ---
 
+## [0.4.45] - 2026-12-16
+
+- Geräte-Registry-Ownership-Kollision aus dem HACS-Default-Review behoben (`hacs/default#15359`): Geräte-Identifier verwenden nur noch `(tuya_project_cloud, <Geräte-ID>)` und ergänzen keinen Core-Tuya-Identifier mehr. Stale-Device-Cleanup löst nur noch die Config-Entry-Zuordnung dieser Integration, statt einen gemeinsamen Geräte-Registry-Eintrag zu löschen.
+- Regressionstests und Doku auf den Own-Identifier-Only-Vertrag aktualisiert. Keine Live-Tuya-Geräteverifikation durchgeführt.
+
+<details>
+<summary>English</summary>
+
+- Fixed a device-registry ownership collision reported in HACS default review (`hacs/default#15359`): device identifiers now use only `(tuya_project_cloud, <device id>)` and no longer add the core Tuya identifier. Stale-device cleanup detaches only this integration's config entry instead of deleting a shared device registry entry.
+- Regression tests and docs updated to reflect the own-identifier-only contract. No live Tuya device verification performed.
+
+</details>
+
 ## [0.4.44] - 2026-12-14
 
 - **Wartung:** Ruff wurde für Test- und Lint-Umgebung von 0.17.6 auf 0.17.7 aktualisiert.
@@ -735,8 +748,8 @@ Erste stabile Version der 0.4.42-Reihe. Sie fasst alles aus 0.4.42-beta.1 bis be
 
 ### Deutsch
 
-- Geräte aus `tuya_project_cloud` erscheinen ab Home Assistant 2026.8 in Home Assistants Abschnitt „Verknüpfte Geräte“ gemeinsam mit den Einträgen der Original-`tuya`-Integration und von Xtend Tuya. Ursache war, dass die Registry-Einträge bisher nur den eigenen Identifier `tuya_project_cloud` trugen, während die beiden anderen Integrationen den gemeinsamen Identifier `tuya` verwenden.
-- `tuya_device_info()` ergänzt `("tuya", <Geräte-ID>)` zusätzlich zum bestehenden `("tuya_project_cloud", <Geräte-ID>)`. HA verknüpft Registry-Einträge ab 2026.8 über gemeinsame Identifier beziehungsweise Connections; auf älteren Versionen kann der gemeinsame Identifier Registry-Einträge verschiedener Tuya-Integrationen zusammenführen. Entity-IDs, Unique-IDs, Automationen und Geräte-Schreibbefehle bleiben unverändert; die Wallbox bleibt read-only.
+- **Historisches Verhalten ab 0.3.1, ab 0.4.45 aufgehoben:** Geräte aus `tuya_project_cloud` erschienen ab Home Assistant 2026.8 in Home Assistants Abschnitt „Verknüpfte Geräte“ gemeinsam mit den Einträgen der Original-`tuya`-Integration und von Xtend Tuya. Ursache war, dass die Registry-Einträge bisher nur den eigenen Identifier `tuya_project_cloud` trugen, während die beiden anderen Integrationen den gemeinsamen Identifier `tuya` verwenden.
+- **Historisches Verhalten ab 0.3.1, ab 0.4.45 aufgehoben:** `tuya_device_info()` ergänzte `("tuya", <Geräte-ID>)` zusätzlich zum bestehenden `("tuya_project_cloud", <Geräte-ID>)`. HA verknüpft Registry-Einträge ab 2026.8 über gemeinsame Identifier beziehungsweise Connections; auf älteren Versionen kann der gemeinsame Identifier Registry-Einträge verschiedener Tuya-Integrationen zusammenführen. Entity-IDs, Unique-IDs, Automationen und Geräte-Schreibbefehle bleiben unverändert; die Wallbox bleibt read-only.
 - Qualität: 169 Tests grün, Ruff und Formatierung sauber. Nach HACS-Upgrade und bestätigtem Neustart 17/17 Live-Checks grün: 8 Geräte, 85 Entitäten, unveränderte Entity-/Unique-ID-Hashes, alle Geräte mit verknüpften Registry-Einträgen, das Beispielgerät mit `tuya` und `xtend_tuya`, 0 `unavailable`, 0 `unknown`, 0 Repairs, 0 Automationen, keine neuen Stream-Fehler. Unabhängige Freigabe durch Claude Sonnet 5.5 ohne verbleibende Blocker.
 
 
