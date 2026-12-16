@@ -9,7 +9,7 @@ from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import TuyaDevice
-from .const import DOMAIN, TUYA_DEVICE_DOMAIN
+from .const import DOMAIN
 from .coordinator import TuyaProjectCloudCoordinator
 from .shadow import ShadowSensorDescription, shadow_firmware, shadow_value
 from .utils import readable_label
@@ -28,10 +28,7 @@ def tuya_device_info(device: TuyaDevice) -> DeviceInfo:
     model = readable_label(getattr(device, "product_name", ""), model_id)
     firmware = shadow_firmware(device)
     return DeviceInfo(
-        identifiers={
-            (DOMAIN, device.id),
-            (TUYA_DEVICE_DOMAIN, device.id),
-        },
+        identifiers={(DOMAIN, device.id)},
         name=readable_label(device.name) or "Tuya",
         manufacturer="Tuya",
         model=model or model_id,

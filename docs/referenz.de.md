@@ -380,7 +380,7 @@ Das Deaktivieren einer Plattform macht ihre Entitäten unavailable; es löscht s
 
 ### 4.4 Identität und Device-Registry
 
-- Device-Identifier enthalten die gemeinsame Tuya-Domain (`TUYA_DEVICE_DOMAIN = "tuya"`) plus die Integrationsdomain, sodass Geräte in HA unter „Verknüpfte Geräte“ zusammen mit der offiziellen Tuya- und Xtend-Tuya-Integration erscheinen. **Hoch**, `entity.py`, `tests/test_entities.py::test_device_info_shares_identifier_with_tuya_integrations`.
+- Device-Identifier verwenden nur die eigene Domain dieser Integration (`tuya_project_cloud`, Geräte-ID). Die Integration darf keine Device-Einträge der offiziellen Tuya- oder Xtend-Tuya-Integration übernehmen oder überschreiben. **Hoch**, `entity.py`, `tests/test_entities.py::test_device_info_uses_only_own_identifier`.
 - Registry-Felder folgen der offiziellen Integration: Produktname → `model`, Produkt-ID → `model_id`, Kategorie als lokalisierte Beschreibung. **Hoch**, `entity.py:18-60`, `device_description.py`.
 - Entitätsnamen nutzen `_attr_has_entity_name = True` und wiederholen den Gerätenamen nicht. **Hoch**, `tests/test_entities.py::test_main_entities_do_not_duplicate_device_name`.
 

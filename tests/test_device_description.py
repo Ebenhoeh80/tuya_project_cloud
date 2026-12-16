@@ -73,10 +73,7 @@ def test_device_info_follows_official_tuya_model_fields() -> None:
     assert info["model"] == "Smart Plug Mini"
     assert info["model_id"] == "p1"
     assert info["name"] == "Steckdose Küche"
-    assert (  # Existing identifiers stay untouched.
-        "tuya_project_cloud",
-        "dev1",
-    ) in info["identifiers"]
+    assert info["identifiers"] == {("tuya_project_cloud", "dev1")}
 
 
 @pytest.mark.asyncio
