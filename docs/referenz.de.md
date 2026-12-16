@@ -196,7 +196,7 @@ sequenceDiagram
 Eigenschaften:
 
 - Setup-Fehler werden getrennt: Authentifizierung → `ConfigEntryAuthFailed`; API-/OS-Fehler → `ConfigEntryNotReady` (HA wiederholt). **Hoch**, `__init__.py:137-154`.
-- Die Registry-Bereinigung läuft **nur** nach einem erfolgreichen, nicht leeren Refresh und entfernt nur Geräte mit dem eigenen Identifier. **Hoch**, `__init__.py:99-125` + `tests/test_init.py::test_registry_cleanup_is_conservative`.
+- Die Registry-Bereinigung läuft **nur** nach einem erfolgreichen, nicht leeren Refresh und löst nur Geräte mit dem eigenen Identifier aus diesem Config Entry. **Hoch**, `__init__.py:99-125` + `tests/test_init.py::test_registry_cleanup_is_conservative`.
 - Der Ladetick wird per `async_track_time_interval` registriert und mit dem Entry entladen. **Hoch**, `__init__.py:161-167`.
 
 ### 3.4 Poll-Zyklus
@@ -674,13 +674,13 @@ Issues werden nur angelegt/gelöscht, wenn sich das Tupel `(api_denied, iot_deni
 
 ### 7.4 Device-Registry-Bereinigung
 
-`async_cleanup_device_registry` entfernt Registry-Geräte, die:
+`async_cleanup_device_registry` löst Registry-Geräte aus dem eigenen Config Entry, wenn sie:
 
 1. zu diesem Config Entry gehören,
 2. den eigenen Identifier der Integration tragen,
 3. in einem **erfolgreichen, nicht leeren** Coordinator-Ergebnis nicht mehr vorkommen.
 
-Geräte der offiziellen Tuya- oder Xtend-Tuya-Integration werden nie angefasst. **Hoch**, `__init__.py:99-125`, `tests/test_init.py::test_registry_cleanup_is_conservative`.
+Die Implementierung verwendet `async_update_device(..., remove_config_entry_id=entry.entry_id)`. Gemeinsame Geräte behalten daher andere Config-Entry-Zuordnungen; Geräte der offiziellen Tuya- oder Xtend-Tuya-Integration werden nie angefasst. **Hoch**, `__init__.py:99-125`, `tests/test_init.py::test_registry_cleanup_is_conservative`.
 
 ---
 
@@ -1213,7 +1213,7 @@ Skala: **A** exzellent, **B** gut mit bekannten Lücken, **C** ausreichend, **D*
 | G10 | `docs/machbarkeit.md` und `docs/api-testplan.md` beschreiben Experimente vom 2026-11-27 | Doc-Header | Historisch, keine aktuelle Referenz | Niedrig | Als Historie behalten, klar kennzeichnen |
 | G11 | `stream_proxy.py` und `webrtc.py` sind groß | Zeilenzahlen | Review und Onboarding erschwert | Niedrig | Playlist/TS bzw. MQTT/Session beim nächsten Eingriff extrahieren |
 | G12 | Kein Config-Entry-Migrationspfad | `VERSION = 1`, kein `async_migrate_entry` | Zukünftige Schemaänderungen brauchen Sorgfalt | Niedrig | Migration mit der ersten Schemaänderung ergänzen |
-| G13 | Geräteentfernung hängt an erfolgreichem, nicht leerem Poll | `async_cleanup_device_registry` | Sicher, aber ein dauerhaft leeres Projekt wird nie bereinigt | Niedrig | Dokumentieren; explizite Nutzeraktion erwägen |
+| G13 | Geräte-Ablösung hängt an erfolgreichem, nicht leerem Poll | `async_cleanup_device_registry` | Sicher, aber ein dauerhaft leeres Projekt löst nie stale Einträge ab | Niedrig | Dokumentieren; explizite Nutzeraktion erwägen |
 
 ### 18.1 Hier aufgelöste dokumentierte Widersprüche
 

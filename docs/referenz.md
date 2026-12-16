@@ -196,7 +196,7 @@ sequenceDiagram
 Key properties:
 
 - Setup failures are separated: authentication → `ConfigEntryAuthFailed`; API/OS errors → `ConfigEntryNotReady` (retried by HA). **High**, `__init__.py:137-154`.
-- Registry cleanup runs **only** after a successful, non-empty refresh and only removes devices carrying the integration's own identifier. **High**, `__init__.py:99-125` + `tests/test_init.py::test_registry_cleanup_is_conservative`.
+- Registry cleanup runs **only** after a successful, non-empty refresh and only detaches devices carrying the integration's own identifier. **High**, `__init__.py:99-125` + `tests/test_init.py::test_registry_cleanup_is_conservative`.
 - The charge tick is registered with `async_track_time_interval` and unloaded with the entry. **High**, `__init__.py:161-167`.
 
 ### 3.4 Poll cycle
@@ -674,13 +674,13 @@ Issues are created/deleted only when the tuple `(api_denied, iot_denied, device_
 
 ### 7.4 Device-registry cleanup
 
-`async_cleanup_device_registry` removes registry devices that:
+`async_cleanup_device_registry` detaches registry devices that:
 
 1. belong to this config entry,
 2. carry this integration's own identifier,
 3. are no longer present in a **successful, non-empty** coordinator result.
 
-Devices owned by the official Tuya or Xtend Tuya integrations are never touched. **High**, `__init__.py:99-125`, `tests/test_init.py::test_registry_cleanup_is_conservative`.
+The implementation calls `async_update_device(..., remove_config_entry_id=entry.entry_id)`, so shared devices retain other config-entry associations and devices owned by the official Tuya or Xtend Tuya integrations are never touched. **High**, `__init__.py:99-125`, `tests/test_init.py::test_registry_cleanup_is_conservative`.
 
 ---
 
@@ -1213,7 +1213,7 @@ Scale: **A** excellent, **B** good with known gaps, **C** adequate, **D** weak, 
 | G10 | `docs/machbarkeit.md` and `docs/api-testplan.md` describe 2026-11-27 experiments | doc headers | Historical, not current reference | Low | Keep as history, label clearly |
 | G11 | `stream_proxy.py` and `webrtc.py` are large | line counts | Harder review and onboarding | Low | Extract playlist/TS and MQTT/session modules when touched |
 | G12 | No config-entry migration path | `VERSION = 1`, no `async_migrate_entry` | Future schema changes need care | Low | Add migration when the first schema change lands |
-| G13 | Device removal relies on successful non-empty poll | `async_cleanup_device_registry` | Safe, but a permanently empty project never cleans up | Low | Document; consider an explicit user action |
+| G13 | Device detachment relies on successful non-empty poll | `async_cleanup_device_registry` | Safe, but a permanently empty project never detaches stale entries | Low | Document; consider an explicit user action |
 
 ### 18.1 Documented contradictions resolved here
 
