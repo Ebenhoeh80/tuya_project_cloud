@@ -709,7 +709,7 @@ Geräte der offiziellen Tuya- oder Xtend-Tuya-Integration werden nie angefasst. 
 
 - Coordinator-Bindung und Verfügbarkeit,
 - `unique_id` aus Device-ID + Code,
-- `DeviceInfo` mit gemeinsamem Tuya-Identifier,
+- `DeviceInfo` nur mit dem eigenen Identifier der Integration,
 - DPS-Lese-/Schreibhelfer, die Schreibvorgänge über `coordinator.async_send_command` leiten.
 
 `TuyaShadowEntity` liefert Shadow-Wertextraktion und frischheitsabhängige Verfügbarkeit.
@@ -976,7 +976,7 @@ Bewertung gegen die öffentliche HA-Quality-Scale (externes Rahmenwerk; **Mittel
 | Reauthentifizierung | erfüllt | expliziter Reauth-Flow |
 | Diagnostics | erfüllt | redigierte Entry-/Geräte-Diagnostics |
 | Repairs | erfüllt | vier Issue-Typen |
-| Entity-/Device-Registry | erfüllt | stabile IDs, gemeinsamer Tuya-Identifier |
+| Entity-/Device-Registry | erfüllt | stabile IDs, nur eigene Integrations-Identifier |
 | Übersetzungen | teilweise | nur DE/EN |
 | Tests | stark | 441 Tests, aber kein Coverage-Prozent-Gate |
 | Quality-Scale-Datei | fehlt | keine erklärte Stufe |

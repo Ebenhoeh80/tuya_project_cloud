@@ -709,7 +709,7 @@ Devices owned by the official Tuya or Xtend Tuya integrations are never touched.
 
 - coordinator binding and availability,
 - `unique_id` construction from device ID + code,
-- `DeviceInfo` with shared Tuya identifier,
+- `DeviceInfo` with only the integration's own identifier,
 - DPS read/write helpers that route writes through `coordinator.async_send_command`.
 
 `TuyaShadowEntity` provides shadow value extraction and freshness-aware availability.
@@ -976,7 +976,7 @@ Assessment against the public HA Quality Scale (external framework; **Medium** c
 | Reauthentication | met | explicit reauth flow |
 | Diagnostics | met | redacted entry/device diagnostics |
 | Repairs | met | four issue types |
-| Entity/device registry | met | stable IDs, shared Tuya identifier |
+| Entity/device registry | met | stable IDs, own integration identifiers only |
 | Translations | partial | DE/EN only |
 | Tests | strong | 441 tests, but no coverage percentage gate |
 | Quality scale file | missing | no declared tier |
