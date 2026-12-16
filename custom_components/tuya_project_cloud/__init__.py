@@ -96,6 +96,38 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+def async_migrate_legacy_device_identifiers(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> int:
+    """Remove legacy core-Tuya identifiers from this integration's devices.
+
+    Versions before 0.4.45 could attach ("tuya", device_id) to registry devices.
+    Removing that identifier is safe because it only targets identifiers matching
+    this config entry's own (DOMAIN, device_id) identifiers. Foreign config-entry
+    associations and all other identifiers remain untouched.
+    """
+    registry = dr.async_get(hass)
+    migrated = 0
+    for device_entry in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        own_ids = {
+            identifier[1]
+            for identifier in device_entry.identifiers
+            if identifier[0] == DOMAIN
+        }
+        legacy_ids = {("tuya", device_id) for device_id in own_ids}
+        remaining = device_entry.identifiers - legacy_ids
+        if remaining == device_entry.identifiers:
+            continue
+        registry.async_update_device(
+            device_entry.id,
+            new_identifiers=remaining,
+        )
+        migrated += 1
+    if migrated:
+        _LOGGER.debug("Removed legacy Tuya identifiers from %s devices", migrated)
+    return migrated
+
+
 async def async_cleanup_device_registry(
     hass: HomeAssistant, entry: ConfigEntry, coordinator: Any
 ) -> None:
@@ -158,6 +190,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ) from err
 
     entry.runtime_data = coordinator
+    async_migrate_legacy_device_identifiers(hass, entry)
     await async_cleanup_device_registry(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(
         entry, [Platform(platform) for platform in PLATFORMS]

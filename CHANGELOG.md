@@ -11,13 +11,15 @@
 ## [0.4.45] - 2026-12-16
 
 - Fixed a device-registry ownership collision reported in HACS default review (`hacs/default#15359`): device identifiers now use only `(tuya_project_cloud, <device id>)` and no longer add the core Tuya identifier. Stale-device cleanup detaches only this integration's config entry instead of deleting a shared device registry entry.
-- Regression tests and docs updated to reflect the own-identifier-only contract. No live Tuya device verification performed.
+- Added an upgrade migration that removes the legacy `(tuya, <device id>)` identifier from existing devices while preserving foreign config-entry associations. Live HA registry verification confirmed and corrected the migration need.
+- Regression tests and docs updated to reflect the own-identifier-only contract.
 
 <details>
 <summary>Deutsch</summary>
 
 - Geräte-Registry-Ownership-Kollision aus dem HACS-Default-Review behoben (`hacs/default#15359`): Geräte-Identifier verwenden nur noch `(tuya_project_cloud, <Geräte-ID>)` und ergänzen keinen Core-Tuya-Identifier mehr. Stale-Device-Cleanup löst nur noch die Config-Entry-Zuordnung dieser Integration, statt einen gemeinsamen Geräte-Registry-Eintrag zu löschen.
-- Regressionstests und Doku auf den Own-Identifier-Only-Vertrag aktualisiert. Keine Live-Tuya-Geräteverifikation durchgeführt.
+- Upgrade-Migration ergänzt, die den Legacy-Identifier `(tuya, <Geräte-ID>)` bei bestehenden Geräten entfernt und fremde Config-Entry-Zuordnungen erhält. Live-HA-Registry-Verifikation bestätigte und schloss den Migration-Bedarf ab.
+- Regressionstests und Doku auf den Own-Identifier-Only-Vertrag aktualisiert.
 
 </details>
 

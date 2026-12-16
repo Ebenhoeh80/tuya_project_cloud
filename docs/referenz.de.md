@@ -680,7 +680,7 @@ Issues werden nur angelegt/gelöscht, wenn sich das Tupel `(api_denied, iot_deni
 2. den eigenen Identifier der Integration tragen,
 3. in einem **erfolgreichen, nicht leeren** Coordinator-Ergebnis nicht mehr vorkommen.
 
-Die Implementierung verwendet `async_update_device(..., remove_config_entry_id=entry.entry_id)`. Gemeinsame Geräte behalten daher andere Config-Entry-Zuordnungen; Geräte der offiziellen Tuya- oder Xtend-Tuya-Integration werden nie angefasst. **Hoch**, `__init__.py:99-125`, `tests/test_init.py::test_registry_cleanup_is_conservative`.
+Die Implementierung verwendet `async_update_device(..., remove_config_entry_id=entry.entry_id)`. Gemeinsame Geräte behalten daher andere Config-Entry-Zuordnungen; Geräte der offiziellen Tuya- oder Xtend-Tuya-Integration werden nie angefasst. Beim Setup entfernt `async_migrate_legacy_device_identifiers()` ausschließlich passende Legacy-Identifier `(tuya, Geräte-ID)` und erhält alle fremden Config-Entry-Zuordnungen. **Hoch**, `__init__.py:99-125`, `tests/test_init.py::test_registry_cleanup_is_conservative`.
 
 ---
 

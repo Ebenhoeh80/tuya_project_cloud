@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.tuya_project_cloud import (
     async_cleanup_device_registry,
+    async_migrate_legacy_device_identifiers,
     async_remove_entry,
     async_setup,
     async_setup_entry,
@@ -204,6 +205,35 @@ async def test_setup_authorization_error_retries(hass, mock_config_entry) -> Non
     ):
         await hass.config_entries.async_setup(mock_config_entry.entry_id)
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+def test_migration_removes_only_matching_legacy_tuya_identifier(
+    hass, mock_config_entry
+) -> None:
+    """Legacy shared identifiers are removed without detaching foreign entries."""
+    mock_config_entry.add_to_hass(hass)
+    foreign_entry = MockConfigEntry(domain="tuya", title="Core Tuya")
+    foreign_entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+
+    device = registry.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={(DOMAIN, "dev1")},
+    )
+    device = registry.async_update_device(
+        device.id,
+        merge_identifiers={("tuya", "dev1")},
+        add_config_entry_id=foreign_entry.entry_id,
+    )
+
+    migrated = async_migrate_legacy_device_identifiers(hass, mock_config_entry)
+
+    assert migrated == 1
+    updated = registry.async_get(device.id)
+    assert updated is not None
+    assert updated.identifiers == {(DOMAIN, "dev1")}
+    assert mock_config_entry.entry_id in updated.config_entries
+    assert foreign_entry.entry_id in updated.config_entries
 
 
 @pytest.mark.asyncio
